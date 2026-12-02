@@ -1,0 +1,436 @@
+import 'dart:math';
+import 'dart:ui';
+import 'package:flutter/material.dart';
+
+import '../../../../core/helpers/progress_visuals_helper.dart';
+import 'calorie_config.dart';
+
+enum CalorieBarMode { linear, rounded }
+
+/// A widget that morphs smoothly between a linear calorie bar (morphProgress = 0.0)
+/// and a semicircle arc calorie bar (morphProgress = 1.0).
+class CalorieBarMorphWidget extends StatelessWidget {
+  final double current;
+  final double morphProgress; // 0.0 = linear, 1.0 = rounded arc
+  final CalorieConfig? config;
+  final double size;
+  final double strokeWidth;
+  final bool showTicks;
+  final bool showCenterPercent;
+
+  const CalorieBarMorphWidget({
+    super.key,
+    required this.current,
+    required this.morphProgress,
+    this.config,
+    this.size = 240.0,
+    this.strokeWidth = 22.0,
+    this.showTicks = true,
+    this.showCenterPercent = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveConfig = config ?? CalorieConfig(strokeWidth: strokeWidth);
+    final seg = effectiveConfig.segments();
+    final targetFrac = effectiveConfig.numToFrac(current);
+    final theme = Theme.of(context);
+    final activeColor = effectiveConfig.colorForValue(current);
+
+    final m = morphProgress.clamp(0.0, 1.0);
+    final totalHeight = lerpDouble(76.0, size / 2 + 80.0, m)!;
+
+    return StreamBuilder<CalorieBarData>(
+      stream: effectiveConfig.watchCalorieBarData(current),
+      builder: (context, snapshot) {
+        return SizedBox(
+          width: double.infinity,
+          height: totalHeight,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.0, end: targetFrac),
+            duration: effectiveConfig.animationDuration,
+            curve: Curves.easeOutCubic,
+            builder: (context, animFrac, _) {
+              return CustomPaint(
+                painter: _CalorieBarMorphPainter(
+                  animFrac: animFrac,
+                  morphProgress: m,
+                  current: current,
+                  strokeWidth: effectiveConfig.strokeWidth,
+                  bgColor: effectiveConfig.bgColor,
+                  segFrac0: seg.segFrac0,
+                  segFrac1: seg.segFrac1,
+                  segFrac2: seg.segFrac2,
+                  segFrac3: seg.segFrac3,
+                  segColor0: effectiveConfig.color0,
+                  segColor1: effectiveConfig.color1,
+                  segColor2: effectiveConfig.color2,
+                  segColor3: effectiveConfig.color3,
+                  tick1Frac: seg.tick1Frac,
+                  tick2Frac: seg.tick2Frac,
+                  tick3Frac: seg.tick3Frac,
+                  tick1Value: effectiveConfig.tick1,
+                  tick2Value: effectiveConfig.tick2,
+                  tick3Value: effectiveConfig.tick3,
+                  showTicks: showTicks,
+                  showCenterPercent: showCenterPercent,
+                  activeColor: activeColor,
+                  textColor: theme.colorScheme.onSurface,
+                  subTextColor: theme.colorScheme.onSurfaceVariant,
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// An implicitly animated widget that smoothly animates between linear and rounded arc
+/// when [isRounded] changes.
+class CalorieBarTransition extends StatelessWidget {
+  final double current;
+  final bool isRounded;
+  final Duration duration;
+  final Curve curve;
+  final CalorieConfig? config;
+  final double size;
+  final double strokeWidth;
+  final bool showTicks;
+  final bool showCenterPercent;
+
+  const CalorieBarTransition({
+    super.key,
+    required this.current,
+    this.isRounded = true,
+    this.duration = const Duration(milliseconds: 500),
+    this.curve = Curves.easeInOutCubic,
+    this.config,
+    this.size = 240.0,
+    this.strokeWidth = 22.0,
+    this.showTicks = true,
+    this.showCenterPercent = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final targetMorph = isRounded ? 1.0 : 0.0;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: targetMorph),
+      duration: duration,
+      curve: curve,
+      builder: (context, morph, child) {
+        return CalorieBarMorphWidget(
+          current: current,
+          morphProgress: morph,
+          config: config,
+          size: size,
+          strokeWidth: strokeWidth,
+          showTicks: showTicks,
+          showCenterPercent: showCenterPercent,
+        );
+      },
+    );
+  }
+}
+
+class _CalorieBarMorphPainter extends CustomPainter {
+  final double animFrac;
+  final double morphProgress;
+  final double current;
+  final double strokeWidth;
+  final Color bgColor;
+
+  final double segFrac0, segFrac1, segFrac2, segFrac3;
+  final Color segColor0, segColor1, segColor2, segColor3;
+
+  final double tick1Frac, tick2Frac, tick3Frac;
+  final double tick1Value, tick2Value, tick3Value;
+
+  final bool showTicks;
+  final bool showCenterPercent;
+  final Color activeColor;
+  final Color textColor;
+  final Color subTextColor;
+
+  _CalorieBarMorphPainter({
+    required this.animFrac,
+    required this.morphProgress,
+    required this.current,
+    required this.strokeWidth,
+    required this.bgColor,
+    required this.segFrac0,
+    required this.segFrac1,
+    required this.segFrac2,
+    required this.segFrac3,
+    required this.segColor0,
+    required this.segColor1,
+    required this.segColor2,
+    required this.segColor3,
+    required this.tick1Frac,
+    required this.tick2Frac,
+    required this.tick3Frac,
+    required this.tick1Value,
+    required this.tick2Value,
+    required this.tick3Value,
+    required this.showTicks,
+    required this.showCenterPercent,
+    required this.activeColor,
+    required this.textColor,
+    required this.subTextColor,
+  });
+
+  @override
+  void paint(Canvas c, Size s) {
+    final m = morphProgress.clamp(0.0, 1.0);
+    final W = s.width;
+
+    final trackThickness = lerpDouble(16.0, strokeWidth, m)!;
+    final lineY = 32.0;
+    final arcTopY = 30.0;
+    final yTop = lerpDouble(lineY, arcTopY, m)!;
+
+    final mCalc = max(m, 0.0001);
+    final sagitta = (W / 2) * tan(mCalc * pi / 4);
+    final R = (W / 2) / sin(mCalc * pi / 2);
+
+    final xCenter = W / 2;
+    final yCenter = yTop + R;
+
+    final startAngle = (1.5 * pi) - (mCalc * pi / 2);
+    final sweepAngle = mCalc * pi;
+
+    final bgPaint = Paint()
+      ..color = bgColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = trackThickness
+      ..strokeCap = StrokeCap.butt;
+
+    if (m <= 0.001) {
+      c.drawLine(Offset(0, lineY), Offset(W, lineY), bgPaint);
+    } else {
+      final rect = Rect.fromCircle(center: Offset(xCenter, yCenter), radius: R);
+      c.drawArc(rect, startAngle, sweepAngle, false, bgPaint);
+    }
+
+    final drawnFrac = animFrac.clamp(0.0, 1.0);
+    if (drawnFrac > 0) {
+      final segments = [
+        (segFrac0, segColor0),
+        (segFrac1, segColor1),
+        (segFrac2, segColor2),
+        (segFrac3, segColor3),
+      ];
+
+      double accumFrac = 0.0;
+      for (final (segFrac, color) in segments) {
+        if (drawnFrac <= accumFrac) break;
+
+        final startF = accumFrac;
+        final remaining = drawnFrac - accumFrac;
+        final drawF = min(segFrac, remaining);
+        final endF = startF + drawF;
+
+        final segPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = trackThickness
+          ..strokeCap = StrokeCap.butt;
+
+        if (m <= 0.001) {
+          c.drawLine(
+            Offset(startF * W, lineY),
+            Offset(endF * W, lineY),
+            segPaint,
+          );
+        } else {
+          final sAngle = startAngle + (startF * sweepAngle);
+          final swAngle = (endF - startF) * sweepAngle;
+          final rect = Rect.fromCircle(center: Offset(xCenter, yCenter), radius: R);
+          c.drawArc(rect, sAngle, swAngle, false, segPaint);
+        }
+
+        accumFrac += segFrac;
+      }
+    }
+
+    double trackPointYAt(double f) {
+      if (m <= 0.001) return lineY;
+      final angle = startAngle + f * sweepAngle;
+      return yCenter + R * sin(angle);
+    }
+
+    double trackPointXAt(double f) {
+      if (m <= 0.001) return f * W;
+      final angle = startAngle + f * sweepAngle;
+      return xCenter + R * cos(angle);
+    }
+
+    if (showTicks) {
+      final ticks = [
+        (tick1Frac, segColor1, tick1Value),
+        (tick2Frac, segColor2, tick2Value),
+        (tick3Frac, segColor3, tick3Value),
+      ];
+
+      final tickPaint = Paint()
+        ..strokeWidth = lerpDouble(1.5, 3.0, m)!
+        ..strokeCap = StrokeCap.butt;
+
+      for (final (frac, color, value) in ticks) {
+        final tx = trackPointXAt(frac);
+        final ty = trackPointYAt(frac);
+
+        final angle = startAngle + frac * sweepAngle;
+        final arcNormal = Offset(cos(angle), sin(angle));
+        final linearNormal = const Offset(0, 1);
+        final normal = Offset(
+          lerpDouble(linearNormal.dx, arcNormal.dx, m)!,
+          lerpDouble(linearNormal.dy, arcNormal.dy, m)!,
+        );
+
+        final innerOffset = trackThickness / 2;
+        final outerOffset = trackThickness / 2 + (10 * m);
+
+        final p1 = Offset(tx - normal.dx * innerOffset, ty - normal.dy * innerOffset);
+        final p2 = Offset(tx + normal.dx * outerOffset, ty + normal.dy * outerOffset);
+
+        tickPaint.color = color;
+        c.drawLine(p1, p2, tickPaint);
+
+        final xLin = frac * W;
+        final yLin = lineY + trackThickness / 2 + 14;
+        final xArc = xCenter + (R + trackThickness / 2 + 20) * cos(angle);
+        final yArc = yCenter + (R + trackThickness / 2 + 20) * sin(angle);
+
+        final labelX = lerpDouble(xLin, xArc, m)!;
+        final labelY = lerpDouble(yLin, yArc, m)!;
+
+        final tp = TextPainter(
+          text: TextSpan(
+            text: trimTrailingZero(value),
+            style: TextStyle(fontSize: 11, color: subTextColor),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+
+        tp.paint(c, Offset(labelX - tp.width / 2, labelY - tp.height / 2));
+      }
+    }
+
+    final kcalText = '${trimTrailingZero(current)} kcal';
+    final pctText = '${(drawnFrac * 100).toStringAsFixed(0)}%';
+
+    final tpKcal = TextPainter(
+      text: TextSpan(
+        text: kcalText,
+        style: TextStyle(
+          fontSize: lerpDouble(16, 18, m)!,
+          fontWeight: m > 0.5 ? FontWeight.w700 : FontWeight.bold,
+          color: textColor,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final kcalLinX = 0.0;
+    final kcalLinY = 0.0;
+    final kcalArcX = xCenter - tpKcal.width / 2;
+    final kcalArcY = yTop + (W / 4) + 10 - tpKcal.height / 2;
+
+    tpKcal.paint(
+      c,
+      Offset(
+        lerpDouble(kcalLinX, kcalArcX, m)!,
+        lerpDouble(kcalLinY, kcalArcY, m)!,
+      ),
+    );
+
+    final pctColor = Color.lerp(activeColor, subTextColor, m)!;
+    final tpPct = TextPainter(
+      text: TextSpan(
+        text: pctText,
+        style: TextStyle(
+          fontSize: lerpDouble(14, 12, m)!,
+          fontWeight: FontWeight.w600,
+          color: pctColor,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final pctLinX = W - tpPct.width;
+    final pctLinY = 0.0;
+    final pctArcX = xCenter - tpPct.width / 2;
+    final pctArcY = yTop + (W / 4) + 36 - tpPct.height / 2;
+
+    if (showCenterPercent || m < 0.5) {
+      tpPct.paint(
+        c,
+        Offset(
+          lerpDouble(pctLinX, pctArcX, m)!,
+          lerpDouble(pctLinY, pctArcY, m)!,
+        ),
+      );
+    }
+
+    final tpZero = TextPainter(
+      text: TextSpan(
+        text: '0 kcal',
+        style: TextStyle(fontSize: 11, color: subTextColor),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final zeroLinX = 0.0;
+    final zeroLinY = lineY + trackThickness / 2 + 14;
+    final zeroArcX = 16.0;
+    final zeroArcY = yTop + sagitta + 20;
+
+    tpZero.paint(
+      c,
+      Offset(
+        lerpDouble(zeroLinX, zeroArcX, m)!,
+        lerpDouble(zeroLinY, zeroArcY, m)!,
+      ),
+    );
+
+    final tpInf = TextPainter(
+      text: TextSpan(
+        text: '\u221E kcal',
+        style: TextStyle(fontSize: 11, color: subTextColor),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final infLinX = W - tpInf.width;
+    final infLinY = lineY + trackThickness / 2 + 14;
+    final infArcX = W - 16.0 - tpInf.width;
+    final infArcY = yTop + sagitta + 20;
+
+    tpInf.paint(
+      c,
+      Offset(
+        lerpDouble(infLinX, infArcX, m)!,
+        lerpDouble(infLinY, infArcY, m)!,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CalorieBarMorphPainter old) {
+    return old.animFrac != animFrac ||
+        old.morphProgress != morphProgress ||
+        old.current != current ||
+        old.strokeWidth != strokeWidth ||
+        old.bgColor != bgColor ||
+        old.segColor0 != segColor0 ||
+        old.segColor1 != segColor1 ||
+        old.segColor2 != segColor2 ||
+        old.segColor3 != segColor3 ||
+        old.showTicks != showTicks ||
+        old.textColor != textColor ||
+        old.subTextColor != subTextColor;
+  }
+}
