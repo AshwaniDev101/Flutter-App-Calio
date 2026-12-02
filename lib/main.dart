@@ -1,17 +1,12 @@
-import 'package:calio/pages/calorie_counter/view_page.dart';
-import 'package:calio/pages/user_history/view_model.dart';
-import 'package:calio/theme/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as provider;
+
+import 'core/theme/app_theme.dart';
+import 'features/calorie_counter/view/calorie_counter_page.dart';
+import 'features/user_history/viewmodel/user_history_view_model.dart';
 import 'firebase_options.dart';
-
-// Build a release version
-// flutter build apk --release
-
-// Install a Release version
-// adb install build/app/outputs/flutter-apk/app-release.apk
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
