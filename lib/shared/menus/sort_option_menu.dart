@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../features/calorie_counter/viewmodel/calorie_counter_view_model.dart';
+import '../../features/home/viewmodel/home_view_model.dart';
 
 class SortOptionMenu extends StatelessWidget {
   final CalorieCounterViewModel viewModel;

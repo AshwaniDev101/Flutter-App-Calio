@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/helpers/date_time_helper.dart';
 import '../../core/theme/app_colors.dart';
-import '../../features/calorie_counter/models/food_stats.dart';
+import '../../features/home/models/food_stats.dart';
 
 class MonthHeatmapWidget extends StatelessWidget {
   final DateTime currentDateTime;

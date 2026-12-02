@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../themes/view/theme_page.dart';
+import '../../settings/view/settings_page.dart';
 import '../../user_history/view/calorie_history_page.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
-import '../viewmodel/calorie_counter_view_model.dart';
+import '../viewmodel/home_view_model.dart';
 import 'calorie_appbar_title.dart';
 
 class CalorieCounterSliverAppBar extends StatelessWidget {
@@ -27,12 +27,12 @@ class CalorieCounterSliverAppBar extends StatelessWidget {
           ? []
           : [
               IconButton(
-                icon: Icon(Icons.palette_outlined, color: theme.colorScheme.onSurface),
-                tooltip: 'Themes',
+                icon: Icon(Icons.settings_outlined, color: theme.colorScheme.onSurface),
+                tooltip: 'Settings',
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ThemesPage()),
+                    MaterialPageRoute(builder: (_) => const SettingsPage()),
                   );
                 },
               ),

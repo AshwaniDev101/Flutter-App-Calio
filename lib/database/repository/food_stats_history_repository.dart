@@ -1,5 +1,4 @@
-import '../../core/helpers/date_time_helper.dart';
-import '../../features/calorie_counter/models/food_stats.dart';
+import '../../features/home/models/food_stats.dart';
 import '../drift/daily_food_stats/daily_food_stats_dao.dart';
 import '../drift/local_database.dart';
 import '../services/firebase/firestore_food_stats_history_service.dart';
@@ -20,8 +19,7 @@ class FoodStatsHistoryRepository {
 
   Stream<FoodStats?> watchCurrentDayDashboardFoodStats(DateTime date) {
     if (_dao != null) {
-      final dayId = DateTimeHelper.toDayMonthId(date);
-      return _dao!.watchDayStats(dayId).map((row) {
+      return _dao!.watchDayStats(date).map((row) {
         if (row == null) return null;
         return FoodStats(calories: row.totalCalories);
       });
@@ -38,8 +36,7 @@ class FoodStatsHistoryRepository {
 
   Future<void> deleteFoodStats({required DateTime date}) async {
     if (_dao != null) {
-      final dayId = DateTimeHelper.toDayMonthId(date);
-      await _dao!.deleteDayStats(dayId);
+      await _dao!.deleteDayStats(date);
       return;
     }
     await _service.deleteFoodStats(cardDateTime: date);

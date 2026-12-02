@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../features/calorie_counter/models/food_stats.dart';
+import '../../features/home/models/food_stats.dart';
 
 class WeekdaysProgressWidget extends StatelessWidget {
   final Map<int, FoodStats> weekStatsMap;

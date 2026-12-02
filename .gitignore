@@ -84,3 +84,5 @@ web/build/
 /devtools_options.yaml
 /firestore.rules
 /.firebaserc
+/lib/core/secrets/app_secrets.dart
+/lib/core/secrets/

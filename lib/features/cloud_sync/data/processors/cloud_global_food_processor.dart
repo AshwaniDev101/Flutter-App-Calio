@@ -38,6 +38,7 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
             food.uuid,
             food.name,
             food.calories,
+            food.weight,
           );
         }
       }

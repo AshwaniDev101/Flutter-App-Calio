@@ -32,14 +32,16 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
 
       for (final item in pendingList) {
         if (item.deletedAt != null || item.isHardDeleted) {
-          await service.deleteConsumedFoodFromCloud(item.uuid, item.dayId, item.dateYear);
+          await service.deleteConsumedFoodFromCloud(item.uuid, item.consumedAt);
         } else {
           await service.pushConsumedFoodToCloud(
             uuid: item.uuid,
-            dayId: item.dayId,
-            dateYear: item.dateYear,
-            count: item.count,
+            globalFoodId: item.globalFoodId,
+            name: item.name,
+            quantity: item.quantity,
             calories: item.calories,
+            weight: item.weight,
+            consumedAt: item.consumedAt,
           );
         }
       }
@@ -63,11 +65,7 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
       for (final doc in docs) {
         final data = doc.data();
         data['id'] = doc.id;
-        final dayId = doc.reference.parent.parent?.id ?? '';
-        final dateYearStr = doc.reference.parent.parent?.parent.parent?.id ?? '${DateTime.now().year}';
-        final dateYear = int.tryParse(dateYearStr) ?? DateTime.now().year;
-
-        await processIncomingCloudItemWithContext(data, dayId, dateYear);
+        await processIncomingCloudItem(data);
       }
 
       AppLogger.d("CloudConsumedFoodProcessor: Pulled ${docs.length} consumed items from cloud.");
@@ -80,15 +78,9 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
 
   @override
   Future<void> processIncomingCloudItem(Map<String, dynamic> data) async {
-    final dayId = data['dayId'] as String? ?? '1-1';
-    final dateYear = data['dateYear'] as int? ?? DateTime.now().year;
-    await processIncomingCloudItemWithContext(data, dayId, dateYear);
-  }
-
-  Future<void> processIncomingCloudItemWithContext(Map<String, dynamic> data, String dayId, int dateYear) async {
     try {
       final dao = ref.read(consumedDietFoodsDaoProvider);
-      await dao.upsertConsumedFoodFromCloud(data, dayId, dateYear);
+      await dao.upsertConsumedFoodFromCloud(data);
     } catch (e, st) {
       AppLogger.e("CloudConsumedFoodProcessor: Error processing incoming consumed item", error: e, stack: st);
     }

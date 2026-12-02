@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../database/drift/local_database.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
-import '../../calorie_counter/models/food_stats.dart';
+import '../../home/models/food_stats.dart';
 import 'day_card.dart';
 
 class CalorieHistoryListview extends StatelessWidget {
@@ -24,8 +24,8 @@ class CalorieHistoryListview extends StatelessWidget {
   Widget build(BuildContext context) {
     final sortedStats = List<DailyFoodStat>.from(monthStats)
       ..sort((a, b) {
-        final dateA = DateTimeHelper.fromDayMonthId(a.dayId, pageDateTime.year);
-        final dateB = DateTimeHelper.fromDayMonthId(b.dayId, pageDateTime.year);
+        final dateA = DateTimeHelper.fromIsoDateString(a.date);
+        final dateB = DateTimeHelper.fromIsoDateString(b.date);
         return dateB.compareTo(dateA);
       });
 
@@ -50,7 +50,7 @@ class CalorieHistoryListview extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final entry = sortedStats[index];
-        final cardDateTime = DateTimeHelper.fromDayMonthId(entry.dayId, pageDateTime.year);
+        final cardDateTime = DateTimeHelper.fromIsoDateString(entry.date);
 
         return DayCard(
           dateTime: cardDateTime,

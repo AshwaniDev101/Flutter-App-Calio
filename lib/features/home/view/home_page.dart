@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/widgets/month_heatmap_widget.dart';
+import '../../settings/view/settings_page.dart';
 import '../../user_history/view/calorie_history_page.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
 import '../models/food_stats.dart';
-import '../viewmodel/calorie_counter_view_model.dart';
+import '../viewmodel/home_view_model.dart';
 import '../widgets/calorie_appbar_title.dart';
 import '../widgets/calorie_bar/calorie_bar_rounded.dart';
 import '../widgets/calorie_counter_sliver_app_bar.dart';
@@ -13,11 +14,11 @@ import '../widgets/food_list_sliver.dart';
 import '../widgets/search_bar_sliver.dart';
 import '../widgets/top_progress_sliver.dart';
 
-class CalorieCounterPage extends StatelessWidget {
+class HomePanel extends StatelessWidget {
   final DateTime pageDateTime;
   final bool isOldPage;
 
-  const CalorieCounterPage({
+  const HomePanel({
     super.key,
     required this.pageDateTime,
     this.isOldPage = false,
@@ -108,6 +109,16 @@ class _CalorieCounterPageBody extends StatelessWidget {
             onDateSelected: vm.updatePageDateTime
           ),
           actions: vm.isOldPage ? [] : [
+            IconButton(
+              icon: Icon(Icons.settings_outlined, color: theme.colorScheme.onSurface),
+              tooltip: 'Settings',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SettingsPage()),
+                );
+              },
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 16.0),
               child: TextButton.icon(

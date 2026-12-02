@@ -44,12 +44,12 @@ class CalorieCounterViewModel extends ChangeNotifier {
   Stream<FoodStats?> get watchCurrentDayDashboardFoodStats =>
       _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime);
 
-  void addFood(String uuid, String name, double calories) {
-    _foodManager.addToAvailableFood(uuid, name, calories);
+  void addFood(String uuid, String name, double calories, double weight) {
+    _foodManager.addToAvailableFood(uuid, name, calories, weight);
   }
 
-  void editFood(String id, String name, double calories) {
-    _foodManager.updateAvailableFood(id, name, calories);
+  void editFood(String id, String name, double calories, double weight) {
+    _foodManager.updateAvailableFood(id, name, calories, weight);
   }
 
   void deleteFood(String id) {

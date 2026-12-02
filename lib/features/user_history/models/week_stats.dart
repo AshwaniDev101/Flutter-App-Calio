@@ -1,4 +1,4 @@
-import '../../calorie_counter/models/food_stats.dart';
+import '../../home/models/food_stats.dart';
 
 class WeekStats {
   final int weekNumber;

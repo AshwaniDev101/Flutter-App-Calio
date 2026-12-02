@@ -76,7 +76,7 @@ class ImportExporterPage extends StatelessWidget {
         continue;
       }
 
-      final DateTime idDateTime = DateTimeHelper.fromDayMonthId(id, 2025);
+      final DateTime idDateTime = DateTimeHelper.fromIsoDateString(id);
 
       await ref.doc(id).update({
         'createdAt': Timestamp.fromDate(idDateTime),

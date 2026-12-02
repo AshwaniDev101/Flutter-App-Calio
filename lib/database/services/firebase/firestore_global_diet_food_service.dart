@@ -31,6 +31,7 @@ class FirestoreGlobalDietFoodService {
           uuid: doc.id,
           name: data['name'] ?? '',
           calories: (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0,
+          weight: (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0,
           version: data['version'] ?? 0,
           createdAt: ts.toDate(),
           updatedAt: ts.toDate(),
@@ -42,19 +43,19 @@ class FirestoreGlobalDietFoodService {
     });
   }
 
-  Future<void> addGlobalFoodList(String uuid, String name, double calories) async {
-    AppLogger.d("FirestoreGlobalDietFoodService: Adding global food '$name' with $calories kcal (id: $uuid)");
+  Future<void> addGlobalFoodList(String uuid, String name, double calories, double weight) async {
+    AppLogger.d("FirestoreGlobalDietFoodService: Adding global food '$name' ($weight g) with $calories kcal (id: $uuid)");
     await _globalFoodCollection.doc(uuid).set({
       'name': name,
-      'foodStats': {'calories': calories},
+      'foodStats': {'calories': calories, 'weight': weight},
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
     });
   }
 
-  Future<void> addGlobalFoodToCloud(String uuid, String name, double calories) async {
+  Future<void> addGlobalFoodToCloud(String uuid, String name, double calories, double weight) async {
     await _globalFoodCollection.doc(uuid).set({
       'name': name,
-      'foodStats': {'calories': calories},
+      'foodStats': {'calories': calories, 'weight': weight},
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
@@ -73,20 +74,20 @@ class FirestoreGlobalDietFoodService {
     return snapshot.docs;
   }
 
-  Future<void> updateInGlobalFoodListItem(String id, String name, double calories) async {
+  Future<void> updateInGlobalFoodListItem(String id, String name, double calories, double weight) async {
     AppLogger.d("FirestoreGlobalDietFoodService: Updating global food item '$name' (id: $id)");
     await _globalFoodCollection.doc(id).update({
       'name': name,
-      'foodStats': {'calories': calories},
+      'foodStats': {'calories': calories, 'weight': weight},
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
     });
   }
 
-  Future<void> upsertGlobalFood(String uuid, String name, double calories) async {
+  Future<void> upsertGlobalFood(String uuid, String name, double calories, double weight) async {
     AppLogger.d("FirestoreGlobalDietFoodService: Upserting global food item '$name' (id: $uuid)");
     await _globalFoodCollection.doc(uuid).set({
       'name': name,
-      'foodStats': {'calories': calories},
+      'foodStats': {'calories': calories, 'weight': weight},
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

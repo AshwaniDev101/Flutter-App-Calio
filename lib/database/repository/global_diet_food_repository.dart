@@ -25,36 +25,38 @@ class GlobalDietFoodRepository {
     return _service.watchGlobalFoodList();
   }
 
-  Future<void> addToGlobalFoodList(String uuid, String name, double calories) async {
+  Future<void> addToGlobalFoodList(String uuid, String name, double calories, double weight) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateGlobalFood(
         GlobalDietFoodsCompanion(
           uuid: Value(uuid),
           name: Value(name),
           calories: Value(calories),
+          weight: Value(weight),
           cloudSyncStatus: const Value(1),
           updatedAt: Value(DateTime.now()),
         ),
       );
       return;
     }
-    await _service.addGlobalFoodToCloud(uuid, name, calories);
+    await _service.addGlobalFoodToCloud(uuid, name, calories, weight);
   }
 
-  Future<void> updateToGlobalFoodList(String id, String name, double calories) async {
+  Future<void> updateToGlobalFoodList(String id, String name, double calories, double weight) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateGlobalFood(
         GlobalDietFoodsCompanion(
           uuid: Value(id),
           name: Value(name),
           calories: Value(calories),
+          weight: Value(weight),
           cloudSyncStatus: const Value(1),
           updatedAt: Value(DateTime.now()),
         ),
       );
       return;
     }
-    await _service.addGlobalFoodToCloud(id, name, calories);
+    await _service.addGlobalFoodToCloud(id, name, calories, weight);
   }
 
   Future<void> deleteToGlobalFoodList(String id) async {

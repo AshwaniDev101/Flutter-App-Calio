@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/logger.dart';
-import '../../calorie_counter/view/calorie_counter_page.dart';
-import '../../themes/view/theme_page.dart';
+import '../../home/view/home_page.dart';
+import '../../settings/view/settings_page.dart';
 import '../viewmodel/user_history_view_model.dart';
 import '../widgets/history_listview.dart';
 import '../widgets/weekly_list_widget.dart';
@@ -47,17 +47,15 @@ class _CalorieHistoryPageBody extends StatelessWidget {
             onSelected: (value) {
               switch (value) {
                 case 'theme':
-                  AppLogger.d('CalorieHistoryPage: Navigating to ThemesPage');
+                case 'settings':
+                  AppLogger.d('CalorieHistoryPage: Navigating to SettingsPage');
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ThemesPage()),
+                    MaterialPageRoute(builder: (_) => const SettingsPage()),
                   );
                   break;
                 case 'monthly_stats':
                   AppLogger.d('CalorieHistoryPage: Monthly stats option selected');
-                  break;
-                case 'settings':
-                  AppLogger.d('CalorieHistoryPage: Settings option selected');
                   break;
               }
             },
@@ -112,7 +110,7 @@ class _CalorieHistoryPageBody extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => CalorieCounterPage(pageDateTime: cardDateTime, isOldPage: true),
+                            builder: (context) => HomePanel(pageDateTime: cardDateTime, isOldPage: true),
                           ),
                         );
                       },

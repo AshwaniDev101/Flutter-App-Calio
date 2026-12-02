@@ -5,7 +5,7 @@ import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/drift/local_database.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
-import '../../calorie_counter/models/food_stats.dart';
+import '../../home/models/food_stats.dart';
 import '../models/week_stats.dart';
 
 class CalorieHistoryViewModel extends ChangeNotifier {
@@ -30,7 +30,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
         .distinct((prev, next) {
           if (prev.length != next.length) return false;
           for (int i = 0; i < prev.length; i++) {
-            if (prev[i].dayId != next[i].dayId ||
+            if (prev[i].date != next[i].date ||
                 prev[i].totalCalories != next[i].totalCalories) {
               return false;
             }
@@ -52,17 +52,13 @@ class CalorieHistoryViewModel extends ChangeNotifier {
 
     if (allStatsList.isNotEmpty) {
       final List<DailyFoodStat> sortedList = List.from(allStatsList);
-      sortedList.sort((a, b) {
-        final dateA = DateTimeHelper.fromDayMonthId(a.dayId, pageDateTime.year);
-        final dateB = DateTimeHelper.fromDayMonthId(b.dayId, pageDateTime.year);
-        return dateA.compareTo(dateB);
-      });
+      sortedList.sort((a, b) => a.date.compareTo(b.date));
 
       int? currentWeekNumber;
       FoodStats weeklyTotal = FoodStats.empty();
 
       for (final entry in sortedList) {
-        final dateTimeFromId = DateTimeHelper.fromDayMonthId(entry.dayId, pageDateTime.year);
+        final dateTimeFromId = DateTimeHelper.fromIsoDateString(entry.date);
         final entryStats = FoodStats(calories: entry.totalCalories);
 
         newHeatmap[DateTimeHelper.toHeatmapKey(dateTimeFromId)] = entryStats;
@@ -101,7 +97,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
   }
 
   Future<void> onDelete(DateTime cardDateTime) async {
-    final dateStr = '${cardDateTime.year}-${cardDateTime.month.toString().padLeft(2, '0')}-${cardDateTime.day.toString().padLeft(2, '0')}';
+    final dateStr = DateTimeHelper.toIsoDateString(cardDateTime);
     AppLogger.d("CalorieHistoryViewModel: Deleting history entry for $dateStr");
     await _repository.deleteFoodStats(date: cardDateTime);
   }

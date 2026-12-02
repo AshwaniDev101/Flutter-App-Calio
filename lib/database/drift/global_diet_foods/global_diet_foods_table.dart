@@ -7,6 +7,7 @@ class GlobalDietFoods extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 255)();
   RealColumn get calories => real().withDefault(const Constant(0.0))();
+  RealColumn get weight => real().withDefault(const Constant(0.0))();
 
   IntColumn get version => integer().withDefault(const Constant(0))();
 

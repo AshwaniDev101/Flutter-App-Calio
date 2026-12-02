@@ -16,7 +16,7 @@ class CloudFoodStatsProcessor extends CloudEntityProcessor {
   String get entityName => 'food_stats';
 
   @override
-  String get collectionName => 'data';
+  String get collectionName => 'daily_stats';
 
   @override
   int get dependencyLevel => 3;
@@ -32,17 +32,16 @@ class CloudFoodStatsProcessor extends CloudEntityProcessor {
 
       for (final item in pendingList) {
         if (item.deletedAt != null) {
-          await service.deleteFoodStatsFromCloud(item.dayId, item.dateYear);
+          await service.deleteFoodStatsFromCloud(item.date);
         } else {
           await service.pushDayStatsToCloud(
-            dayId: item.dayId,
-            dateYear: item.dateYear,
+            dateKey: item.date,
             totalCalories: item.totalCalories,
           );
         }
       }
 
-      await dao.markAsCloudSynced(pendingList.map((f) => f.dayId));
+      await dao.markAsCloudSynced(pendingList.map((f) => f.date));
       AppLogger.d("CloudFoodStatsProcessor: Pushed ${pendingList.length} daily stats summaries to cloud.");
       return pendingList.length;
     } catch (e, st) {

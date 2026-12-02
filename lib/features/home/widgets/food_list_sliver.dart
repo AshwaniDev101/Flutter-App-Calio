@@ -5,7 +5,7 @@ import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/food_quantity_selector.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
 import '../view/add_edit_dialog.dart';
-import '../viewmodel/calorie_counter_view_model.dart';
+import '../viewmodel/home_view_model.dart';
 import '../viewmodel/food_manager.dart';
 
 class FoodListSliver extends StatelessWidget {
@@ -59,7 +59,14 @@ class FoodListSliver extends StatelessWidget {
                 barColor: barColor,
                 onQuantityChange: viewModel.onQuantityChange,
                 editDeleteOptionMenu: EditDeleteOptionMenuWidget(
-                  onEdit: () => DietFoodDialog.edit(context, food.id, food.name, food.calories, (id, name, cal) => viewModel.editFood(id, name, cal)),
+                  onEdit: () => DietFoodDialog.edit(
+                    context,
+                    food.id,
+                    food.name,
+                    food.calories,
+                    food.weight,
+                    (id, name, cal, weight) => viewModel.editFood(id, name, cal, weight),
+                  ),
                   onDelete: () => viewModel.deleteFood(food.id),
                 ),
               ),
@@ -89,6 +96,9 @@ class _FoodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDeleted = food.name == 'Deleted';
     final theme = Theme.of(context);
+
+    final weightStr = food.weight > 0 ? '  |  ${trimTrailingZero(food.weight)}g' : '';
+    final totalCalStr = food.count > 1 ? '  |  total ${trimTrailingZero(food.calories * food.count)} kcal' : '';
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 0),
@@ -132,7 +142,7 @@ class _FoodCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${trimTrailingZero(food.calories)} kcal${food.count > 1 ? '  |  total ${trimTrailingZero(food.calories * food.count)}' : ''}',
+                    '${trimTrailingZero(food.calories)} kcal$weightStr$totalCalStr',
                     style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],

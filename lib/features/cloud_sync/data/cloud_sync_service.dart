@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
+import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
+import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
 import 'processors/cloud_consumed_food_processor.dart';
 import 'processors/cloud_entity_processor.dart';
 import 'processors/cloud_food_stats_processor.dart';
@@ -16,6 +19,9 @@ class CloudSyncService {
   bool _isRunning = false;
   bool _isSyncing = false;
 
+  StreamSubscription<List<QueryDocumentSnapshot<Map<String, dynamic>>>>? _globalFoodSubscription;
+  StreamSubscription<List<QueryDocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
+
   bool get isRunning => _isRunning;
 
   List<CloudEntityProcessor> get _processors => [
@@ -27,15 +33,57 @@ class CloudSyncService {
   CloudSyncService(this.ref);
 
   void start() {
-    if (_isRunning) return;
+    if (_isRunning) {
+      _cancelSubscriptions();
+    }
     _isRunning = true;
     AppLogger.d("CloudSyncService: Starting CloudSync engine...");
+
+    _subscribeToRemoteChanges();
     executeFullSync();
   }
 
   void stop() {
+    _cancelSubscriptions();
+    if (!_isRunning) return;
     _isRunning = false;
     AppLogger.d("CloudSyncService: Stopping CloudSync engine...");
+  }
+
+  void _cancelSubscriptions() {
+    _globalFoodSubscription?.cancel();
+    _globalFoodSubscription = null;
+    _consumedFoodSubscription?.cancel();
+    _consumedFoodSubscription = null;
+  }
+
+  void _subscribeToRemoteChanges() {
+    _cancelSubscriptions();
+
+    final globalProcessor = ref.read(cloudGlobalFoodProcessorProvider);
+    final consumedProcessor = ref.read(cloudConsumedFoodProcessorProvider);
+
+    final globalService = FirestoreGlobalDietFoodService.instance;
+    globalService.getRemoteGlobalFoods().then((docs) {
+      for (final doc in docs) {
+        final data = doc.data();
+        data['id'] = doc.id;
+        globalProcessor.processIncomingCloudItem(data);
+      }
+    }).catchError((e) {
+      AppLogger.e("CloudSyncService: Error loading remote global foods", error: e);
+    });
+
+    final consumedService = FirestoreConsumedDietFoodService.instance;
+    consumedService.getRemoteConsumedFoods().then((docs) {
+      for (final doc in docs) {
+        final data = doc.data();
+        data['id'] = doc.id;
+        consumedProcessor.processIncomingCloudItem(data);
+      }
+    }).catchError((e) {
+      AppLogger.e("CloudSyncService: Error loading remote consumed foods", error: e);
+    });
   }
 
   Future<void> executeFullSync() async {

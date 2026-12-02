@@ -49,6 +49,7 @@ class GlobalDietFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalDi
     final uuid = data['id'] as String? ?? data['uuid'] as String;
     final name = data['name'] as String? ?? '';
     final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
+    final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
 
     final existing = await (select(globalDietFoods)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 
@@ -56,6 +57,7 @@ class GlobalDietFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalDi
       uuid: Value(uuid),
       name: Value(name),
       calories: Value(calories),
+      weight: Value(weight),
       cloudSyncStatus: const Value(0),
       updatedAt: Value(DateTime.now()),
     );

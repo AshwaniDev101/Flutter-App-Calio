@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
@@ -13,12 +14,14 @@ class FoodItemDisplay {
   final String id;
   final String name;
   final double calories;
+  final double weight;
   final double count;
 
   FoodItemDisplay({
     required this.id,
     required this.name,
     required this.calories,
+    required this.weight,
     required this.count,
   });
 
@@ -26,12 +29,14 @@ class FoodItemDisplay {
     String? id,
     String? name,
     double? calories,
+    double? weight,
     double? count,
   }) {
     return FoodItemDisplay(
       id: id ?? this.id,
       name: name ?? this.name,
       calories: calories ?? this.calories,
+      weight: weight ?? this.weight,
       count: count ?? this.count,
     );
   }
@@ -50,13 +55,19 @@ class FoodManager {
 
   final Map<String, Stream<List<FoodItemDisplay>>> _mergedStreamCache = {};
 
+  VoidCallback? onDataChanged;
+
+  void clearCache() {
+    _mergedStreamCache.clear();
+  }
+
   Stream<List<FoodItemDisplay>> watchMergedFoodList(DateTime dateTime) {
-    final cacheKey = DateTimeHelper.toDayMonthId(dateTime);
+    final cacheKey = DateTimeHelper.toIsoDateString(dateTime);
     if (_mergedStreamCache.containsKey(cacheKey)) {
       return _mergedStreamCache[cacheKey]!;
     }
 
-    final dateStr = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
+    final dateStr = DateTimeHelper.toIsoDateString(dateTime);
 
     final stream = Rx.combineLatest2<List<GlobalDietFood>, List<ConsumedDietFood>, List<FoodItemDisplay>>(
       _watchGlobalDietFood(),
@@ -66,7 +77,7 @@ class FoodManager {
           for (final g in globalDietFoodList) g.uuid: g
         };
         final Map<String, ConsumedDietFood> consumedMap = {
-          for (final c in consumedDietFoodList) c.uuid: c
+          for (final c in consumedDietFoodList) (c.globalFoodId ?? c.uuid): c
         };
 
         final Set<String> allIds = {
@@ -83,17 +94,18 @@ class FoodManager {
               id: gFood.uuid,
               name: gFood.name,
               calories: gFood.calories,
+              weight: gFood.weight,
               count: 0.0,
             );
           }
 
           if (gFood == null && consumed != null) {
-            AppLogger.w("FoodManager: Consumed item missing from catalog (id: $id)");
             return FoodItemDisplay(
-              id: consumed.uuid,
-              name: 'Deleted',
+              id: consumed.globalFoodId ?? consumed.uuid,
+              name: consumed.name,
               calories: consumed.calories,
-              count: consumed.count,
+              weight: consumed.weight,
+              count: consumed.quantity,
             );
           }
 
@@ -102,7 +114,8 @@ class FoodManager {
               id: gFood.uuid,
               name: gFood.name,
               calories: gFood.calories,
-              count: consumed.count,
+              weight: gFood.weight,
+              count: consumed.quantity,
             );
           }
 
@@ -128,6 +141,7 @@ class FoodManager {
       if (a[i].id != b[i].id ||
           a[i].count != b[i].count ||
           a[i].calories != b[i].calories ||
+          a[i].weight != b[i].weight ||
           a[i].name != b[i].name) {
         return false;
       }
@@ -147,29 +161,35 @@ class FoodManager {
     return _foodStatsHistoryRepository.watchCurrentDayDashboardFoodStats(dateTime);
   }
 
-  void addToAvailableFood(String uuid, String name, double calories) {
-    AppLogger.d("FoodManager: Added new global food item '$name' with $calories kcal (id: $uuid)");
-    _dietFoodRepository.addToGlobalFoodList(uuid, name, calories);
+  void addToAvailableFood(String uuid, String name, double calories, double weight) async {
+    AppLogger.d("FoodManager: Added new global food item '$name' ($weight g) with $calories kcal (id: $uuid)");
+    await _dietFoodRepository.addToGlobalFoodList(uuid, name, calories, weight);
+    onDataChanged?.call();
   }
 
-  void changeConsumedCount(double deltaCount, FoodItemDisplay item, DateTime dateTime) {
-    final dateStr = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
+  void changeConsumedCount(double deltaCount, FoodItemDisplay item, DateTime dateTime) async {
+    final dateStr = DateTimeHelper.toIsoDateString(dateTime);
     AppLogger.d("FoodManager: Changing consumed quantity for item id '${item.id}' by delta $deltaCount on $dateStr");
-    _consumedDietFoodRepository.changeConsumedCount(
-      uuid: item.id,
-      deltaCount: deltaCount,
+    await _consumedDietFoodRepository.changeConsumedCount(
+      globalFoodId: item.id,
+      name: item.name,
       itemCalories: item.calories,
+      itemWeight: item.weight,
+      deltaCount: deltaCount,
       date: dateTime,
     );
+    onDataChanged?.call();
   }
 
-  void removeFromAvailableFood(String id) {
+  void removeFromAvailableFood(String id) async {
     AppLogger.d("FoodManager: Removed food item (id: $id) from global food catalog");
-    _dietFoodRepository.deleteToGlobalFoodList(id);
+    await _dietFoodRepository.deleteToGlobalFoodList(id);
+    onDataChanged?.call();
   }
 
-  void updateAvailableFood(String id, String name, double calories) {
-    AppLogger.d("FoodManager: Updated food item '$name' to $calories kcal (id: $id)");
-    _dietFoodRepository.updateToGlobalFoodList(id, name, calories);
+  void updateAvailableFood(String id, String name, double calories, double weight) async {
+    AppLogger.d("FoodManager: Updated food item '$name' to $calories kcal, $weight g (id: $id)");
+    await _dietFoodRepository.updateToGlobalFoodList(id, name, calories, weight);
+    onDataChanged?.call();
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config/app_settings.dart';
-import '../../features/calorie_counter/models/food_stats.dart';
+import '../../features/home/models/food_stats.dart';
 
 class CationLabelWidget extends StatelessWidget {
   final FoodStats foodStats;

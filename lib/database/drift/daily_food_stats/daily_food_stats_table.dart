@@ -1,9 +1,8 @@
 import 'package:drift/drift.dart';
 
-@TableIndex(name: 'idx_daily_food_stats_year', columns: {#dateYear})
+@TableIndex(name: 'idx_daily_food_stats_date', columns: {#date})
 class DailyFoodStats extends Table {
-  TextColumn get dayId => text()(); // Primary Key e.g. "2-12"
-  IntColumn get dateYear => integer()(); // e.g. 2026
+  TextColumn get date => text()(); // Primary Key e.g. "2026-02-12"
 
   RealColumn get totalCalories => real().withDefault(const Constant(0.0))();
 
@@ -16,5 +15,5 @@ class DailyFoodStats extends Table {
   IntColumn get cloudSyncStatus => integer().withDefault(const Constant(0))();
 
   @override
-  Set<Column> get primaryKey => {dayId};
+  Set<Column> get primaryKey => {date};
 }

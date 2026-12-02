@@ -54,7 +54,7 @@ class ThemeNotifier extends Notifier<AppThemeType> {
   @override
   AppThemeType build() {
     _loadInitialTheme();
-    return AppThemeType.light;
+    return AppThemeType.dark;
   }
 
   Future<void> _loadInitialTheme() async {
@@ -63,7 +63,7 @@ class ThemeNotifier extends Notifier<AppThemeType> {
     if (savedThemeStr != null) {
       final matched = AppThemeType.values.firstWhere(
         (t) => t.name == savedThemeStr,
-        orElse: () => AppThemeType.light,
+        orElse: () => AppThemeType.dark,
       );
       if (state != matched) {
         state = matched;

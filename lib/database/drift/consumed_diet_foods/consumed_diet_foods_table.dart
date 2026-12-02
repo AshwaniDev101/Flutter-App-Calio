@@ -2,16 +2,19 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 @DataClassName('ConsumedDietFood')
-@TableIndex(name: 'idx_consumed_diet_foods_day_id', columns: {#dayId})
+@TableIndex(name: 'idx_consumed_diet_foods_consumed_at', columns: {#consumedAt})
 @TableIndex(name: 'idx_consumed_diet_foods_updated_at', columns: {#updatedAt})
 @TableIndex(name: 'idx_consumed_diet_foods_active', columns: {#deletedAt, #isHardDeleted})
 class ConsumedDietFoods extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
-  TextColumn get dayId => text()();
-  IntColumn get dateYear => integer()();
+  TextColumn get globalFoodId => text().nullable()();
 
-  RealColumn get count => real().withDefault(const Constant(1.0))();
+  TextColumn get name => text().withLength(min: 1, max: 255)();
   RealColumn get calories => real().withDefault(const Constant(0.0))();
+  RealColumn get weight => real().withDefault(const Constant(0.0))();
+  RealColumn get quantity => real().withDefault(const Constant(1.0))();
+
+  DateTimeColumn get consumedAt => dateTime().withDefault(currentDateAndTime)();
 
   IntColumn get version => integer().withDefault(const Constant(0))();
 
