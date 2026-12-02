@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/utils/logger.dart';
 import '../../calorie_counter/view/calorie_counter_page.dart';
 import '../../themes/view/theme_page.dart';
 import '../viewmodel/user_history_view_model.dart';
@@ -46,16 +47,17 @@ class _CalorieHistoryPageBody extends StatelessWidget {
             onSelected: (value) {
               switch (value) {
                 case 'theme':
+                  AppLogger.d('CalorieHistoryPage: Navigating to ThemesPage');
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const ThemesPage()),
                   );
                   break;
                 case 'monthly_stats':
-                  print('Monthly stats selected');
+                  AppLogger.d('CalorieHistoryPage: Monthly stats option selected');
                   break;
                 case 'settings':
-                  print('Settings selected');
+                  AppLogger.d('CalorieHistoryPage: Settings option selected');
                   break;
               }
             },

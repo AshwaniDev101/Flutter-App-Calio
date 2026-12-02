@@ -20,11 +20,14 @@ class DietFood {
 
   /// Creates a DietFood from an Available Food map
   factory DietFood.fromMap(Map<String, dynamic> map) {
+    final rawTs = map['timestamp'] ?? map['createdAt'] ?? map['lastUpdatedAt'];
+    final Timestamp ts = (rawTs is Timestamp) ? rawTs : Timestamp.now();
+
     return DietFood(
       version: map['version'] ?? 0,
       id: map['id'] ?? '',
       name: map['name'] ?? '',
-      timestamp: map['timestamp'] as Timestamp,
+      timestamp: ts,
       foodStats: FoodStats.fromMap(map['foodStats'] ?? {}),
       count: 0.0,
     );
@@ -36,13 +39,10 @@ class DietFood {
       'version': version,
       'id': id,
       'name': name,
-      'timestamp': timestamp, // store as Timestamp
+      'timestamp': timestamp,
       'foodStats': foodStats.toMap(),
-      // no count field for available food
     };
   }
-
-
 
   /// Creates a copy of DietFood with optional overrides
   DietFood copyWith({
@@ -63,21 +63,17 @@ class DietFood {
     );
   }
 
-
-
-
   factory DietFood.fromJson(Map<String, dynamic> json) {
     final date = DateTime.parse(json['timestamp']);
     final timestamp = Timestamp.fromDate(date);
 
     return DietFood(
       version: json['version'] ?? 0,
-      id: date.toIso8601String(), // use timestamp string as unique id
+      id: date.toIso8601String(),
       name: json['name'] ?? '',
       timestamp: timestamp,
       foodStats: FoodStats.fromMap(json['foodStats'] ?? {}),
       count: 0.0,
     );
   }
-
 }

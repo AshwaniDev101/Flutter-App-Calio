@@ -59,6 +59,9 @@ class CalorieCounterViewModel extends ChangeNotifier {
   }
 
   void onQuantityChange(double oldValue, double newValue, ConsumedDietFood consumedFood) {
-    _foodManager.changeConsumedCount(newValue, consumedFood, pageDateTime);
+    final deltaCount = newValue - oldValue;
+    if (deltaCount != 0) {
+      _foodManager.changeConsumedCount(deltaCount, consumedFood, pageDateTime);
+    }
   }
 }

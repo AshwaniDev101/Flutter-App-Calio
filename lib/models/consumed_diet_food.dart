@@ -35,15 +35,17 @@ class ConsumedDietFood {
 
   /// Creates a ConsumedDietFood from a map
   factory ConsumedDietFood.fromMap(Map<String, dynamic> map) {
+    final rawTs = map['timestamp'] ?? map['createdAt'] ?? map['lastUpdatedAt'];
+    final Timestamp ts = (rawTs is Timestamp) ? rawTs : Timestamp.now();
+
     return ConsumedDietFood(
       version: map['version'] ?? 0,
       id: map['id'] ?? '',
       count: (map['count'] as num?)?.toDouble() ?? 1.0,
-      timestamp: map['timestamp'] as Timestamp,
+      timestamp: ts,
       foodStats: FoodStats.fromMap(map['foodStats'] ?? {}),
     );
   }
-  
 
   /// Converts ConsumedDietFood to map for storage
   Map<String, dynamic> toMap() {
@@ -66,7 +68,4 @@ class ConsumedDietFood {
       foodStats: food.foodStats,
     );
   }
-  
-  
-  
 }

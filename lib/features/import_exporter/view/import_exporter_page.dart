@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
+import '../../../core/utils/logger.dart';
 
 class ImportExporterPage extends StatelessWidget {
   ImportExporterPage({super.key});
@@ -71,7 +72,7 @@ class ImportExporterPage extends StatelessWidget {
 
       final Timestamp? oldTimestamp = data['timestamp'];
       if (oldTimestamp == null) {
-        debugPrint('⚠️ Missing timestamp for doc $id');
+        AppLogger.w('ImportExporterPage: ⚠️ Missing timestamp for doc $id');
         continue;
       }
 
@@ -82,7 +83,7 @@ class ImportExporterPage extends StatelessWidget {
         'lastUpdatedAt': oldTimestamp,
       });
 
-      debugPrint('✅ Migrated doc $id');
+      AppLogger.d('ImportExporterPage: Migrated doc $id');
     }
   }
 
@@ -106,10 +107,10 @@ class ImportExporterPage extends StatelessWidget {
           'timestamp': FieldValue.delete(),
         });
 
-        debugPrint('🧹 Removed timestamp from ${doc.id}');
+        AppLogger.d('ImportExporterPage: Removed legacy timestamp from ${doc.id}');
       }
     }
 
-    debugPrint('✅ Legacy timestamp cleanup complete');
+    AppLogger.i('ImportExporterPage: Legacy timestamp cleanup complete');
   }
 }

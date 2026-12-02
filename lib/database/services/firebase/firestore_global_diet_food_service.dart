@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'constants.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../models/diet_food.dart';
+import 'constants.dart';
 
 /// A singleton service for managing the user's global list of available foods
 /// in Cloud Firestore.
@@ -47,12 +48,14 @@ class FirestoreGlobalDietFoodService {
   ///
   /// Uses the food's own [DietFood.id] as the document ID.
   Future<void> addGlobalFoodList(DietFood food) async {
+    AppLogger.d("FirestoreGlobalDietFoodService: Adding global food '${food.name}' with ${food.foodStats.calories} kcal (id: ${food.id})");
     final map = food.toMap()..remove('id');
     await _globalFoodCollection.doc(food.id).set(map);
   }
 
   /// Deletes a [DietFood] item from the global list by its [id].
   Future<void> deleteFromGlobalFoodList(String id) async {
+    AppLogger.d("FirestoreGlobalDietFoodService: Deleting food item from global food catalog (id: $id)");
     await _globalFoodCollection.doc(id).delete();
   }
 
@@ -60,6 +63,7 @@ class FirestoreGlobalDietFoodService {
   ///
   /// Only updates the fields provided (partial update).
   Future<void> updateInGlobalFoodListItem(String id, DietFood food) async {
+    AppLogger.d("FirestoreGlobalDietFoodService: Updating global food item '${food.name}' (id: $id)");
     final map = food.toMap()..remove('id');
     await _globalFoodCollection.doc(id).update(map);
   }
@@ -68,6 +72,7 @@ class FirestoreGlobalDietFoodService {
   ///
   /// Useful for edit flows where you don't want to check existence first.
   Future<void> upsertGlobalFood(DietFood food) async {
+    AppLogger.d("FirestoreGlobalDietFoodService: Upserting global food item '${food.name}' (id: ${food.id})");
     final map = food.toMap()..remove('id');
     await _globalFoodCollection.doc(food.id).set(map, SetOptions(merge: true));
   }

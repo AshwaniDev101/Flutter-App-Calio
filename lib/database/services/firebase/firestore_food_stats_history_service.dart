@@ -1,19 +1,11 @@
-import 'package:calio/database/services/firebase/constants.dart';
 import 'package:calio/core/helpers/date_time_helper.dart';
+import 'package:calio/database/services/firebase/constants.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../core/utils/logger.dart';
 import '../../../models/food_stats.dart';
 import '../../../models/food_stats_entry.dart';
 
-/// A dedicated Firebase service responsible for managing the user's
-/// calorie/food stats history data.
-///
-/// Data structure:
-/// users/{userId}/history/{year}/data/{YYYY-MM-DD}
-///   ├─ foodStats (map)
-///   ├─ createdAt (timestamp)
-///   ├─ lastUpdatedAt (timestamp)
-///   └─ consumedList (subcollection)
 class FirestoreFoodStatsHistoryService {
   FirestoreFoodStatsHistoryService._();
 
@@ -21,7 +13,6 @@ class FirestoreFoodStatsHistoryService {
 
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // TODO: Replace with dynamic user ID from FirebaseAuth
   final String _userId = 'user1';
 
   CollectionReference<Map<String, dynamic>> _yearDataCollection(int year) {
@@ -38,9 +29,6 @@ class FirestoreFoodStatsHistoryService {
     return _yearDataCollection(date.year).doc(dayId);
   }
 
-  /// Gives Dashboard data for current day
-  /// Stream of [FoodStats] for a specific date.
-  /// Returns null if no data exists yet.
   Stream<FoodStats?> watchCurrentDayDashboardFoodStats(DateTime dateTime) {
     final docRef = _dayDocument(dateTime);
 
@@ -58,9 +46,6 @@ class FirestoreFoodStatsHistoryService {
     });
   }
 
-  /// Watches all [FoodStats] documents for a specific [year].
-  /// Used in User History page.
-  /// Ordered by creation time descending (most recent first).
   Stream<List<FoodStatsEntry>> watchYearStats({required int year}) {
     final ref = _yearDataCollection(year)
         .orderBy(FirestoreConstants.fieldCreatedAt, descending: true);
@@ -72,8 +57,6 @@ class FirestoreFoodStatsHistoryService {
     });
   }
 
-  /// One-time fetch all [FoodStats] documents for a specific [year].
-  /// Used in User History page.
   Future<List<FoodStatsEntry>> getAllFoodStats({required int year}) async {
     final ref = _yearDataCollection(year)
         .orderBy(FirestoreConstants.fieldCreatedAt, descending: true);
@@ -85,20 +68,16 @@ class FirestoreFoodStatsHistoryService {
     }).toList();
   }
 
-  /// Permanently deletes the [FoodStats] document and its subcollections for a given date.
-  /// Currently deletes only the consumedList subcollection.
   Future<void> deleteFoodStats({required DateTime cardDateTime}) async {
     final dayDocRef = _dayDocument(cardDateTime);
     final consumedColRef = dayDocRef.collection(FirestoreConstants.colConsumedList);
 
-    // Delete subcollection in batches
-    await _deleteSubcollectionInBatches(consumedColRef);
+    AppLogger.d("FirestoreFoodStatsHistoryService: Permanently deleting day stats and consumed subcollection for ${cardDateTime.year}-${cardDateTime.month}-${cardDateTime.day}");
 
-    // Delete the day document itself
+    await _deleteSubcollectionInBatches(consumedColRef);
     await dayDocRef.delete();
   }
 
-  /// Helper: Deletes an entire subcollection in batches (Firestore limit: 500 ops per batch)
   Future<void> _deleteSubcollectionInBatches(CollectionReference collection) async {
     const int batchSize = 20;
     var snapshot = await collection.limit(batchSize).get();
@@ -110,7 +89,6 @@ class FirestoreFoodStatsHistoryService {
       }
       await batch.commit();
 
-      // Get next batch
       snapshot = await collection.limit(batchSize).get();
     }
   }

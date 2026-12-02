@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/logger.dart';
 import 'app_typography.dart';
 
 part 'custom_themes/light.dart';
@@ -66,12 +67,14 @@ class ThemeNotifier extends Notifier<AppThemeType> {
       );
       if (state != matched) {
         state = matched;
+        AppLogger.d("ThemeNotifier: Restored persisted theme '${matched.label}' (${matched.name}) from preferences");
       }
     }
   }
 
   Future<void> setTheme(AppThemeType type) async {
     state = type;
+    AppLogger.d("ThemeNotifier: Theme changed to '${type.label}' (${type.name})");
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyThemeType, type.name);
   }

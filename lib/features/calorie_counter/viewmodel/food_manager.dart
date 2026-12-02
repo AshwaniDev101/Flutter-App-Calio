@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:rxdart/rxdart.dart';
 
+import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/repository/consumed_diet_food_repository.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
@@ -20,8 +21,17 @@ class FoodManager {
   final _foodStatsHistoryRepository = FoodStatsHistoryRepository.instance;
   final _consumedDietFoodRepository = ConsumedDietFoodRepository.instance;
 
+  final Map<String, Stream<List<DietFood>>> _mergedStreamCache = {};
+
   Stream<List<DietFood>> watchMergedFoodList(DateTime dateTime) {
-    return Rx.combineLatest2<List<DietFood>, List<ConsumedDietFood>, List<DietFood>>(
+    final cacheKey = DateTimeHelper.toDayMonthId(dateTime);
+    if (_mergedStreamCache.containsKey(cacheKey)) {
+      return _mergedStreamCache[cacheKey]!;
+    }
+
+    final dateStr = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
+
+    final stream = Rx.combineLatest2<List<DietFood>, List<ConsumedDietFood>, List<DietFood>>(
       _watchGlobalDietFood(),
       _watchConsumedFood(dateTime),
       (globalDietFoodList, consumedDietFoodList) {
@@ -44,13 +54,19 @@ class FoodManager {
           if (gFood != null && consumed == null) return gFood;
 
           if (gFood == null && consumed != null) {
-            Log.w("⚠️ Consumed item missing globally: $id");
-            return DietFood(id: consumed.id, name: 'Deleted', timestamp: consumed.timestamp, foodStats: consumed.foodStats, count: consumed.count);
+            AppLogger.w("FoodManager: Consumed food item with id '$id' is missing from global food catalog. Marked as deleted.");
+            return DietFood(
+              id: consumed.id,
+              name: 'Deleted',
+              timestamp: consumed.timestamp,
+              foodStats: consumed.foodStats,
+              count: consumed.count,
+            );
           }
 
           if (gFood != null && consumed != null) {
             if (gFood.foodStats.calories != consumed.foodStats.calories) {
-              Log.e("❗ Mismatch for ${gFood.name} (ID: $id)");
+              AppLogger.e("FoodManager: Calorie mismatch detected for '${gFood.name}' (id: $id). Global: ${gFood.foodStats.calories} kcal vs Consumed: ${consumed.foodStats.calories} kcal");
             }
 
             return gFood.copyWith(
@@ -64,10 +80,28 @@ class FoodManager {
 
         mergedList.sort((a, b) => a.name.compareTo(b.name));
 
-        Log.i("---- ✅ Merge Complete G|C[${globalDietFoodList.length}|${consumedDietFoodList.length}] ----");
+        AppLogger.i("FoodManager: Successfully merged ${globalDietFoodList.length} global foods with ${consumedDietFoodList.length} consumed items for $dateStr (Total: ${mergedList.length} items)");
         return mergedList;
       },
-    );
+    )
+    .distinct(_areFoodListsEqual)
+    .shareReplay(maxSize: 1);
+
+    _mergedStreamCache[cacheKey] = stream;
+    return stream;
+  }
+
+  static bool _areFoodListsEqual(List<DietFood> a, List<DietFood> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id ||
+          a[i].count != b[i].count ||
+          a[i].foodStats.calories != b[i].foodStats.calories ||
+          a[i].name != b[i].name) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Stream<List<DietFood>> _watchGlobalDietFood() {
@@ -83,22 +117,29 @@ class FoodManager {
   }
 
   void addToAvailableFood(DietFood food) {
+    AppLogger.d("FoodManager: Added new global food item '${food.name}' with ${food.foodStats.calories} kcal (id: ${food.id})");
     _dietFoodRepository.addToGlobalFoodList(food);
   }
 
-  void changeConsumedCount(double count, ConsumedDietFood food, DateTime dateTime) {
-    _consumedDietFoodRepository.changeConsumedCount(count, food, dateTime);
+  void changeConsumedCount(double deltaCount, ConsumedDietFood food, DateTime dateTime) {
+    final dateStr = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
+    AppLogger.d("FoodManager: Changing consumed quantity for item id '${food.id}' by delta $deltaCount on $dateStr");
+    _consumedDietFoodRepository.changeConsumedCount(deltaCount, food, dateTime);
   }
 
   void removeFromAvailableFood(DietFood food) {
+    AppLogger.d("FoodManager: Removed food item '${food.name}' (id: ${food.id}) from global food catalog");
     _dietFoodRepository.deleteToGlobalFoodList(food.id);
   }
 
   void updateAvailableFood(DietFood food) {
+    AppLogger.d("FoodManager: Updated food item '${food.name}' to ${food.foodStats.calories} kcal (id: ${food.id})");
     _dietFoodRepository.updateToGlobalFoodList(food.id, food);
   }
 
   void fixMissMatch(DietFood globalFoodItem, ConsumedDietFood consumedFoodItem, DateTime dateTime) {
+    final dateStr = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
+    AppLogger.w("FoodManager: Resolving nutrition mismatch for '${globalFoodItem.name}' (id: ${globalFoodItem.id}) on $dateStr");
     final oldConsumedFoodItem = consumedFoodItem;
     final newConsumedFoodItem = ConsumedDietFood.fromDietFood(globalFoodItem);
     _consumedDietFoodRepository.updateConsumedFood(newConsumedFoodItem, oldConsumedFoodItem, dateTime);

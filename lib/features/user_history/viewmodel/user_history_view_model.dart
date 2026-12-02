@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
+import '../../../core/utils/logger.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
 import '../../../models/food_stats.dart';
 import '../../../models/food_stats_entry.dart';
@@ -24,7 +25,19 @@ class CalorieHistoryViewModel extends ChangeNotifier {
 
   void _listenToStats() {
     _subscription?.cancel();
-    _subscription = _repository.watchYearStats(year: pageDateTime.year).listen((allStatsList) {
+    _subscription = _repository
+        .watchYearStats(year: pageDateTime.year)
+        .distinct((prev, next) {
+          if (prev.length != next.length) return false;
+          for (int i = 0; i < prev.length; i++) {
+            if (prev[i].id != next[i].id ||
+                prev[i].foodStats.calories != next[i].foodStats.calories) {
+              return false;
+            }
+          }
+          return true;
+        })
+        .listen((allStatsList) {
       if (_isDisposed) return;
 
       yearStatsList = allStatsList;
@@ -82,9 +95,13 @@ class CalorieHistoryViewModel extends ChangeNotifier {
 
     heatmap = newHeatmap;
     weeklyStatsList = newWeeklyStatsList;
+
+    AppLogger.i("CalorieHistoryViewModel: Rebuilt derived stats - ${allStatsList.length} daily entries, ${newWeeklyStatsList.length} weekly aggregates, ${newHeatmap.length} heatmap days for year ${pageDateTime.year}");
   }
 
   Future<void> onDelete(DateTime cardDateTime) async {
+    final dateStr = '${cardDateTime.year}-${cardDateTime.month.toString().padLeft(2, '0')}-${cardDateTime.day.toString().padLeft(2, '0')}';
+    AppLogger.d("CalorieHistoryViewModel: Deleting history entry for $dateStr");
     await _repository.deleteFoodStats(date: cardDateTime);
   }
 
