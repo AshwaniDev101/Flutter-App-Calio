@@ -8,7 +8,6 @@ import 'package:calio/pages/calorie_counter/widgets/view_page/search_bar_sliver.
 import 'package:calio/pages/calorie_counter/widgets/view_page/top_progress_sliver.dart';
 import 'package:calio/pages/user_history/view_model.dart';
 import 'package:calio/pages/user_history/view_page.dart';
-import 'package:calio/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -101,10 +100,11 @@ class _CalorieCounterPageBody extends StatelessWidget {
     CalorieCounterViewModel vm, 
     Map<String, FoodStats> heatmap
   ) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         AppBar(
-          backgroundColor: AppColors.appbar,
+          backgroundColor: theme.appBarTheme.backgroundColor,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           title: CalorieAppBarTitle(
@@ -121,8 +121,8 @@ class _CalorieCounterPageBody extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const CalorieHistoryPage()),
                   );
                 },
-                icon: Icon(Icons.calendar_month_rounded, color: AppColors.appbarContent),
-                label: Text('History', style: TextStyle(color: AppColors.appbarContent)),
+                icon: Icon(Icons.calendar_month_rounded, color: theme.colorScheme.onSurface),
+                label: Text('History', style: TextStyle(color: theme.colorScheme.onSurface)),
               ),
             )
           ],

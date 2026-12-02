@@ -1,88 +1,114 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app_typography.dart';
+
+part 'custom_themes/light.dart';
+part 'custom_themes/dark.dart';
+part 'custom_themes/dracula.dart';
+part 'custom_themes/ocean.dart';
+
+// THEME ENUM
+enum AppThemeType {
+  light(
+    label: 'Light Mode',
+    subtitle: 'Standard bright and clean look',
+    iconColor: Colors.orange,
+  ),
+  dark(
+    label: 'Dark Mode',
+    subtitle: 'Easy on the eyes, deep blue tint',
+    iconColor: Colors.indigo,
+  ),
+  dracula(
+    label: 'Dracula',
+    subtitle: 'Vibrant dark purple aesthetic',
+    iconColor: Color(0xFFBD93F9),
+  ),
+  ocean(
+    label: 'Ocean Breeze',
+    subtitle: 'Refreshing light blue & teal',
+    iconColor: Color(0xFF1E6091),
+  );
+
+  final String label;
+  final String subtitle;
+  final Color iconColor;
+
+  const AppThemeType({
+    required this.label,
+    required this.subtitle,
+    required this.iconColor,
+  });
+}
+
+final themeProvider = NotifierProvider<ThemeNotifier, AppThemeType>(ThemeNotifier.new);
+
+// STATE MANAGER (RIVERPOD)
+class ThemeNotifier extends Notifier<AppThemeType> {
+  static const String _keyThemeType = 'theme_type';
+
+  @override
+  AppThemeType build() {
+    _loadInitialTheme();
+    return AppThemeType.light;
+  }
+
+  Future<void> _loadInitialTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedThemeStr = prefs.getString(_keyThemeType);
+    if (savedThemeStr != null) {
+      final matched = AppThemeType.values.firstWhere(
+        (t) => t.name == savedThemeStr,
+        orElse: () => AppThemeType.light,
+      );
+      if (state != matched) {
+        state = matched;
+      }
+    }
+  }
+
+  Future<void> setTheme(AppThemeType type) async {
+    state = type;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyThemeType, type.name);
+  }
+}
+
+// UI THEME RESOLVER
+class Themes {
+  /// Resolves the unified ThemeData package based on the active state selection
+  static ThemeData getThemeData(AppThemeType type) {
+    ThemeData theme;
+    switch (type) {
+      case AppThemeType.light:
+        theme = _lightThemeData;
+        break;
+      case AppThemeType.dark:
+        theme = _darkThemeData;
+        break;
+      case AppThemeType.dracula:
+        theme = _draculaThemeData;
+        break;
+      case AppThemeType.ocean:
+        theme = _oceanThemeData;
+        break;
+    }
+
+    final colorScheme = theme.colorScheme;
+    return theme.copyWith(
+      cardTheme: CardThemeData(
+        color: colorScheme.surfaceContainer,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+}
 
 class AppTheme {
-  // // Common Text Styles that follow Material 3 naming
-  // static TextTheme _textTheme(Color textColor) => TextTheme(
-  //       headlineMedium: TextStyle(
-  //         fontSize: 18,
-  //         fontWeight: FontWeight.bold,
-  //         color: textColor,
-  //       ),
-  //       titleMedium: TextStyle(
-  //         fontSize: 14,
-  //         fontWeight: FontWeight.w600,
-  //         color: textColor.withValues(alpha: 0.8),
-  //       ),
-  //       bodyMedium: TextStyle(
-  //         fontSize: 14,
-  //         color: textColor,
-  //       ),
-  //       bodySmall: TextStyle(
-  //         fontSize: 10,
-  //         color: textColor.withValues(alpha: 0.6),
-  //       ),
-  //       labelSmall: TextStyle(
-  //         fontSize: 8,
-  //         color: textColor.withValues(alpha: 0.8),
-  //       ),
-  //     );
-
-  static ThemeData lightTheme = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: AppColors.backgroundColor,
-    primaryColor: AppColors.primary,
-    colorScheme: ColorScheme.light(
-      primary: AppColors.primary,
-      secondary: AppColors.secondary,
-      surface: Colors.white,
-      onSurface: AppColors.appbarContent,
-    ),
-    appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.appbar,
-      elevation: 0,
-      centerTitle: false,
-      titleTextStyle: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: AppColors.appbarContent,
-      ),
-      iconTheme: const IconThemeData(color: AppColors.appbarContent),
-    ),
-    popupMenuTheme: const PopupMenuThemeData(
-      color: AppColors.optionMenuBackground,
-      surfaceTintColor: Colors.transparent,
-    ),
-    // textTheme: _textTheme(Colors.black87),
-    iconTheme: IconThemeData(color: Colors.blueGrey[700]),
-    cardTheme: CardThemeData(
-      color: Colors.white,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ),
-  );
-
-  static ThemeData darkTheme = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: const Color(0xFF121212),
-    primaryColor: AppColors.secondary,
-    colorScheme: const ColorScheme.dark(
-      primary: AppColors.secondary,
-      secondary: AppColors.primary,
-      surface: Color(0xFF1E1E1E),
-    ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF1E1E1E),
-      elevation: 0,
-      centerTitle: true,
-      titleTextStyle: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: Colors.white,
-      ),
-    ),
-    // textTheme: _textTheme(Colors.white),
-  );
+  static ThemeData get lightTheme => Themes.getThemeData(AppThemeType.light);
+  static ThemeData get darkTheme => Themes.getThemeData(AppThemeType.dark);
 }

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../models/diet_food.dart';
-import '../../../../theme/app_colors.dart';
-import '../../../../widgets/new_button/new_button_widget.dart';
 import '../../../../widgets/sort_option_menu/sort_option_menu.dart';
 import '../../add_new/add_edit_dialog.dart';
 import '../../view_model.dart';
@@ -57,18 +55,9 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
           padding: EdgeInsets.symmetric(horizontal: 0),
           child: Container(
 
-            // clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: theme.scaffoldBackgroundColor, // Background color prevents content from bleeding through when pinned
-              // color: Colors.red,
-              borderRadius: BorderRadius.only(bottomLeft: Radius.circular(16),bottomRight: Radius.circular(16)), // rounded corners
-              // boxShadow: [
-              //   BoxShadow(
-              //     color: Colors.black12,
-              //     blurRadius: 8,
-              //     offset: Offset(0, 4), // subtle shadow
-              //   ),
-              // ],
+              borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
             ),
 
             padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
@@ -79,7 +68,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                   child: Container(
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.colorScheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
@@ -88,23 +77,23 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                           offset: const Offset(0, 1),
                         ),
                       ],
-                      border: Border.all(color: Colors.grey.shade300, width: 1),
+                      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
                     ),
                     child: TextField(
                       focusNode: _focusNode,
                       onChanged: (value) => widget.viewModel.updateSearchQuery = value,
-                      style: const TextStyle(fontSize: 12, height: 1.2),
+                      style: TextStyle(fontSize: 12, height: 1.2, color: theme.colorScheme.onSurface),
                       textAlignVertical: TextAlignVertical.center,
                       decoration: InputDecoration(
                         hintText: 'Search foods...',
-                        hintStyle: TextStyle(color: Colors.grey[500], fontSize: 12),
+                        hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
                         isDense: true,
-                        prefixIcon: Icon(Icons.search_rounded, color: Colors.grey[600], size: 16),
+                        prefixIcon: Icon(Icons.search_rounded, color: theme.colorScheme.onSurfaceVariant, size: 16),
                         prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                         contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: theme.colorScheme.surfaceContainer,
                       ),
                     ),
                   ),
@@ -114,15 +103,6 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                 // --- Action Buttons ---
                 Row(
                   children: [
-                    // Add New Food Button
-
-                    // NewButtonWidget(
-                    //   label: 'New',
-                    //   onPressed: (){
-                    //     DietFoodDialog.add(context, (DietFood food) => widget.viewModel.addFood(food));
-                    //   },
-                    //
-                    // ),
                     InkWell(
                       onTap: () {
                         DietFoodDialog.add(context, (DietFood food) => widget.viewModel.addFood(food));
@@ -132,7 +112,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                         height: 38,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: theme.colorScheme.surfaceContainer,
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
@@ -141,22 +121,21 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                               offset: const Offset(0, 1),
                             ),
                           ],
-                          border: Border.all(color: Colors.grey.shade300, width: 1),
+                          border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.add, color: AppColors.appbarContent, size: 16),
+                            Icon(Icons.add, color: theme.colorScheme.onSurface, size: 16),
                             const SizedBox(width: 6),
                             Text(
                               'New',
-                              style: TextStyle(fontSize: 12, color: AppColors.appbarContent, fontWeight: FontWeight.w500),
+                              style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface, fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    // const SizedBox(width: 10),
 
                     // Sort Options Menu
                     SortOptionMenu(viewModel: widget.viewModel),

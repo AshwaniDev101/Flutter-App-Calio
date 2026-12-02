@@ -1,8 +1,6 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../theme/app_colors.dart';
-
 
 class EditDeleteOptionMenuWidget extends StatelessWidget {
   final Function() onEdit;
@@ -17,7 +15,7 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final key = GlobalKey();
-
+    final theme = Theme.of(context);
 
     return GestureDetector(
       key: key,
@@ -36,16 +34,16 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
 
         final selected = await showMenu<String>(
           context: context,
-          color: AppColors.optionMenuBackground,
+          color: theme.colorScheme.surfaceContainer,
           position: position,
           items: [
             PopupMenuItem<String>(
               value: 'edit',
               child: Row(
                 children: [
-                  Icon(Icons.edit_note_rounded, size: 16, color: AppColors.optionMenuContent),
+                  Icon(Icons.edit_note_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Text('Edit', style: AppTextStyle.optionMenuTextStyle),
+                  Text('Edit', style: TextStyle(color: theme.colorScheme.onSurface)),
                 ],
               ),
             ),
@@ -53,9 +51,9 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
               value: 'delete',
               child: Row(
                 children: [
-                  Icon(Icons.delete_outline, size: 16, color: AppColors.optionMenuContent),
+                  Icon(Icons.delete_outline, size: 16, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Text('Delete', style: AppTextStyle.optionMenuTextStyle),
+                  Text('Delete', style: TextStyle(color: theme.colorScheme.onSurface)),
                 ],
               ),
             ),

@@ -1,9 +1,9 @@
 import 'package:calio/pages/user_history/view_model.dart';
 import 'package:calio/pages/user_history/widgets/listview/listview.dart';
 import 'package:calio/pages/user_history/widgets/weekly_list_widget.dart';
+import 'package:calio/theme/theme_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../theme/app_colors.dart';
 import '../calorie_counter/view_page.dart';
 
 class CalorieHistoryPage extends StatelessWidget {
@@ -24,19 +24,32 @@ class _CalorieHistoryPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CalorieHistoryViewModel>();
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text('Calorie History', style: AppTextStyle.appBarTextStyle),
+        title: Text(
+          'Calorie History',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: AppColors.appbar,
-        iconTheme: IconThemeData(color: AppColors.appbarContent),
+        backgroundColor: theme.appBarTheme.backgroundColor,
+        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
+            icon: Icon(Icons.more_vert, color: theme.colorScheme.onSurface),
             onSelected: (value) {
               switch (value) {
+                case 'theme':
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ThemesPage()),
+                  );
+                  break;
                 case 'monthly_stats':
                   print('Monthly stats selected');
                   break;
@@ -47,12 +60,22 @@ class _CalorieHistoryPageBody extends StatelessWidget {
             },
             itemBuilder: (BuildContext context) => [
               PopupMenuItem(
+                value: 'theme',
+                child: Row(
+                  children: [
+                    Icon(Icons.palette_outlined, color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 10),
+                    Text('Theme', style: TextStyle(color: theme.colorScheme.onSurface)),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
                 value: 'monthly_stats',
                 child: Row(
                   children: [
-                    Icon(Icons.calendar_today_rounded, color: Colors.blueGrey[700]),
+                    Icon(Icons.calendar_today_rounded, color: theme.colorScheme.onSurfaceVariant),
                     const SizedBox(width: 10),
-                    Text('Monthly Stats', style: TextStyle(color: Colors.blueGrey[700])),
+                    Text('Monthly Stats', style: TextStyle(color: theme.colorScheme.onSurface)),
                   ],
                 ),
               ),
@@ -60,9 +83,9 @@ class _CalorieHistoryPageBody extends StatelessWidget {
                 value: 'settings',
                 child: Row(
                   children: [
-                    Icon(Icons.settings, color: Colors.blueGrey[700]),
+                    Icon(Icons.settings, color: theme.colorScheme.onSurfaceVariant),
                     const SizedBox(width: 10),
-                    Text('Settings', style: TextStyle(color: Colors.blueGrey[700])),
+                    Text('Settings', style: TextStyle(color: theme.colorScheme.onSurface)),
                   ],
                 ),
               ),

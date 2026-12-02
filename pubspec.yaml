@@ -7,7 +7,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.7.2
+  sdk: ^3.10.7
 
 dependencies:
   flutter:
@@ -15,7 +15,7 @@ dependencies:
 
   # UI & Core
   cupertino_icons: ^1.0.8
-  # shared_preferences: ^2.5.5
+  shared_preferences: ^2.5.5
   # flutter_secure_storage: ^11.2.0
   # path_provider: ^2.1.6
 
@@ -24,13 +24,13 @@ dependencies:
   # drift_flutter: ^0.3.0
 
   # State Management
-  flutter_riverpod: ^3.0.0
+  flutter_riverpod: ^3.3.1
   provider: ^6.1.5+1
   rxdart: ^0.28.0
 
   # Cloud Sync (Firebase)
-  firebase_core: ^3.15.2
-  cloud_firestore: ^5.6.12
+  firebase_core: ^4.11.0
+  cloud_firestore: ^6.6.0
   # firebase_auth: ^6.5.3
   # google_sign_in_all_platforms: ^2.0.3
   # uuid: ^4.6.0
@@ -57,8 +57,8 @@ dependencies:
   # go_router: ^17.2.2
 
   # Others
-  logger: ^2.6.2
-  intl: ^0.20.2 # Used for datetime format
+  logger: ^2.8.0
+  intl: ^0.20.3 # Used for datetime format
   # window_manager: ^0.5.2
   # file_picker: ^13.1.0
   # hugeicons: ^1.2.0
@@ -72,8 +72,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
-  flutter_launcher_icons: ^0.10.0
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
   # build_runner: ^2.4.8
   # drift_dev: ^2.32.1
   # riverpod_lint: ^3.1.3

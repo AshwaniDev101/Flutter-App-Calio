@@ -1,7 +1,7 @@
 
+import 'package:calio/theme/theme_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../theme/app_colors.dart';
 import '../../../user_history/view_model.dart';
 import '../../../user_history/view_page.dart';
 import '../../view_model.dart';
@@ -14,19 +14,31 @@ class CalorieCounterSliverAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return SliverAppBar(
       floating: true,
 
       // pinned: false,
       snap: true,
       pinned: false,
-      backgroundColor: AppColors.appbar,
+      backgroundColor: theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       title: CalorieAppBarTitle(date: viewModel.pageDateTime, onDateSelected: viewModel.updatePageDateTime),
       actions: viewModel.isOldPage
           ? []
           : [
+        IconButton(
+          icon: Icon(Icons.palette_outlined, color: theme.colorScheme.onSurface),
+          tooltip: 'Themes',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ThemesPage()),
+            );
+          },
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
           child: InkWell(
@@ -34,9 +46,9 @@ class CalorieCounterSliverAppBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: Row(
               children: [
-                Icon(Icons.calendar_month_rounded, color: AppColors.appbarContent, size: 22),
+                Icon(Icons.calendar_month_rounded, color: theme.colorScheme.onSurface, size: 22),
                 const SizedBox(width: 6),
-                Text('History', style: TextStyle(fontSize: 14, color: AppColors.appbarContent, fontWeight: FontWeight.w500)),
+                Text('History', style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface, fontWeight: FontWeight.w500)),
               ],
             ),
           ),
