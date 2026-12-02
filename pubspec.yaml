@@ -16,12 +16,11 @@ dependencies:
   # UI & Core
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.5
-  # flutter_secure_storage: ^11.2.0
-  # path_provider: ^2.1.6
+  path_provider: ^2.1.6
 
   # Database Engine
-  # drift: ^2.32.1
-  # drift_flutter: ^0.3.0
+  drift: ^2.32.1
+  drift_flutter: ^0.3.0
 
   # State Management
   flutter_riverpod: ^3.3.1
@@ -31,9 +30,7 @@ dependencies:
   # Cloud Sync (Firebase)
   firebase_core: ^4.11.0
   cloud_firestore: ^6.6.0
-  # firebase_auth: ^6.5.3
-  # google_sign_in_all_platforms: ^2.0.3
-  # uuid: ^4.6.0
+  uuid: ^4.6.0
 
   # Local Sync (WebSocket P2P)
   # shelf: ^1.4.2
@@ -74,8 +71,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
-  # build_runner: ^2.4.8
-  # drift_dev: ^2.32.1
+  build_runner: ^2.4.8
+  drift_dev: ^2.32.1
   # riverpod_lint: ^3.1.3
 
 flutter:

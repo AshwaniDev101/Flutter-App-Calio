@@ -68,6 +68,25 @@ class FirestoreFoodStatsHistoryService {
     }).toList();
   }
 
+  Future<void> pushDayStatsToCloud({
+    required String dayId,
+    required int dateYear,
+    required double totalCalories,
+  }) async {
+    final docRef = _yearDataCollection(dateYear).doc(dayId);
+    await docRef.set({
+      FirestoreConstants.fieldFoodStats: {'calories': totalCalories, 'version': 1},
+      FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> deleteFoodStatsFromCloud(String dayId, int dateYear) async {
+    final docRef = _yearDataCollection(dateYear).doc(dayId);
+    final consumedColRef = docRef.collection(FirestoreConstants.colConsumedList);
+    await _deleteSubcollectionInBatches(consumedColRef);
+    await docRef.delete();
+  }
+
   Future<void> deleteFoodStats({required DateTime cardDateTime}) async {
     final dayDocRef = _dayDocument(cardDateTime);
     final consumedColRef = dayDocRef.collection(FirestoreConstants.colConsumedList);

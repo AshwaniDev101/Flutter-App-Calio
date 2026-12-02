@@ -26,6 +26,16 @@ class FirestoreConsumedDietFoodService {
         .doc(dayId);
   }
 
+  DocumentReference<Map<String, dynamic>> _dayDocumentById(String dayId, int dateYear) {
+    return _db
+        .collection(FirestoreConstants.colUsers)
+        .doc(_userId)
+        .collection(FirestoreConstants.colHistory)
+        .doc('$dateYear')
+        .collection(FirestoreConstants.colData)
+        .doc(dayId);
+  }
+
   CollectionReference<Map<String, dynamic>> _consumedCollection(DateTime date) {
     return _dayDocument(date).collection(FirestoreConstants.colConsumedList);
   }
@@ -47,6 +57,35 @@ class FirestoreConsumedDietFoodService {
 
       return list;
     });
+  }
+
+  Future<void> pushConsumedFoodToCloud({
+    required String uuid,
+    required String dayId,
+    required int dateYear,
+    required double count,
+    required double calories,
+  }) async {
+    final dayRef = _dayDocumentById(dayId, dateYear);
+    final colRef = dayRef.collection(FirestoreConstants.colConsumedList);
+
+    await colRef.doc(uuid).set({
+      'count': count,
+      'foodStats': {'calories': calories},
+      FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> deleteConsumedFoodFromCloud(String uuid, String dayId, int dateYear) async {
+    final dayRef = _dayDocumentById(dayId, dateYear);
+    await dayRef.collection(FirestoreConstants.colConsumedList).doc(uuid).delete();
+  }
+
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteConsumedFoods() async {
+    final now = DateTime.now();
+    final col = _consumedCollection(now);
+    final snapshot = await col.get();
+    return snapshot.docs;
   }
 
   Future<void> updateConsumedFood(

@@ -1,0 +1,84 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/utils/logger.dart';
+import '../../../../database/drift/global_diet_foods/global_diet_foods_dao.dart';
+import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
+import 'cloud_entity_processor.dart';
+
+final cloudGlobalFoodProcessorProvider = Provider<CloudGlobalFoodProcessor>((ref) {
+  return CloudGlobalFoodProcessor(ref);
+});
+
+class CloudGlobalFoodProcessor extends CloudEntityProcessor {
+  CloudGlobalFoodProcessor(super.ref);
+
+  @override
+  String get entityName => 'global_food';
+
+  @override
+  String get collectionName => 'food_list';
+
+  @override
+  int get dependencyLevel => 1;
+
+  @override
+  Future<int> pushPendingChanges() async {
+    try {
+      final dao = ref.read(globalDietFoodsDaoProvider);
+      final service = FirestoreGlobalDietFoodService.instance;
+      final pendingList = await dao.getPendingCloudFoods();
+
+      if (pendingList.isEmpty) return 0;
+
+      for (final food in pendingList) {
+        if (food.deletedAt != null || food.isHardDeleted) {
+          await service.deleteFromGlobalFromCloud(food.uuid);
+        } else {
+          await service.addGlobalFoodToCloud(
+            food.uuid,
+            food.name,
+            food.calories,
+          );
+        }
+      }
+
+      await dao.markAsCloudSynced(pendingList.map((f) => f.uuid));
+      AppLogger.d("CloudGlobalFoodProcessor: Pushed ${pendingList.length} global foods to cloud.");
+      return pendingList.length;
+    } catch (e, st) {
+      AppLogger.e("CloudGlobalFoodProcessor: Failed to push pending global foods", error: e, stack: st);
+      return 0;
+    }
+  }
+
+  @override
+  Future<int> pullRemoteChanges(int lastSyncTime) async {
+    try {
+      final service = FirestoreGlobalDietFoodService.instance;
+      final docs = await service.getRemoteGlobalFoods();
+      if (docs.isEmpty) return 0;
+
+      for (final doc in docs) {
+        final data = doc.data();
+        data['id'] = doc.id;
+        await processIncomingCloudItem(data);
+      }
+
+      AppLogger.d("CloudGlobalFoodProcessor: Pulled ${docs.length} global foods from cloud.");
+      return docs.length;
+    } catch (e, st) {
+      AppLogger.e("CloudGlobalFoodProcessor: Failed to pull remote global foods", error: e, stack: st);
+      return 0;
+    }
+  }
+
+  @override
+  Future<void> processIncomingCloudItem(Map<String, dynamic> data) async {
+    try {
+      final dao = ref.read(globalDietFoodsDaoProvider);
+      await dao.upsertFoodFromCloud(data);
+    } catch (e, st) {
+      AppLogger.e("CloudGlobalFoodProcessor: Error processing incoming global food", error: e, stack: st);
+    }
+  }
+}
