@@ -44,27 +44,26 @@ class _DietFoodDialogWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formKey = GlobalKey<FormState>();
+    final theme = Theme.of(context);
 
     // Pre-fill values if editing
     String name = food?.name ?? '';
     String calories = food?.foodStats.calories.toString() ?? '';
 
-
     InputDecoration buildInputDecoration(String label) {
       return InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.grey, fontSize: 13),
-        floatingLabelStyle: const TextStyle(
-          color: Colors.pink,
+        labelStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13),
+        floatingLabelStyle: TextStyle(
+          color: theme.colorScheme.primary,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
         floatingLabelBehavior: FloatingLabelBehavior.auto,
         filled: true,
-        fillColor: Colors.grey[100],
+        fillColor: theme.colorScheme.surfaceContainer,
         isDense: true,
-        contentPadding:
-        const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide.none,
@@ -72,22 +71,21 @@ class _DietFoodDialogWidget extends StatelessWidget {
       );
     }
 
-
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      backgroundColor: Colors.white,
+      backgroundColor: theme.colorScheme.surface,
       contentPadding: const EdgeInsets.all(14),
       title: Center(
         child: Row(
           children: [
-            Icon(Icons.fastfood_rounded, color: Colors.grey[700],),
+            Icon(Icons.fastfood_rounded, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Text(
               food == null ? 'Add New Diet Food' : 'Edit Diet Food',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[700],
+                color: theme.colorScheme.onSurface,
               ),
             ),
           ],
@@ -102,11 +100,9 @@ class _DietFoodDialogWidget extends StatelessWidget {
               TextFormField(
                 initialValue: name,
                 decoration: buildInputDecoration('Food Name'),
-                style: const TextStyle(fontSize: 14),
+                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
                 validator: (v) =>
-                (v == null || v
-                    .trim()
-                    .isEmpty) ? 'Required' : null,
+                (v == null || v.trim().isEmpty) ? 'Required' : null,
                 onSaved: (v) => name = v!.trim(),
               ),
               const SizedBox(height: 12),
@@ -114,17 +110,12 @@ class _DietFoodDialogWidget extends StatelessWidget {
                 initialValue: calories,
                 decoration: buildInputDecoration('Calories'),
                 keyboardType: TextInputType.number,
-                style: const TextStyle(fontSize: 14),
+                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
                 validator: (v) =>
-                (v == null || v
-                    .trim()
-                    .isEmpty) ? 'Required' : null,
+                (v == null || v.trim().isEmpty) ? 'Required' : null,
                 onSaved: (v) => calories = v!.trim(),
               ),
               const SizedBox(height: 12),
-
-              const SizedBox(height: 12),
-
             ],
           ),
         ),
@@ -134,7 +125,7 @@ class _DietFoodDialogWidget extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             'CANCEL',
-            style: TextStyle(fontSize: 13, color: Colors.pink[300]),
+            style: TextStyle(fontSize: 13, color: theme.colorScheme.primary),
           ),
         ),
         ElevatedButton(
@@ -148,11 +139,9 @@ class _DietFoodDialogWidget extends StatelessWidget {
                 count: 0.0,
                 timestamp: Timestamp.fromDate(DateTime.now()),
                 foodStats: FoodStats(
-
                   calories: double.tryParse(calories) ?? 0.0,
                 ),
               );
-
 
               if (food == null) {
                 onNew!(updatedDietFood);
@@ -162,7 +151,8 @@ class _DietFoodDialogWidget extends StatelessWidget {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.pink[300],
+            backgroundColor: theme.colorScheme.primary,
+            foregroundColor: theme.colorScheme.onPrimary,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -171,9 +161,9 @@ class _DietFoodDialogWidget extends StatelessWidget {
           ),
           child: Text(
             food == null ? 'ADD' : 'SAVE',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: Colors.white,
+              color: theme.colorScheme.onPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),

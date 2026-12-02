@@ -104,13 +104,14 @@ class _FoodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDeleted = food.name == 'Deleted';
+    final theme = Theme.of(context);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 0),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(offset: Offset(0, 1), blurRadius: 3, color: barColor.withValues(alpha: 0.2))],
+        boxShadow: [BoxShadow(offset: const Offset(0, 1), blurRadius: 3, color: barColor.withValues(alpha: 0.2))],
       ),
       child: Row(
         children: [
@@ -133,11 +134,11 @@ class _FoodCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           food.name,
-                          style: AppTextStyle.textStyleCardTitle.copyWith(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             decoration: isDeleted ? TextDecoration.lineThrough : null,
-                            color: isDeleted ? Colors.red : Colors.grey[850],
+                            color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
                           ),
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
@@ -148,7 +149,7 @@ class _FoodCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     '${trimTrailingZero(food.foodStats.calories)} kcal${food.count > 1 ? '  |  total ${trimTrailingZero(food.foodStats.calories * food.count)}' : ''}',
-                    style: AppTextStyle.textStyleCardSubTitle.copyWith(fontSize: 12, color: Colors.grey[700]),
+                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),

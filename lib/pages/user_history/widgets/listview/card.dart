@@ -23,12 +23,9 @@ class DayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final weekdayName = DateFormat('EEE').format(dateTime).toUpperCase();
     final formattedDate = DateFormat('d MMM, y').format(dateTime);
-
-
-
-
 
     final Color cardColor = AppColors.getColorOnWeek(dateTime);
 
@@ -38,15 +35,14 @@ class DayCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Stack(
           children: [
-
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.colorScheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.grey.shade300.withValues(alpha: 0.3),
+                    color: Colors.black.withValues(alpha: 0.05),
                     spreadRadius: 1,
                     blurRadius: 4,
                     offset: const Offset(0, 2),
@@ -56,7 +52,7 @@ class DayCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  _buildProgressCircle(),
+                  _buildProgressCircle(theme),
                   const SizedBox(width: 12),
 
                   // TEXT COLUMN
@@ -69,7 +65,7 @@ class DayCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: Colors.grey[600],
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                             children: [
                               TextSpan(text: "$formattedDate "),
@@ -81,7 +77,7 @@ class DayCard extends StatelessWidget {
                                 text: "Week ${WeekStats.getWeekInTheYear(dateTime)}",
                                 style: TextStyle(
                                   fontStyle: FontStyle.italic,
-                                  color: Colors.blue[400],
+                                  color: theme.colorScheme.primary,
                                 ),
                               ),
                             ],
@@ -94,20 +90,22 @@ class DayCard extends StatelessWidget {
                           children: [
                             Text(
                               '${trimTrailingZero(foodStats.calories)} kcal',
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w700),
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onSurface),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               '/${AppSettings.atLeastCalories})',
                               style: TextStyle(
-                                  fontSize: 11, color: Colors.grey[500]),
+                                  fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                             ),
                             const SizedBox(width: 4),
                             Text(
                               'max(${AppSettings.atMaxCalories})',
-                              style:
-                              TextStyle(fontSize: 8, color: Colors.grey[500]),
+                              style: TextStyle(
+                                  fontSize: 8, color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -166,7 +164,7 @@ class DayCard extends StatelessWidget {
 
 
 
-  Widget _buildProgressCircle() {
+  Widget _buildProgressCircle(ThemeData theme) {
     final progress = getProgressRatio(foodStats);
     return TweenAnimationBuilder<double>(
       duration: const Duration(milliseconds: 350),
@@ -181,7 +179,7 @@ class DayCard extends StatelessWidget {
               child: CircularProgressIndicator(
                 strokeWidth: 4,
                 value: 1,
-                color: Colors.grey.shade200,
+                color: theme.colorScheme.surfaceContainerHighest,
               ),
             ),
             SizedBox(
@@ -194,7 +192,12 @@ class DayCard extends StatelessWidget {
                 color: getProgressCircleColor(foodStats),
               ),
             ),
-            Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            Text('${(progress * 100).toStringAsFixed(0)}%',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurface,
+                )),
           ],
         );
       },

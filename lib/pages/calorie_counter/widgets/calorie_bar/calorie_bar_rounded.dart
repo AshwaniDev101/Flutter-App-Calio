@@ -66,6 +66,7 @@ class CalorieSemicircleProgressBarWidget extends StatelessWidget {
 
     final targetFrac = effectiveConfig.numToFrac(current);
     final seg = effectiveConfig.segments();
+    final theme = Theme.of(context);
 
     // Adjusted height to ensure no clipping at the top
     return SizedBox(
@@ -108,6 +109,7 @@ class CalorieSemicircleProgressBarWidget extends StatelessWidget {
                     tick2Value: effectiveConfig.tick2,
                     tick3Value: effectiveConfig.tick3,
                     maxCalories: effectiveConfig.maxCalories,
+                    textColor: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -122,13 +124,13 @@ class CalorieSemicircleProgressBarWidget extends StatelessWidget {
                   children: [
                     Text(
                       '${trimTrailingZero(current)} kcal',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface),
                     ),
                     if (showCenterPercent) const SizedBox(height: 6),
                     if (showCenterPercent)
                       Text(
                         '$pct%',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[700], fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600),
                       ),
                   ],
                 ),
@@ -142,8 +144,8 @@ class CalorieSemicircleProgressBarWidget extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('0 kcal', style: TextStyle(fontSize: 12, color: Colors.grey[700])),
-                    Text('\u221E kcal', style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+                    Text('0 kcal', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                    Text('\u221E kcal', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -166,6 +168,7 @@ class _RefactoredPainter extends CustomPainter {
   final double tick1Frac, tick2Frac, tick3Frac;
   final double tick1Value, tick2Value, tick3Value;
   final double maxCalories;
+  final Color? textColor;
 
   _RefactoredPainter({
     required this.animFrac,
@@ -186,6 +189,7 @@ class _RefactoredPainter extends CustomPainter {
     required this.tick2Value,
     required this.tick3Value,
     required this.maxCalories,
+    this.textColor,
   });
 
   @override
@@ -269,7 +273,7 @@ class _RefactoredPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: trimTrailingZero(value),
-          style: TextStyle(fontSize: 11, color: Colors.grey.shade900),
+          style: TextStyle(fontSize: 11, color: textColor ?? Colors.grey.shade900),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

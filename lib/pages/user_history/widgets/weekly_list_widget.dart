@@ -22,6 +22,7 @@ class WeeklyListWidget extends StatelessWidget {
           final cardColor = AppColors.getColorAtIndex(weekStatsList[index].weekNumber);
           WeekStats weekStats = weekStatsList[index];
 
+          final theme = Theme.of(context);
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: ClipRRect(
@@ -32,7 +33,7 @@ class WeeklyListWidget extends StatelessWidget {
                   Container(
                     width: 100,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.colorScheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
@@ -55,8 +56,7 @@ class WeeklyListWidget extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.blue[400],
-                                  // color: Colors.blue.withValues(alpha: 0.7),
+                                  color: theme.colorScheme.primary,
                                   fontStyle: FontStyle.italic,
                                 ),
                               ),
@@ -71,22 +71,20 @@ class WeeklyListWidget extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: Colors.blueGrey,
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                           Text(
-                            "${10500}-${11900}",
+                            "10500-11900",
                             style: TextStyle(
                               fontSize: 10,
-                              // fontWeight: FontWeight.bold,
-                              color: Colors.green.shade600,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                           Text(
-                            "${17500}",
-                            style: TextStyle(
+                            "17500",
+                            style: const TextStyle(
                               fontSize: 10,
-                              // fontWeight: FontWeight.bold,
                               color: Colors.amber,
                             ),
                           ),

@@ -120,11 +120,12 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
 
-    final iconColor = Colors.grey.shade500;
-    final backgroundColor = Colors.grey.shade200;
-    final activeButtonColor = Colors.greenAccent.shade400;
-    final activeIconColor = Colors.white;
+    final iconColor = theme.colorScheme.onSurfaceVariant;
+    final backgroundColor = theme.colorScheme.surfaceContainerHighest;
+    final activeButtonColor = theme.colorScheme.primary;
+    final activeIconColor = theme.colorScheme.onPrimary;
 
     return Semantics(
       label: 'Quantity selector',
@@ -148,7 +149,7 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
               enabled: false,
               // remove this to enable editing
               style: TextStyle(
-                color: widget.initialValue > 0 ? Colors.grey : Colors.grey,
+                color: theme.colorScheme.onSurface,
                 fontSize: 14.0,
                 fontWeight: widget.initialValue > 0 ? FontWeight.w600 : FontWeight.normal,
               ),
@@ -159,13 +160,13 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^[\d\-,.]*$')),
               ],
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
+                fillColor: theme.colorScheme.surfaceContainer,
+                border: const OutlineInputBorder(
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               ),
               onSubmitted: (_) => _commitTextField(),
             ),

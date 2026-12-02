@@ -35,13 +35,15 @@ class CalorieHistoryListview extends StatelessWidget {
         return dateB.compareTo(dateA); // descending
       });
 
+    final theme = Theme.of(context);
+
     if (sortedStats.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32.0),
+          padding: const EdgeInsets.all(32.0),
           child: Text(
             'No data for this month yet',
-            style: TextStyle(fontSize: 16, color: Colors.grey),
+            style: TextStyle(fontSize: 16, color: theme.colorScheme.onSurfaceVariant),
           ),
         ),
       );

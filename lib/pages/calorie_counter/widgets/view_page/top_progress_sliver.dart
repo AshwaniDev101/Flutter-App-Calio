@@ -50,10 +50,11 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final isPinned = shrinkOffset > (maxExtent - minExtent) * 0.6;
+    final theme = Theme.of(context);
 
     return SizedBox.expand(
       child: Material(
-        color: Colors.grey[100],
+        color: theme.scaffoldBackgroundColor,
         child: isPinned
             ? _buildLinearProgress(context)
             : _buildExpandedProgress(context),
@@ -68,24 +69,23 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
-
-    Widget _buildExpandedProgress(BuildContext context) {
+  Widget _buildExpandedProgress(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 0),
       child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Colors.grey[50], // white background
-            borderRadius: BorderRadius.circular(16), // rounded corners
+            color: theme.colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black12,
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 8,
-                offset: const Offset(0, 4), // subtle shadow
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          // padding: const EdgeInsets.all(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 50),
             child: CalorieSemicircleProgressBarWidget(current: foodStats.calories),

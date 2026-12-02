@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/helpers/date_time_helper.dart';
-import '../../../../theme/app_colors.dart';
 
 // AppBar title widget
 class CalorieAppBarTitle extends StatelessWidget {
@@ -17,6 +16,7 @@ class CalorieAppBarTitle extends StatelessWidget {
     final isToday = DateTimeHelper.isSameDate(date, DateTime.now());
     final formatted = '${date.day}/${date.month}/${date.year}';
     final weekday = DateFormat('EEEE').format(date);
+    final theme = Theme.of(context);
 
     return InkWell(
       onTap: () async {
@@ -32,10 +32,21 @@ class CalorieAppBarTitle extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(isToday ? 'Today' : formatted, style: AppTextStyle.appBarTextStyle),
+          Text(
+            isToday ? 'Today' : formatted,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
           Text(
             isToday ? formatted : '($weekday)',
-            style: AppTextStyle.appBarTextStyle.copyWith(fontSize: 12, fontWeight: FontWeight.normal),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.normal,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
