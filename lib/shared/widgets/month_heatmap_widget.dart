@@ -28,8 +28,6 @@ class HeatmapGrid extends StatelessWidget {
 
   final double hSpacing = 4;
   final double vSpacing = 4;
-  final double horizontalPadding = 4;
-  final double verticalPadding = 4;
 
   const HeatmapGrid({
     super.key,
@@ -65,59 +63,74 @@ class HeatmapGrid extends StatelessWidget {
 
     const int columnsPerRow = 17;
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final availableWidth = (constraints.maxWidth - horizontalPadding * 2).clamp(0.0, double.infinity);
-      final totalHSpacing = (columnsPerRow - 1) * hSpacing;
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final totalHSpacing = (columnsPerRow - 1) * hSpacing;
+        final boxSize = (availableWidth - totalHSpacing) / columnsPerRow;
 
-      final boxSize = (availableWidth - totalHSpacing) / columnsPerRow;
+        final cells = List.generate(daysInMonth, (index) {
+          final dayNumber = index + 1;
+          final date = DateTime(now.year, now.month, dayNumber);
+          final key = DateTimeHelper.toHeatmapKey(date);
 
-      final cells = List.generate(daysInMonth, (index) {
-        final dayNumber = index + 1;
-        final date = DateTime(now.year, now.month, dayNumber);
-        final key = DateTimeHelper.toHeatmapKey(date);
+          final stats = heatmapData[key];
+          final calories = stats?.calories ?? 0.0;
 
-        final stats = heatmapData[key];
-        final calories = stats?.calories ?? 0.0;
+          final isToday = (now.day == dayNumber &&
+              DateTime.now().month == now.month &&
+              DateTime.now().year == now.year);
 
-        final isToday = (now.day == dayNumber &&
-            DateTime.now().month == now.month &&
-            DateTime.now().year == now.year);
+          return HeatmapCell(
+            day: dayNumber,
+            color: _getColor(calories),
+            isToday: isToday,
+            size: boxSize,
+            vSpacing: vSpacing,
+          );
+        });
 
-        return HeatmapCell(
-          day: dayNumber,
-          color: _getColor(calories),
-          isToday: isToday,
-          size: boxSize,
-          vSpacing: vSpacing,
-        );
-      });
-
-      return Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 0),
-        child: Column(
+        return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 0, top: 4),
-              child: Text(
-                '${DateTimeHelper.getMonthName(now)} ${now.year}',
-                style: theme.textTheme.bodySmall,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${DateTimeHelper.getMonthName(now)} ${now.year}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Icon(
+                  Icons.grid_on_rounded,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(1.0),
-              child: Wrap(
-                spacing: hSpacing,
-                runSpacing: 0,
-                children: cells,
-              ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: hSpacing,
+              runSpacing: 0,
+              children: cells,
             ),
           ],
-        ),
-      );
-    });
+        );
+      }),
+    );
   }
 }
 
@@ -146,15 +159,20 @@ class HeatmapCell extends StatelessWidget {
       margin: EdgeInsets.only(bottom: vSpacing),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(4),
-        border: isToday ? Border.all(width: 1, color: theme.colorScheme.primary.withValues(alpha: 0.5)) : null,
+        borderRadius: BorderRadius.circular(5),
+        border: isToday
+            ? Border.all(width: 1.5, color: theme.colorScheme.primary)
+            : null,
       ),
       child: Center(
         child: Text(
           "$day",
           style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: 7,
-            color: color == AppColors.heatmapEmpty ? theme.textTheme.bodySmall?.color : Colors.black87,
+            fontSize: 8,
+            fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+            color: color == AppColors.heatmapEmpty
+                ? theme.colorScheme.onSurfaceVariant
+                : Colors.black87,
           ),
         ),
       ),

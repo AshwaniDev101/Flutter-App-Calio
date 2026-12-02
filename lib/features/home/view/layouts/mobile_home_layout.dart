@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../shared/widgets/month_heatmap_widget.dart';
+import '../../../user_history/viewmodel/user_history_view_model.dart';
+import '../../models/food_stats.dart';
+import '../../viewmodel/home_view_model.dart';
+import '../../widgets/calorie_counter_sliver_app_bar.dart';
+import '../../widgets/food_list_sliver.dart';
+import '../../widgets/search_bar_sliver.dart';
+import '../../widgets/top_progress_sliver.dart';
+
+class MobileHomeLayout extends StatelessWidget {
+  final CalorieCounterViewModel vm;
+  final Map<String, FoodStats> heatmapData;
+
+  const MobileHomeLayout({
+    super.key,
+    required this.vm,
+    required this.heatmapData,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        CalorieCounterSliverAppBar(viewModel: vm),
+        TopProgressSliver(viewModel: vm),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: MonthHeatmapWidget(
+              currentDateTime: vm.pageDateTime,
+              heatmapData: heatmapData,
+            ),
+          ),
+        ),
+        MySearchBarSliver(viewModel: vm),
+        FoodListSliver(
+          viewModel: vm,
+          historyViewModel: context.read<CalorieHistoryViewModel>(),
+        ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
+      ],
+    );
+  }
+}

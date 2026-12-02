@@ -95,32 +95,37 @@ class _CalorieHistoryPageBody extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: vm.yearStatsList.isEmpty
-            ? const Center(child: Text('No data found'))
-            : Column(
-                children: [
-                  WeeklyListWidget(
-                    weekStatsList: vm.weeklyStatsList,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: vm.yearStatsList.isEmpty
+                ? const Center(child: Text('No data found'))
+                : Column(
+                    children: [
+                      WeeklyListWidget(
+                        weekStatsList: vm.weeklyStatsList,
+                      ),
+                      Expanded(
+                        child: CalorieHistoryListview(
+                          pageDateTime: vm.pageDateTime,
+                          monthStats: vm.yearStatsList,
+                          onEdit: (DateTime cardDateTime) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => HomePanel(pageDateTime: cardDateTime, isOldPage: true),
+                              ),
+                            );
+                          },
+                          onDelete: (DateTime cardDateTime) {
+                            vm.onDelete(cardDateTime);
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: CalorieHistoryListview(
-                      pageDateTime: vm.pageDateTime,
-                      monthStats: vm.yearStatsList,
-                      onEdit: (DateTime cardDateTime) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => HomePanel(pageDateTime: cardDateTime, isOldPage: true),
-                          ),
-                        );
-                      },
-                      onDelete: (DateTime cardDateTime) {
-                        vm.onDelete(cardDateTime);
-                      },
-                    ),
-                  ),
-                ],
-              ),
+          ),
+        ),
       ),
     );
   }

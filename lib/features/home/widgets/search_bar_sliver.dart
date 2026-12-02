@@ -45,92 +45,102 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SearchBarDelegate(
-        height: 50,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 3,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
+        height: 52,
+        child: Container(
+          color: theme.scaffoldBackgroundColor,
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: TextField(
+                    focusNode: _focusNode,
+                    onChanged: (value) => widget.viewModel.updateSearchQuery = value,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      color: theme.colorScheme.onSurface,
                     ),
-                    child: TextField(
-                      focusNode: _focusNode,
-                      onChanged: (value) => widget.viewModel.updateSearchQuery = value,
-                      style: TextStyle(fontSize: 12, height: 1.2, color: theme.colorScheme.onSurface),
-                      textAlignVertical: TextAlignVertical.center,
-                      decoration: InputDecoration(
-                        hintText: 'Search foods...',
-                        hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
-                        isDense: true,
-                        prefixIcon: Icon(Icons.search_rounded, color: theme.colorScheme.onSurfaceVariant, size: 16),
-                        prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-                        filled: true,
-                        fillColor: theme.colorScheme.surfaceContainer,
+                    textAlignVertical: TextAlignVertical.center,
+                    decoration: InputDecoration(
+                      hintText: 'Search foods...',
+                      hintStyle: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 13,
                       ),
+                      isDense: true,
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        size: 18,
+                      ),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        borderSide: BorderSide(
+                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        borderSide: BorderSide(
+                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        borderSide: BorderSide(
+                          color: theme.colorScheme.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceContainer,
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Row(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        DietFoodDialog.add(context, (id, name, cal, weight) => widget.viewModel.addFood(id, name, cal, weight));
-                      },
-                      borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 3,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
-                          border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.add, color: theme.colorScheme.onSurface, size: 16),
-                            const SizedBox(width: 6),
-                            Text(
-                              'New',
-                              style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface, fontWeight: FontWeight.w500),
-                            ),
-                          ],
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () {
+                  DietFoodDialog.add(
+                    context,
+                    (id, name, cal, weight) => widget.viewModel.addFood(id, name, cal, weight),
+                  );
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.add_rounded,
+                        color: theme.colorScheme.onPrimaryContainer,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'New',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: theme.colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
-                    SortOptionMenu(viewModel: widget.viewModel),
-                  ],
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+              SortOptionMenu(viewModel: widget.viewModel),
+            ],
           ),
         ),
       ),

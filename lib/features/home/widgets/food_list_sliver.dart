@@ -16,14 +16,54 @@ class FoodListSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return StreamBuilder<List<FoodItemDisplay>>(
       stream: viewModel.watchMergedFoodList,
       builder: (context, snapshot) {
         final foods = snapshot.data ?? [];
 
         if (foods.isEmpty) {
-          return const SliverToBoxAdapter(
-            child: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No foods added yet.'))),
+          return SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.restaurant_rounded,
+                    size: 40,
+                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No food items logged',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tap "+ New" above to start tracking your calories.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
@@ -41,8 +81,20 @@ class FoodListSliver extends StatelessWidget {
         });
 
         if (filteredFoods.isEmpty) {
-          return const SliverToBoxAdapter(
-            child: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No foods found.'))),
+          return SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 20),
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: Text(
+                  'No matching food items found.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           );
         }
 
@@ -51,24 +103,21 @@ class FoodListSliver extends StatelessWidget {
             final food = filteredFoods[index];
             final barColor = AppColors.colorPalette[index % AppColors.colorPalette.length];
 
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-              child: _FoodCard(
-                key: ValueKey(food.id),
-                food: food,
-                barColor: barColor,
-                onQuantityChange: viewModel.onQuantityChange,
-                editDeleteOptionMenu: EditDeleteOptionMenuWidget(
-                  onEdit: () => DietFoodDialog.edit(
-                    context,
-                    food.id,
-                    food.name,
-                    food.calories,
-                    food.weight,
-                    (id, name, cal, weight) => viewModel.editFood(id, name, cal, weight),
-                  ),
-                  onDelete: () => viewModel.deleteFood(food.id),
+            return _FoodCard(
+              key: ValueKey(food.id),
+              food: food,
+              barColor: barColor,
+              onQuantityChange: viewModel.onQuantityChange,
+              editDeleteOptionMenu: EditDeleteOptionMenuWidget(
+                onEdit: () => DietFoodDialog.edit(
+                  context,
+                  food.id,
+                  food.name,
+                  food.calories,
+                  food.weight,
+                  (id, name, cal, weight) => viewModel.editFood(id, name, cal, weight),
                 ),
+                onDelete: () => viewModel.deleteFood(food.id),
               ),
             );
           }, childCount: filteredFoods.length),
@@ -101,63 +150,73 @@ class _FoodCard extends StatelessWidget {
     final totalCalStr = food.count > 1 ? '  |  total ${trimTrailingZero(food.calories * food.count)} kcal' : '';
 
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 0),
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(offset: const Offset(0, 1), blurRadius: 3, color: barColor.withValues(alpha: 0.2))],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+        ),
+        boxShadow: [
+          BoxShadow(
+            offset: const Offset(0, 1),
+            blurRadius: 4,
+            color: Colors.black.withValues(alpha: 0.03),
+          )
+        ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 5,
-            height: 60,
-            decoration: BoxDecoration(
-              color: barColor,
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(12), bottomLeft: Radius.circular(12)),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          food.name,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            decoration: isDeleted ? TextDecoration.lineThrough : null,
-                            color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${trimTrailingZero(food.calories)} kcal$weightStr$totalCalStr',
-                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ],
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Container(
+              width: 5,
+              decoration: BoxDecoration(
+                color: barColor,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(14),
+                  bottomLeft: Radius.circular(14),
+                ),
               ),
             ),
-          ),
-          FoodQuantitySelector(
-            initialValue: food.count,
-            onChanged:
-                (oldValue, newValue) => onQuantityChange(oldValue, newValue, food),
-          ),
-          const SizedBox(width: 4),
-          editDeleteOptionMenu,
-          const SizedBox(width: 4),
-        ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      food.name,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        decoration: isDeleted ? TextDecoration.lineThrough : null,
+                        color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${trimTrailingZero(food.calories)} kcal$weightStr$totalCalStr',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            FoodQuantitySelector(
+              initialValue: food.count,
+              onChanged: (oldValue, newValue) => onQuantityChange(oldValue, newValue, food),
+            ),
+            const SizedBox(width: 2),
+            editDeleteOptionMenu,
+            const SizedBox(width: 4),
+          ],
+        ),
       ),
     );
   }

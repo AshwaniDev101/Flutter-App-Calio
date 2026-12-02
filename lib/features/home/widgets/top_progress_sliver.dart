@@ -22,8 +22,8 @@ class TopProgressSliver extends StatelessWidget {
           pinned: true,
           delegate: _TopProgressHeaderDelegate(
             foodStats: foodStats,
-            minExtent: 100,
-            maxExtent: 220,
+            minExtent: 92,
+            maxExtent: 215,
           ),
         );
       },
@@ -58,36 +58,18 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
     return SizedBox.expand(
       child: Material(
         color: theme.scaffoldBackgroundColor,
-        child: AnimatedContainer(
+        child: AnimatedPadding(
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeInOutCubic,
-          decoration: BoxDecoration(
-            color: isRounded
-                ? theme.colorScheme.surfaceContainer
-                : theme.scaffoldBackgroundColor,
-            borderRadius: BorderRadius.circular(isRounded ? 16.0 : 0.0),
-            boxShadow: [
-              if (isRounded)
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-            ],
+          padding: EdgeInsets.symmetric(
+            horizontal: isRounded ? 24.0 : 4.0,
+            vertical: 4.0,
           ),
-          child: AnimatedPadding(
+          child: CalorieBarTransition(
+            current: foodStats.calories,
+            isRounded: isRounded,
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeInOutCubic,
-            padding: EdgeInsets.symmetric(
-              horizontal: isRounded ? 40.0 : 8.0,
-              vertical: isRounded ? 0.0 : 4.0,
-            ),
-            child: CalorieBarTransition(
-              current: foodStats.calories,
-              isRounded: isRounded,
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeInOutCubic,
-            ),
           ),
         ),
       ),
