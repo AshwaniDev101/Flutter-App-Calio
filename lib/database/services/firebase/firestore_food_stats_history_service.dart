@@ -3,8 +3,8 @@ import 'package:calio/database/services/firebase/constants.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/utils/logger.dart';
-import '../../../models/food_stats.dart';
-import '../../../models/food_stats_entry.dart';
+import '../../../../features/calorie_counter/models/food_stats.dart';
+import '../../drift/local_database.dart';
 
 class FirestoreFoodStatsHistoryService {
   FirestoreFoodStatsHistoryService._();
@@ -46,25 +46,57 @@ class FirestoreFoodStatsHistoryService {
     });
   }
 
-  Stream<List<FoodStatsEntry>> watchYearStats({required int year}) {
+  Stream<List<DailyFoodStat>> watchYearStats({required int year}) {
     final ref = _yearDataCollection(year)
         .orderBy(FirestoreConstants.fieldCreatedAt, descending: true);
 
     return ref.snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
-        return FoodStatsEntry.fromMap(doc.id, doc.data());
+        final data = doc.data();
+        final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? 0.0;
+        final rawCreated = data['createdAt'];
+        final createdTs = (rawCreated is Timestamp) ? rawCreated : Timestamp.now();
+        final rawUpdated = data['lastUpdatedAt'];
+        final updatedTs = (rawUpdated is Timestamp) ? rawUpdated : Timestamp.now();
+
+        return DailyFoodStat(
+          dayId: doc.id,
+          dateYear: year,
+          totalCalories: calories,
+          version: data['version'] ?? 0,
+          createdAt: createdTs.toDate(),
+          lastUpdatedAt: updatedTs.toDate(),
+          deletedAt: null,
+          cloudSyncStatus: 0,
+        );
       }).toList();
     });
   }
 
-  Future<List<FoodStatsEntry>> getAllFoodStats({required int year}) async {
+  Future<List<DailyFoodStat>> getAllFoodStats({required int year}) async {
     final ref = _yearDataCollection(year)
         .orderBy(FirestoreConstants.fieldCreatedAt, descending: true);
 
     final snapshot = await ref.get();
 
     return snapshot.docs.map((doc) {
-      return FoodStatsEntry.fromMap(doc.id, doc.data());
+      final data = doc.data();
+      final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? 0.0;
+      final rawCreated = data['createdAt'];
+      final createdTs = (rawCreated is Timestamp) ? rawCreated : Timestamp.now();
+      final rawUpdated = data['lastUpdatedAt'];
+      final updatedTs = (rawUpdated is Timestamp) ? rawUpdated : Timestamp.now();
+
+      return DailyFoodStat(
+        dayId: doc.id,
+        dateYear: year,
+        totalCalories: calories,
+        version: data['version'] ?? 0,
+        createdAt: createdTs.toDate(),
+        lastUpdatedAt: updatedTs.toDate(),
+        deletedAt: null,
+        cloudSyncStatus: 0,
+      );
     }).toList();
   }
 

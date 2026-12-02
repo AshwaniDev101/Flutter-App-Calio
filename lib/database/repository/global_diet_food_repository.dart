@@ -1,8 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../models/diet_food.dart';
-import '../../models/food_stats.dart';
 import '../drift/global_diet_foods/global_diet_foods_dao.dart';
 import '../drift/local_database.dart';
 import '../services/firebase/firestore_global_diet_food_service.dart';
@@ -21,52 +18,43 @@ class GlobalDietFoodRepository {
     _dao = dao;
   }
 
-  Stream<List<DietFood>> watchGlobalFoodList() {
+  Stream<List<GlobalDietFood>> watchGlobalFoodList() {
     if (_dao != null) {
-      return _dao!.watchGlobalFoods().map((rows) {
-        return rows.map((row) {
-          return DietFood(
-            id: row.uuid,
-            name: row.name,
-            timestamp: Timestamp.fromDate(row.updatedAt),
-            foodStats: FoodStats(calories: row.calories),
-          );
-        }).toList();
-      });
+      return _dao!.watchGlobalFoods();
     }
     return _service.watchGlobalFoodList();
   }
 
-  Future<void> addToGlobalFoodList(DietFood food) async {
+  Future<void> addToGlobalFoodList(String uuid, String name, double calories) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateGlobalFood(
         GlobalDietFoodsCompanion(
-          uuid: Value(food.id),
-          name: Value(food.name),
-          calories: Value(food.foodStats.calories),
+          uuid: Value(uuid),
+          name: Value(name),
+          calories: Value(calories),
           cloudSyncStatus: const Value(1),
           updatedAt: Value(DateTime.now()),
         ),
       );
       return;
     }
-    await _service.addGlobalFoodList(food);
+    await _service.addGlobalFoodToCloud(uuid, name, calories);
   }
 
-  Future<void> updateToGlobalFoodList(String id, DietFood food) async {
+  Future<void> updateToGlobalFoodList(String id, String name, double calories) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateGlobalFood(
         GlobalDietFoodsCompanion(
           uuid: Value(id),
-          name: Value(food.name),
-          calories: Value(food.foodStats.calories),
+          name: Value(name),
+          calories: Value(calories),
           cloudSyncStatus: const Value(1),
           updatedAt: Value(DateTime.now()),
         ),
       );
       return;
     }
-    await _service.updateInGlobalFoodListItem(id, food);
+    await _service.addGlobalFoodToCloud(id, name, calories);
   }
 
   Future<void> deleteToGlobalFoodList(String id) async {
@@ -75,9 +63,5 @@ class GlobalDietFoodRepository {
       return;
     }
     await _service.deleteFromGlobalFoodList(id);
-  }
-
-  Future<void> upsertGlobalFood(DietFood food) async {
-    await addToGlobalFoodList(food);
   }
 }

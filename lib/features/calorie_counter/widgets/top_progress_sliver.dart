@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../models/food_stats.dart';
+import '../models/food_stats.dart';
 import '../viewmodel/calorie_counter_view_model.dart';
 import 'calorie_bar/calorie_bar_linear.dart';
 import 'calorie_bar/calorie_bar_rounded.dart';

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../models/consumed_diet_food.dart';
-import '../../../models/diet_food.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/food_quantity_selector.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
 import '../view/add_edit_dialog.dart';
 import '../viewmodel/calorie_counter_view_model.dart';
+import '../viewmodel/food_manager.dart';
 
 class FoodListSliver extends StatelessWidget {
   final CalorieCounterViewModel viewModel;
@@ -17,7 +16,7 @@ class FoodListSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<DietFood>>(
+    return StreamBuilder<List<FoodItemDisplay>>(
       stream: viewModel.watchMergedFoodList,
       builder: (context, snapshot) {
         final foods = snapshot.data ?? [];
@@ -35,8 +34,8 @@ class FoodListSliver extends StatelessWidget {
           return switch (viewModel.sortType) {
             SortType.aToB => a.name.compareTo(b.name),
             SortType.bToA => b.name.compareTo(a.name),
-            SortType.calHighToLow => b.foodStats.calories.compareTo(a.foodStats.calories),
-            SortType.calLowToLHigh => a.foodStats.calories.compareTo(b.foodStats.calories),
+            SortType.calHighToLow => b.calories.compareTo(a.calories),
+            SortType.calLowToLHigh => a.calories.compareTo(b.calories),
             SortType.consumed => b.count.compareTo(a.count),
           };
         });
@@ -60,8 +59,8 @@ class FoodListSliver extends StatelessWidget {
                 barColor: barColor,
                 onQuantityChange: viewModel.onQuantityChange,
                 editDeleteOptionMenu: EditDeleteOptionMenuWidget(
-                  onEdit: () => DietFoodDialog.edit(context, food, (DietFood f) => viewModel.editFood(f)),
-                  onDelete: () => viewModel.deleteFood(food),
+                  onEdit: () => DietFoodDialog.edit(context, food.id, food.name, food.calories, (id, name, cal) => viewModel.editFood(id, name, cal)),
+                  onDelete: () => viewModel.deleteFood(food.id),
                 ),
               ),
             );
@@ -73,9 +72,9 @@ class FoodListSliver extends StatelessWidget {
 }
 
 class _FoodCard extends StatelessWidget {
-  final DietFood food;
+  final FoodItemDisplay food;
   final Color barColor;
-  final Function(double oldValue, double newValue, ConsumedDietFood consumedFood) onQuantityChange;
+  final Function(double oldValue, double newValue, FoodItemDisplay item) onQuantityChange;
   final EditDeleteOptionMenuWidget editDeleteOptionMenu;
 
   const _FoodCard({
@@ -133,7 +132,7 @@ class _FoodCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${trimTrailingZero(food.foodStats.calories)} kcal${food.count > 1 ? '  |  total ${trimTrailingZero(food.foodStats.calories * food.count)}' : ''}',
+                    '${trimTrailingZero(food.calories)} kcal${food.count > 1 ? '  |  total ${trimTrailingZero(food.calories * food.count)}' : ''}',
                     style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
@@ -143,7 +142,7 @@ class _FoodCard extends StatelessWidget {
           FoodQuantitySelector(
             initialValue: food.count,
             onChanged:
-                (oldValue, newValue) => onQuantityChange(oldValue, newValue, ConsumedDietFood.fromDietFood(food)),
+                (oldValue, newValue) => onQuantityChange(oldValue, newValue, food),
           ),
           const SizedBox(width: 4),
           editDeleteOptionMenu,

@@ -1,31 +1,30 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../core/helpers/timestamp_helper.dart';
-import '../../../models/diet_food.dart';
-import '../../../models/food_stats.dart';
 
 class DietFoodDialog {
-  static void add(BuildContext context, Function(DietFood) onNewSave) {
+  static void add(BuildContext context, Function(String id, String name, double calories) onNewSave) {
     showDialog(
       context: context,
       builder: (_) => _DietFoodDialogWidget.save(
         context: context,
-        onNew: (food) {
-          onNewSave(food);
+        onNew: (id, name, cal) {
+          onNewSave(id, name, cal);
           Navigator.of(context).pop();
         },
       ),
     );
   }
 
-  static void edit(BuildContext context, DietFood food, Function(DietFood) onEditSave) {
+  static void edit(BuildContext context, String initialId, String initialName, double initialCalories, Function(String id, String name, double calories) onEditSave) {
     showDialog(
       context: context,
       builder: (_) => _DietFoodDialogWidget.edit(
         context: context,
-        food: food,
-        onEdit: (food) {
-          onEditSave(food);
+        initialId: initialId,
+        initialName: initialName,
+        initialCalories: initialCalories,
+        onEdit: (id, name, cal) {
+          onEditSave(id, name, cal);
           Navigator.of(context).pop();
         },
       ),
@@ -34,19 +33,25 @@ class DietFoodDialog {
 }
 
 class _DietFoodDialogWidget extends StatelessWidget {
-  final DietFood? food;
-  final void Function(DietFood food)? onNew;
-  final void Function(DietFood food)? onEdit;
+  final String? initialId;
+  final String? initialName;
+  final double? initialCalories;
+  final void Function(String id, String name, double cal)? onNew;
+  final void Function(String id, String name, double cal)? onEdit;
 
   const _DietFoodDialogWidget.save({
     required BuildContext context,
     required this.onNew,
-  })  : food = null,
+  })  : initialId = null,
+        initialName = null,
+        initialCalories = null,
         onEdit = null;
 
   const _DietFoodDialogWidget.edit({
     required BuildContext context,
-    required this.food,
+    required this.initialId,
+    required this.initialName,
+    required this.initialCalories,
     required this.onEdit,
   }) : onNew = null;
 
@@ -55,8 +60,8 @@ class _DietFoodDialogWidget extends StatelessWidget {
     final formKey = GlobalKey<FormState>();
     final theme = Theme.of(context);
 
-    String name = food?.name ?? '';
-    String calories = food?.foodStats.calories.toString() ?? '';
+    String name = initialName ?? '';
+    String calories = initialCalories?.toString() ?? '';
 
     InputDecoration buildInputDecoration(String label) {
       return InputDecoration(
@@ -89,7 +94,7 @@ class _DietFoodDialogWidget extends StatelessWidget {
             Icon(Icons.fastfood_rounded, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Text(
-              food == null ? 'Add New Diet Food' : 'Edit Diet Food',
+              initialId == null ? 'Add New Diet Food' : 'Edit Diet Food',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -139,20 +144,13 @@ class _DietFoodDialogWidget extends StatelessWidget {
             if (formKey.currentState!.validate()) {
               formKey.currentState!.save();
 
-              final updatedDietFood = DietFood(
-                id: food?.id ?? TimestampHelper.generateReadableTimestamp(),
-                name: name,
-                count: 0.0,
-                timestamp: Timestamp.fromDate(DateTime.now()),
-                foodStats: FoodStats(
-                  calories: double.tryParse(calories) ?? 0.0,
-                ),
-              );
+              final id = initialId ?? TimestampHelper.generateReadableTimestamp();
+              final cal = double.tryParse(calories) ?? 0.0;
 
-              if (food == null) {
-                onNew!(updatedDietFood);
+              if (initialId == null) {
+                onNew!(id, name, cal);
               } else {
-                onEdit!(updatedDietFood);
+                onEdit!(id, name, cal);
               }
             }
           },
@@ -166,7 +164,7 @@ class _DietFoodDialogWidget extends StatelessWidget {
             elevation: 2,
           ),
           child: Text(
-            food == null ? 'ADD' : 'SAVE',
+            initialId == null ? 'ADD' : 'SAVE',
             style: TextStyle(
               fontSize: 13,
               color: theme.colorScheme.onPrimary,

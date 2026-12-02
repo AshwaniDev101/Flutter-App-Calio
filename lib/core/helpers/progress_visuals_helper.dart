@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../models/food_stats.dart';
+import '../../features/calorie_counter/models/food_stats.dart';
 import '../config/app_settings.dart';
 
 double getProgressRatio(FoodStats foodStats) {

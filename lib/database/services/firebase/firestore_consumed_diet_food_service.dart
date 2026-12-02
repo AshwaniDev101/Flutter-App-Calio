@@ -3,8 +3,8 @@ import 'package:calio/core/helpers/date_time_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/utils/logger.dart';
-import '../../../models/consumed_diet_food.dart';
-import '../../../models/food_stats.dart';
+import '../../../../features/calorie_counter/models/food_stats.dart';
+import '../../drift/local_database.dart';
 
 class FirestoreConsumedDietFoodService {
   FirestoreConsumedDietFoodService._();
@@ -47,9 +47,26 @@ class FirestoreConsumedDietFoodService {
       for (final doc in snapshot.docs) {
         try {
           final data = Map<String, dynamic>.from(doc.data());
-          data['id'] = doc.id;
-          final consumed = ConsumedDietFood.fromMap(data);
-          list.add(consumed);
+          final count = (data['count'] as num?)?.toDouble() ?? 1.0;
+          final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? 0.0;
+          final rawTs = data['timestamp'] ?? data['createdAt'] ?? data['lastUpdatedAt'];
+          final ts = (rawTs is Timestamp) ? rawTs : Timestamp.now();
+
+          list.add(
+            ConsumedDietFood(
+              uuid: doc.id,
+              dayId: DateTimeHelper.toDayMonthId(dateTime),
+              dateYear: dateTime.year,
+              count: count,
+              calories: calories,
+              version: data['version'] ?? 0,
+              createdAt: ts.toDate(),
+              updatedAt: ts.toDate(),
+              deletedAt: null,
+              isHardDeleted: false,
+              cloudSyncStatus: 0,
+            ),
+          );
         } catch (e, st) {
           AppLogger.e('FirestoreConsumedDietFoodService: ConsumedDietFood parse failed (id: ${doc.id})', error: e, stack: st);
         }
@@ -94,9 +111,9 @@ class FirestoreConsumedDietFoodService {
     DateTime dateTime,
   ) async {
     final dayDocRef = _dayDocument(dateTime);
-    final foodDocRef = _consumedCollection(dateTime).doc(newItem.id);
+    final foodDocRef = _consumedCollection(dateTime).doc(newItem.uuid);
 
-    AppLogger.d("FirestoreConsumedDietFoodService: Updating consumed item (id: ${newItem.id})");
+    AppLogger.d("FirestoreConsumedDietFoodService: Updating consumed item (id: ${newItem.uuid})");
 
     await _db.runTransaction((transaction) async {
       final dailySnapshot = await transaction.get(dayDocRef);
@@ -104,14 +121,17 @@ class FirestoreConsumedDietFoodService {
       final currentStats = dailySnapshot.exists &&
               dailySnapshot.data()?['foodStats'] != null
           ? FoodStats.fromMap(dailySnapshot.data()!['foodStats'])
-          : FoodStats.empty();
+          : const FoodStats.empty();
 
-      final deltaCalories = (newItem.foodStats.calories * newItem.count) -
-          (oldItem.foodStats.calories * oldItem.count);
+      final deltaCalories = (newItem.calories * newItem.count) -
+          (oldItem.calories * oldItem.count);
 
       final newTotalStats = FoodStats(calories: currentStats.calories + deltaCalories);
 
-      transaction.set(foodDocRef, newItem.toMap()..remove('id'));
+      transaction.set(foodDocRef, {
+        'count': newItem.count,
+        'foodStats': {'calories': newItem.calories},
+      });
 
       transaction.set(
         dayDocRef,
@@ -134,10 +154,10 @@ class FirestoreConsumedDietFoodService {
     if (deltaCount == 0) return;
 
     final dayDocRef = _dayDocument(dateTime);
-    final foodDocRef = _consumedCollection(dateTime).doc(food.id);
-    final deltaCalories = food.foodStats.calories * deltaCount;
+    final foodDocRef = _consumedCollection(dateTime).doc(food.uuid);
+    final deltaCalories = food.calories * deltaCount;
 
-    AppLogger.d("FirestoreConsumedDietFoodService: Changing consumed count by $deltaCount (id: ${food.id})");
+    AppLogger.d("FirestoreConsumedDietFoodService: Changing consumed count by $deltaCount (id: ${food.uuid})");
 
     await _db.runTransaction((transaction) async {
       final dailySnapshot = await transaction.get(dayDocRef);
@@ -156,11 +176,13 @@ class FirestoreConsumedDietFoodService {
           });
         }
       } else if (deltaCount > 0) {
-        final map = food.toMap()..remove('id');
-        map['count'] = deltaCount;
-        map['timestamp'] = Timestamp.now();
-        map[FirestoreConstants.fieldCreatedAt] = FieldValue.serverTimestamp();
-        map[FirestoreConstants.fieldLastUpdatedAt] = FieldValue.serverTimestamp();
+        final map = <String, dynamic>{
+          'count': deltaCount,
+          'foodStats': {'calories': food.calories},
+          'timestamp': Timestamp.now(),
+          FirestoreConstants.fieldCreatedAt: FieldValue.serverTimestamp(),
+          FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
+        };
 
         transaction.set(foodDocRef, map);
       }

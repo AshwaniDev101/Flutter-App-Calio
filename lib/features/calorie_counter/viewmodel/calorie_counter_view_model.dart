@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/consumed_diet_food.dart';
-import '../../../models/diet_food.dart';
-import '../../../models/food_stats.dart';
+import '../models/food_stats.dart';
 import 'food_manager.dart';
 
 enum SortType { aToB, bToA, calHighToLow, calLowToLHigh, consumed }
@@ -40,28 +38,28 @@ class CalorieCounterViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Stream<List<DietFood>> get watchMergedFoodList =>
+  Stream<List<FoodItemDisplay>> get watchMergedFoodList =>
       _foodManager.watchMergedFoodList(pageDateTime);
 
   Stream<FoodStats?> get watchCurrentDayDashboardFoodStats =>
       _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime);
 
-  void addFood(DietFood food) {
-    _foodManager.addToAvailableFood(food);
+  void addFood(String uuid, String name, double calories) {
+    _foodManager.addToAvailableFood(uuid, name, calories);
   }
 
-  void editFood(DietFood food) {
-    _foodManager.updateAvailableFood(food);
+  void editFood(String id, String name, double calories) {
+    _foodManager.updateAvailableFood(id, name, calories);
   }
 
-  void deleteFood(DietFood food) {
-    _foodManager.removeFromAvailableFood(food);
+  void deleteFood(String id) {
+    _foodManager.removeFromAvailableFood(id);
   }
 
-  void onQuantityChange(double oldValue, double newValue, ConsumedDietFood consumedFood) {
+  void onQuantityChange(double oldValue, double newValue, FoodItemDisplay item) {
     final deltaCount = newValue - oldValue;
     if (deltaCount != 0) {
-      _foodManager.changeConsumedCount(deltaCount, consumedFood, pageDateTime);
+      _foodManager.changeConsumedCount(deltaCount, item, pageDateTime);
     }
   }
 }

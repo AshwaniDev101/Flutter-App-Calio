@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+@DataClassName('ConsumedDietFood')
 @TableIndex(name: 'idx_consumed_diet_foods_day_id', columns: {#dayId})
 @TableIndex(name: 'idx_consumed_diet_foods_updated_at', columns: {#updatedAt})
 @TableIndex(name: 'idx_consumed_diet_foods_active', columns: {#deletedAt, #isHardDeleted})

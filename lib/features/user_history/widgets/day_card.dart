@@ -4,10 +4,10 @@ import 'package:intl/intl.dart';
 import '../../../core/config/app_settings.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../models/food_stats.dart';
-import '../../../models/week_stats.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/caution_label_widget.dart';
+import '../../calorie_counter/models/food_stats.dart';
+import '../models/week_stats.dart';
 
 class DayCard extends StatelessWidget {
   final DateTime dateTime;

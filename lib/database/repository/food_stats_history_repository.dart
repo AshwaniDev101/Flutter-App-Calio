@@ -1,9 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../../core/helpers/date_time_helper.dart';
-import '../../models/food_stats.dart';
-import '../../models/food_stats_entry.dart';
+import '../../features/calorie_counter/models/food_stats.dart';
 import '../drift/daily_food_stats/daily_food_stats_dao.dart';
+import '../drift/local_database.dart';
 import '../services/firebase/firestore_food_stats_history_service.dart';
 
 class FoodStatsHistoryRepository {
@@ -31,24 +29,11 @@ class FoodStatsHistoryRepository {
     return _service.watchCurrentDayDashboardFoodStats(date);
   }
 
-  Stream<List<FoodStatsEntry>> watchYearStats({required int year}) {
+  Stream<List<DailyFoodStat>> watchYearStats({required int year}) {
     if (_dao != null) {
-      return _dao!.watchYearStats(year).map((rows) {
-        return rows.map((row) {
-          return FoodStatsEntry(
-            id: row.dayId,
-            foodStats: FoodStats(calories: row.totalCalories),
-            createdAt: Timestamp.fromDate(row.createdAt),
-            lastUpdatedAt: Timestamp.fromDate(row.lastUpdatedAt),
-          );
-        }).toList();
-      });
+      return _dao!.watchYearStats(year);
     }
-    return _service.watchYearStats(year: year);
-  }
-
-  Future<List<FoodStatsEntry>> getAllFoodStats({required int year}) async {
-    return _service.getAllFoodStats(year: year);
+    return Stream.value([]);
   }
 
   Future<void> deleteFoodStats({required DateTime date}) async {

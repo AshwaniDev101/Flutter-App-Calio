@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../models/food_stats.dart';
 import '../../../shared/widgets/month_heatmap_widget.dart';
 import '../../user_history/view/calorie_history_page.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
+import '../models/food_stats.dart';
 import '../viewmodel/calorie_counter_view_model.dart';
 import '../widgets/calorie_appbar_title.dart';
 import '../widgets/calorie_bar/calorie_bar_rounded.dart';

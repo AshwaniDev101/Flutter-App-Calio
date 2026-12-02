@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/helpers/date_time_helper.dart';
 import '../../core/theme/app_colors.dart';
-import '../../models/food_stats.dart';
+import '../../features/calorie_counter/models/food_stats.dart';
 
 class MonthHeatmapWidget extends StatelessWidget {
   final DateTime currentDateTime;
@@ -22,7 +22,6 @@ class MonthHeatmapWidget extends StatelessWidget {
   }
 }
 
-/// Builds the grid layout and handles month calculations
 class HeatmapGrid extends StatelessWidget {
   final DateTime currentDateTime;
   final Map<String, FoodStats> heatmapData;
@@ -122,7 +121,6 @@ class HeatmapGrid extends StatelessWidget {
   }
 }
 
-/// Single day cell widget
 class HeatmapCell extends StatelessWidget {
   final int day;
   final Color color;

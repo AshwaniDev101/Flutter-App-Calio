@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
-import '../../../models/food_stats_entry.dart';
+import '../../../database/drift/local_database.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
+import '../../calorie_counter/models/food_stats.dart';
 import 'day_card.dart';
 
 class CalorieHistoryListview extends StatelessWidget {
-  final List<FoodStatsEntry> monthStats;
+  final List<DailyFoodStat> monthStats;
   final DateTime pageDateTime;
   final void Function(DateTime) onEdit;
   final void Function(DateTime) onDelete;
@@ -21,10 +22,10 @@ class CalorieHistoryListview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sortedStats = List<FoodStatsEntry>.from(monthStats)
+    final sortedStats = List<DailyFoodStat>.from(monthStats)
       ..sort((a, b) {
-        final dateA = DateTimeHelper.fromDayMonthId(a.id, pageDateTime.year);
-        final dateB = DateTimeHelper.fromDayMonthId(b.id, pageDateTime.year);
+        final dateA = DateTimeHelper.fromDayMonthId(a.dayId, pageDateTime.year);
+        final dateB = DateTimeHelper.fromDayMonthId(b.dayId, pageDateTime.year);
         return dateB.compareTo(dateA);
       });
 
@@ -49,11 +50,11 @@ class CalorieHistoryListview extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final entry = sortedStats[index];
-        final cardDateTime = DateTimeHelper.fromDayMonthId(entry.id, pageDateTime.year);
+        final cardDateTime = DateTimeHelper.fromDayMonthId(entry.dayId, pageDateTime.year);
 
         return DayCard(
           dateTime: cardDateTime,
-          foodStats: entry.foodStats,
+          foodStats: FoodStats(calories: entry.totalCalories),
           editDeleteOptionMenu: EditDeleteOptionMenuWidget(
             onEdit: () => onEdit(cardDateTime),
             onDelete: () => onDelete(cardDateTime),

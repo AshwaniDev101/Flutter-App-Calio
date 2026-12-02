@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../models/diet_food.dart';
 import '../../../shared/menus/sort_option_menu.dart';
 import '../view/add_edit_dialog.dart';
 import '../viewmodel/calorie_counter_view_model.dart';
@@ -96,7 +95,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                   children: [
                     InkWell(
                       onTap: () {
-                        DietFoodDialog.add(context, (DietFood food) => widget.viewModel.addFood(food));
+                        DietFoodDialog.add(context, (id, name, cal) => widget.viewModel.addFood(id, name, cal));
                       },
                       borderRadius: BorderRadius.circular(18),
                       child: Container(

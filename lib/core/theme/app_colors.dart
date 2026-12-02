@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../../models/week_stats.dart';
+import '../../features/user_history/models/week_stats.dart';
 
 class AppColors {
   // Primary Branding
@@ -42,7 +42,7 @@ class AppColors {
   // Status Colors (Generic)
   static const Color success = Color(0xFF6EDE8A);
   static const Color warning = Color(0xFFFFE66D);
-  static const Color danger = Color(0xFFFF6B6B);
+  static const Color danger = Color(0xFFFFE66D);
 
   // Dynamic Color Palette
   static const List<Color> colorPalette = [

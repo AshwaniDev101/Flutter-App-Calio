@@ -3,19 +3,19 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/utils/logger.dart';
+import '../../../database/drift/local_database.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
-import '../../../models/food_stats.dart';
-import '../../../models/food_stats_entry.dart';
-import '../../../models/week_stats.dart';
+import '../../calorie_counter/models/food_stats.dart';
+import '../models/week_stats.dart';
 
 class CalorieHistoryViewModel extends ChangeNotifier {
   final DateTime pageDateTime;
   final FoodStatsHistoryRepository _repository = FoodStatsHistoryRepository.instance;
 
-  StreamSubscription<List<FoodStatsEntry>>? _subscription;
+  StreamSubscription<List<DailyFoodStat>>? _subscription;
   bool _isDisposed = false;
 
-  List<FoodStatsEntry> yearStatsList = [];
+  List<DailyFoodStat> yearStatsList = [];
   List<WeekStats> weeklyStatsList = [];
   Map<String, FoodStats> heatmap = {};
 
@@ -30,8 +30,8 @@ class CalorieHistoryViewModel extends ChangeNotifier {
         .distinct((prev, next) {
           if (prev.length != next.length) return false;
           for (int i = 0; i < prev.length; i++) {
-            if (prev[i].id != next[i].id ||
-                prev[i].foodStats.calories != next[i].foodStats.calories) {
+            if (prev[i].dayId != next[i].dayId ||
+                prev[i].totalCalories != next[i].totalCalories) {
               return false;
             }
           }
@@ -46,15 +46,15 @@ class CalorieHistoryViewModel extends ChangeNotifier {
     });
   }
 
-  void _buildDerivedStats(List<FoodStatsEntry> allStatsList) {
+  void _buildDerivedStats(List<DailyFoodStat> allStatsList) {
     final Map<String, FoodStats> newHeatmap = {};
     final List<WeekStats> newWeeklyStatsList = [];
 
     if (allStatsList.isNotEmpty) {
-      final List<FoodStatsEntry> sortedList = List.from(allStatsList);
+      final List<DailyFoodStat> sortedList = List.from(allStatsList);
       sortedList.sort((a, b) {
-        final dateA = DateTimeHelper.fromDayMonthId(a.id, pageDateTime.year);
-        final dateB = DateTimeHelper.fromDayMonthId(b.id, pageDateTime.year);
+        final dateA = DateTimeHelper.fromDayMonthId(a.dayId, pageDateTime.year);
+        final dateB = DateTimeHelper.fromDayMonthId(b.dayId, pageDateTime.year);
         return dateA.compareTo(dateB);
       });
 
@@ -62,14 +62,15 @@ class CalorieHistoryViewModel extends ChangeNotifier {
       FoodStats weeklyTotal = FoodStats.empty();
 
       for (final entry in sortedList) {
-        final dateTimeFromId = DateTimeHelper.fromDayMonthId(entry.id, pageDateTime.year);
+        final dateTimeFromId = DateTimeHelper.fromDayMonthId(entry.dayId, pageDateTime.year);
+        final entryStats = FoodStats(calories: entry.totalCalories);
 
-        newHeatmap[DateTimeHelper.toHeatmapKey(dateTimeFromId)] = entry.foodStats;
+        newHeatmap[DateTimeHelper.toHeatmapKey(dateTimeFromId)] = entryStats;
 
         final entryWeek = WeekStats.getWeekInTheYear(dateTimeFromId);
 
         if (currentWeekNumber == entryWeek) {
-          weeklyTotal = weeklyTotal.sum(entry.foodStats);
+          weeklyTotal = weeklyTotal.sum(entryStats);
         } else {
           if (currentWeekNumber != null) {
             newWeeklyStatsList.add(WeekStats(
@@ -80,7 +81,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
           }
 
           currentWeekNumber = entryWeek;
-          weeklyTotal = entry.foodStats;
+          weeklyTotal = entryStats;
         }
       }
 
@@ -117,7 +118,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
     final int limit = yearStatsList.length < 7 ? yearStatsList.length : 7;
     double total = 0;
     for (int i = 0; i < limit; i++) {
-      total += yearStatsList[i].foodStats.calories - 1700;
+      total += yearStatsList[i].totalCalories - 1700;
     }
     return total;
   }

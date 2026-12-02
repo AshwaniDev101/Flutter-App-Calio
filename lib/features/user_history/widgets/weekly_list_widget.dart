@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../models/week_stats.dart';
+import '../models/week_stats.dart';
 import 'day_card.dart';
 
 class WeeklyListWidget extends StatelessWidget {
