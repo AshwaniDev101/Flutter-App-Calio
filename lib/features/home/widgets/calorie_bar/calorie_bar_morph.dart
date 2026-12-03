@@ -38,49 +38,63 @@ class CalorieBarMorphWidget extends StatelessWidget {
     final activeColor = effectiveConfig.colorForValue(current);
 
     final m = morphProgress.clamp(0.0, 1.0);
-    final totalHeight = lerpDouble(76.0, size / 2 + 75.0, m)!;
 
-    return StreamBuilder<CalorieBarData>(
-      stream: effectiveConfig.watchCalorieBarData(current),
-      builder: (context, snapshot) {
-        return SizedBox(
-          width: double.infinity,
-          height: totalHeight,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0.0, end: targetFrac),
-            duration: effectiveConfig.animationDuration,
-            curve: Curves.easeOutCubic,
-            builder: (context, animFrac, _) {
-              return CustomPaint(
-                painter: _CalorieBarMorphPainter(
-                  animFrac: animFrac,
-                  morphProgress: m,
-                  current: current,
-                  strokeWidth: effectiveConfig.strokeWidth,
-                  bgColor: effectiveConfig.bgColor,
-                  segFrac0: seg.segFrac0,
-                  segFrac1: seg.segFrac1,
-                  segFrac2: seg.segFrac2,
-                  segFrac3: seg.segFrac3,
-                  segColor0: effectiveConfig.color0,
-                  segColor1: effectiveConfig.color1,
-                  segColor2: effectiveConfig.color2,
-                  segColor3: effectiveConfig.color3,
-                  tick1Frac: seg.tick1Frac,
-                  tick2Frac: seg.tick2Frac,
-                  tick3Frac: seg.tick3Frac,
-                  tick1Value: effectiveConfig.tick1,
-                  tick2Value: effectiveConfig.tick2,
-                  tick3Value: effectiveConfig.tick3,
-                  showTicks: showTicks,
-                  showCenterPercent: showCenterPercent,
-                  activeColor: activeColor,
-                  textColor: theme.colorScheme.onSurface,
-                  subTextColor: theme.colorScheme.onSurfaceVariant,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : size;
+        final maxArcWidth = size > 0 ? size : 240.0;
+        final targetArcWidth = min(availableWidth, maxArcWidth);
+        final effectiveR = targetArcWidth / 2;
+
+        final arcHeight = 48.0 + effectiveR + (effectiveConfig.strokeWidth / 2) + 24.0;
+        final totalHeight = lerpDouble(76.0, arcHeight, m)!;
+
+        return StreamBuilder<CalorieBarData>(
+          stream: effectiveConfig.watchCalorieBarData(current),
+          builder: (context, snapshot) {
+            return SizedBox(
+              width: double.infinity,
+              height: totalHeight,
+              child: ClipRect(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.0, end: targetFrac),
+                  duration: effectiveConfig.animationDuration,
+                  curve: Curves.easeOutCubic,
+                  builder: (context, animFrac, _) {
+                    return CustomPaint(
+                      painter: _CalorieBarMorphPainter(
+                        animFrac: animFrac,
+                        morphProgress: m,
+                        current: current,
+                        size: size,
+                        strokeWidth: effectiveConfig.strokeWidth,
+                        bgColor: effectiveConfig.bgColor,
+                        segFrac0: seg.segFrac0,
+                        segFrac1: seg.segFrac1,
+                        segFrac2: seg.segFrac2,
+                        segFrac3: seg.segFrac3,
+                        segColor0: effectiveConfig.color0,
+                        segColor1: effectiveConfig.color1,
+                        segColor2: effectiveConfig.color2,
+                        segColor3: effectiveConfig.color3,
+                        tick1Frac: seg.tick1Frac,
+                        tick2Frac: seg.tick2Frac,
+                        tick3Frac: seg.tick3Frac,
+                        tick1Value: effectiveConfig.tick1,
+                        tick2Value: effectiveConfig.tick2,
+                        tick3Value: effectiveConfig.tick3,
+                        showTicks: showTicks,
+                        showCenterPercent: showCenterPercent,
+                        activeColor: activeColor,
+                        textColor: theme.colorScheme.onSurface,
+                        subTextColor: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -139,6 +153,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
   final double animFrac;
   final double morphProgress;
   final double current;
+  final double size;
   final double strokeWidth;
   final Color bgColor;
 
@@ -158,6 +173,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     required this.animFrac,
     required this.morphProgress,
     required this.current,
+    required this.size,
     required this.strokeWidth,
     required this.bgColor,
     required this.segFrac0,
@@ -191,11 +207,18 @@ class _CalorieBarMorphPainter extends CustomPainter {
     final arcTopY = 48.0;
     final yTop = lerpDouble(lineY, arcTopY, m)!;
 
-    final mCalc = max(m, 0.0001);
-    final sagitta = (W / 2) * tan(mCalc * pi / 4);
-    final R = (W / 2) / sin(mCalc * pi / 2);
+    final maxArcWidth = size > 0 ? size : 240.0;
+    final targetArcWidth = min(W, maxArcWidth);
+    final barWidth = lerpDouble(W, targetArcWidth, m)!;
 
+    final xLeft = (W - barWidth) / 2;
+    final xRight = xLeft + barWidth;
     final xCenter = W / 2;
+
+    final mCalc = max(m, 0.0001);
+    final sagitta = (barWidth / 2) * tan(mCalc * pi / 4);
+    final R = (barWidth / 2) / sin(mCalc * pi / 2);
+
     final yCenter = yTop + R;
 
     final startAngle = (1.5 * pi) - (mCalc * pi / 2);
@@ -208,7 +231,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
       ..strokeCap = StrokeCap.butt;
 
     if (m <= 0.001) {
-      c.drawLine(Offset(0, lineY), Offset(W, lineY), bgPaint);
+      c.drawLine(Offset(xLeft, lineY), Offset(xRight, lineY), bgPaint);
     } else {
       final rect = Rect.fromCircle(center: Offset(xCenter, yCenter), radius: R);
       c.drawArc(rect, startAngle, sweepAngle, false, bgPaint);
@@ -240,8 +263,8 @@ class _CalorieBarMorphPainter extends CustomPainter {
 
         if (m <= 0.001) {
           c.drawLine(
-            Offset(startF * W, lineY),
-            Offset(endF * W, lineY),
+            Offset(xLeft + startF * barWidth, lineY),
+            Offset(xLeft + endF * barWidth, lineY),
             segPaint,
           );
         } else {
@@ -262,7 +285,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     }
 
     double trackPointXAt(double f) {
-      if (m <= 0.001) return f * W;
+      if (m <= 0.001) return xLeft + f * barWidth;
       final angle = startAngle + f * sweepAngle;
       return xCenter + R * cos(angle);
     }
@@ -299,7 +322,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
         tickPaint.color = color;
         c.drawLine(p1, p2, tickPaint);
 
-        final xLin = frac * W;
+        final xLin = xLeft + frac * barWidth;
         final yLin = lineY + trackThickness / 2 + 14;
         final xArc = xCenter + (R + trackThickness / 2 + 20) * cos(angle);
         final yArc = yCenter + (R + trackThickness / 2 + 20) * sin(angle);
@@ -334,10 +357,10 @@ class _CalorieBarMorphPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final kcalLinX = 0.0;
+    final kcalLinX = xLeft;
     final kcalLinY = 0.0;
     final kcalArcX = xCenter - tpKcal.width / 2;
-    final kcalArcY = yTop + (W / 4) + 10 - tpKcal.height / 2;
+    final kcalArcY = yTop + (barWidth / 4) + 10 - tpKcal.height / 2;
 
     tpKcal.paint(
       c,
@@ -360,10 +383,10 @@ class _CalorieBarMorphPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final pctLinX = W - tpPct.width;
+    final pctLinX = xRight - tpPct.width;
     final pctLinY = 0.0;
     final pctArcX = xCenter - tpPct.width / 2;
-    final pctArcY = yTop + (W / 4) + 36 - tpPct.height / 2;
+    final pctArcY = yTop + (barWidth / 4) + 36 - tpPct.height / 2;
 
     if (showCenterPercent || m < 0.5) {
       tpPct.paint(
@@ -383,9 +406,9 @@ class _CalorieBarMorphPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final zeroLinX = 0.0;
+    final zeroLinX = xLeft;
     final zeroLinY = lineY + trackThickness / 2 + 14;
-    final zeroArcX = 0.0;
+    final zeroArcX = xLeft;
     final zeroArcY = yTop + sagitta + 4;
 
     tpZero.paint(
@@ -404,9 +427,9 @@ class _CalorieBarMorphPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final infLinX = W - tpInf.width;
+    final infLinX = xRight - tpInf.width;
     final infLinY = lineY + trackThickness / 2 + 14;
-    final infArcX = W - tpInf.width;
+    final infArcX = xRight - tpInf.width;
     final infArcY = yTop + sagitta + 4;
 
     tpInf.paint(
@@ -423,6 +446,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     return old.animFrac != animFrac ||
         old.morphProgress != morphProgress ||
         old.current != current ||
+        old.size != size ||
         old.strokeWidth != strokeWidth ||
         old.bgColor != bgColor ||
         old.segColor0 != segColor0 ||

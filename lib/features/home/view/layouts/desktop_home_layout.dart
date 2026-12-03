@@ -28,130 +28,142 @@ class DesktopHomeLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            children: [
-              _buildHeader(context, theme),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 440,
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: Column(
-                          children: [
-                            _buildProgressCard(context, theme),
-                            const SizedBox(height: 16),
-                            MonthHeatmapWidget(
-                              currentDateTime: vm.pageDateTime,
-                              heatmapData: heatmapData,
-                            ),
-                          ],
-                        ),
+    return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1320),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompactDesktop = constraints.maxWidth < 920;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildTopBar(context, theme),
+                      const SizedBox(height: 20),
+                      Expanded(
+                        child: isCompactDesktop
+                            ? _buildCompactStackedBody(context, theme)
+                            : _buildWideSplitBody(context, theme),
                       ),
-                    ),
-                    const SizedBox(height: 0, width: 20),
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        child: CustomScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          slivers: [
-                            MySearchBarSliver(viewModel: vm),
-                            const SliverPadding(padding: EdgeInsets.only(top: 8)),
-                            FoodListSliver(
-                              viewModel: vm,
-                              historyViewModel: context.read<CalorieHistoryViewModel>(),
-                            ),
-                            const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                },
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          CalorieAppBarTitle(
-            date: vm.pageDateTime,
-            onDateSelected: vm.updatePageDateTime,
-          ),
-          if (!vm.isOldPage)
-            Row(
+  Widget _buildWideSplitBody(BuildContext context, ThemeData theme) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 450,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Column(
               children: [
-                FilledButton.tonalIcon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChangeNotifierProvider(
-                          create: (_) => CalorieHistoryViewModel(pageDateTime: vm.pageDateTime),
-                          child: const CalorieHistoryPage(),
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                  label: const Text('Calorie History'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  icon: const Icon(Icons.settings_outlined, size: 20),
-                  tooltip: 'Settings',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SettingsPage()),
-                    );
-                  },
-                ),
+                _buildCalorieSummaryCard(context, theme),
+                const SizedBox(height: 16),
+                _buildHeatmapSection(theme),
               ],
             ),
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          child: _buildFoodLogPane(context, theme),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactStackedBody(BuildContext context, ThemeData theme) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        children: [
+          _buildCalorieSummaryCard(context, theme),
+          const SizedBox(height: 16),
+          _buildHeatmapSection(theme),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 620,
+            child: _buildFoodLogPane(context, theme),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildProgressCard(BuildContext context, ThemeData theme) {
+  Widget _buildTopBar(BuildContext context, ThemeData theme) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        CalorieAppBarTitle(
+          date: vm.pageDateTime,
+          onDateSelected: vm.updatePageDateTime,
+        ),
+        if (!vm.isOldPage)
+          Row(
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChangeNotifierProvider(
+                        create: (_) => CalorieHistoryViewModel(
+                          pageDateTime: vm.pageDateTime,
+                        ),
+                        child: const CalorieHistoryPage(),
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                label: const Text('History'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton.filledTonal(
+                icon: const Icon(Icons.settings_rounded, size: 20),
+                tooltip: 'Settings',
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(42, 42),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SettingsPage()),
+                  );
+                },
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCalorieSummaryCard(BuildContext context, ThemeData theme) {
     return StreamBuilder<FoodStats?>(
       stream: vm.watchCurrentDayDashboardFoodStats,
       builder: (context, snapshot) {
@@ -159,93 +171,59 @@ class DesktopHomeLayout extends StatelessWidget {
         final currentCal = foodStats.calories;
         final config = CalorieConfig();
         final statusColor = config.colorForValue(currentCal);
-
         final targetCal = config.tick3; // 2500 kcal target
         final remainingCal = (targetCal - currentCal).clamp(0.0, 9999.0);
+        final progressPercent =
+        targetCal > 0 ? ((currentCal / targetCal) * 100).clamp(0, 999) : 0;
 
         return Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-            ),
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Today's Overview",
-                    style: TextStyle(
-                      fontSize: 15,
+                    'Daily Intake',
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: statusColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${((currentCal / targetCal) * 100).clamp(0, 999).toStringAsFixed(0)}% Target',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: statusColor,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      '${progressPercent.toStringAsFixed(0)}%',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               CalorieSemicircleProgressBarWidget(
                 current: currentCal,
-                size: 240,
+                size: 250,
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _MetricPill(
-                    label: 'Consumed',
-                    value: '${trimTrailingZero(currentCal)} kcal',
-                    color: statusColor,
-                    theme: theme,
-                  ),
-                  _MetricPill(
-                    label: 'Target',
-                    value: '${trimTrailingZero(targetCal)} kcal',
-                    color: theme.colorScheme.onSurfaceVariant,
-                    theme: theme,
-                  ),
-                  _MetricPill(
-                    label: 'Remaining',
-                    value: '${trimTrailingZero(remainingCal)} kcal',
-                    color: remainingCal > 0 ? Colors.green : Colors.orange,
-                    theme: theme,
-                  ),
-                ],
+              Text(
+                remainingCal > 0
+                    ? '${trimTrailingZero(currentCal)} / ${trimTrailingZero(targetCal)} kcal · ${trimTrailingZero(remainingCal)} kcal left'
+                    : '${trimTrailingZero(currentCal)} / ${trimTrailingZero(targetCal)} kcal · Target reached',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -253,43 +231,70 @@ class DesktopHomeLayout extends StatelessWidget {
       },
     );
   }
-}
 
-class _MetricPill extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final ThemeData theme;
+  Widget _buildHeatmapSection(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: MonthHeatmapWidget(
+        currentDateTime: vm.pageDateTime,
+        heatmapData: heatmapData,
+      ),
+    );
+  }
 
-  const _MetricPill({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: theme.colorScheme.onSurfaceVariant,
+  Widget _buildFoodLogPane(BuildContext context, ThemeData theme) {
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Logged Foods',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  'Search & manage entries',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: color,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: [
+                  MySearchBarSliver(viewModel: vm),
+                  const SliverPadding(padding: EdgeInsets.only(top: 10)),
+                  FoodListSliver(
+                    viewModel: vm,
+                    historyViewModel: context.read<CalorieHistoryViewModel>(),
+                  ),
+                  const SliverPadding(padding: EdgeInsets.only(bottom: 28)),
+                ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
