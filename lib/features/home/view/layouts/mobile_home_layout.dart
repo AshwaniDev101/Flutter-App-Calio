@@ -29,7 +29,7 @@ class MobileHomeLayout extends StatelessWidget {
         TopProgressSliver(viewModel: vm),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
             child: MonthHeatmapWidget(
               currentDateTime: vm.pageDateTime,
               heatmapData: heatmapData,
@@ -37,9 +37,12 @@ class MobileHomeLayout extends StatelessWidget {
           ),
         ),
         MySearchBarSliver(viewModel: vm),
-        FoodListSliver(
-          viewModel: vm,
-          historyViewModel: context.read<CalorieHistoryViewModel>(),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0),
+          sliver: FoodListSliver(
+            viewModel: vm,
+            historyViewModel: context.read<CalorieHistoryViewModel>(),
+          ),
         ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
       ],

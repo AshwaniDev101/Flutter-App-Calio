@@ -42,14 +42,15 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isWide = PlatformHelper.isWideLayout(context);
 
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SearchBarDelegate(
         height: 52,
         child: Container(
-          color: PlatformHelper.isWideLayout(context)? colorScheme.surfaceContainerLow:colorScheme.surface,
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          color: isWide ? colorScheme.surfaceContainerLow : colorScheme.surface,
+          padding: EdgeInsets.symmetric(vertical: 4, horizontal: isWide ? 16.0 : 12.0),
           child: Row(
             children: [
               Expanded(

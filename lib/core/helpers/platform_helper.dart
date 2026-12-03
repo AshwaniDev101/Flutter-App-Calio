@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../features/home/view/layouts/layout_config.dart';
+
 class PlatformHelper {
   /// Breakpoint width (in logical pixels) for multi-pane desktop layout vs single-pane mobile layout.
-  static const double desktopBreakpoint = 500.0;
+  static const double desktopBreakpoint = HomeLayoutConfig.mobileBreakpoint;
 
   /// Returns true if the screen/window width is wide enough for a multi-pane layout.
   static bool isWideLayout(BuildContext context) {
-    return MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    return HomeLayoutConfig.isDesktopWidth(MediaQuery.sizeOf(context).width);
   }
 
   /// Returns true if running on Windows, macOS, Linux, or the Web

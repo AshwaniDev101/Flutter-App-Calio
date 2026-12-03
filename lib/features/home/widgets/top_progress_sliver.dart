@@ -62,7 +62,7 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeInOutCubic,
           padding: EdgeInsets.symmetric(
-            horizontal: isRounded ? 24.0 : 4.0,
+            horizontal: isRounded ? 24.0 : 12.0,
             vertical: 4.0,
           ),
           child: CalorieBarTransition(

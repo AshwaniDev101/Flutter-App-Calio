@@ -52,12 +52,9 @@ class _CalorieCounterPageBody extends StatelessWidget {
                 vm: vm,
                 heatmapData: heatmapData,
               )
-            : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: MobileHomeLayout(
-                  vm: vm,
-                  heatmapData: heatmapData,
-                ),
+            : MobileHomeLayout(
+                vm: vm,
+                heatmapData: heatmapData,
               ),
       ),
     );

@@ -13,6 +13,7 @@ import '../../widgets/calorie_bar/calorie_bar_rounded.dart';
 import '../../widgets/calorie_bar/calorie_config.dart';
 import '../../widgets/food_list_sliver.dart';
 import '../../widgets/search_bar_sliver.dart';
+import 'layout_config.dart';
 
 class DesktopHomeLayout extends StatelessWidget {
   final CalorieCounterViewModel vm;
@@ -33,12 +34,12 @@ class DesktopHomeLayout extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
+            constraints: const BoxConstraints(maxWidth: HomeLayoutConfig.maxDesktopContentWidth),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isCompactDesktop = constraints.maxWidth < 920;
+                  final isCompactDesktop = HomeLayoutConfig.isCompactDesktopWidth(constraints.maxWidth);
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,7 +67,7 @@ class DesktopHomeLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 450,
+          width: HomeLayoutConfig.desktopLeftPaneWidth,
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 20),
@@ -74,7 +75,7 @@ class DesktopHomeLayout extends StatelessWidget {
               children: [
                 _buildCalorieSummaryCard(context, theme),
                 const SizedBox(height: 16),
-                _buildHeatmapSection(theme),
+                _buildHeatmapSection(theme, isCompact: false),
               ],
             ),
           ),
@@ -95,10 +96,10 @@ class DesktopHomeLayout extends StatelessWidget {
         children: [
           _buildCalorieSummaryCard(context, theme),
           const SizedBox(height: 16),
-          _buildHeatmapSection(theme),
+          _buildHeatmapSection(theme, isCompact: true),
           const SizedBox(height: 20),
           SizedBox(
-            height: 620,
+            height: HomeLayoutConfig.compactFoodLogPaneHeight,
             child: _buildFoodLogPane(context, theme),
           ),
         ],
@@ -180,7 +181,7 @@ class DesktopHomeLayout extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(HomeLayoutConfig.cardBorderRadius),
           ),
           child: Column(
             children: [
@@ -212,7 +213,7 @@ class DesktopHomeLayout extends StatelessWidget {
               const SizedBox(height: 20),
               CalorieSemicircleProgressBarWidget(
                 current: currentCal,
-                size: 280,
+                size: HomeLayoutConfig.desktopCalorieDialSize,
                 isWideLayout: true,
               ),
               const SizedBox(height: 12),
@@ -233,7 +234,13 @@ class DesktopHomeLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildHeatmapSection(ThemeData theme) {
+  Widget _buildHeatmapSection(ThemeData theme, {bool isCompact = false}) {
+    if (isCompact) {
+      return MonthHeatmapWidget(
+        currentDateTime: vm.pageDateTime,
+        heatmapData: heatmapData,
+      );
+    }
     return LargeMonthHeatmapWidget(
       currentDateTime: vm.pageDateTime,
       heatmapData: heatmapData,
@@ -245,7 +252,7 @@ class DesktopHomeLayout extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(HomeLayoutConfig.cardBorderRadius),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -272,20 +279,20 @@ class DesktopHomeLayout extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(),
-                slivers: [
-                  MySearchBarSliver(viewModel: vm),
-                  const SliverPadding(padding: EdgeInsets.only(top: 10)),
-                  FoodListSliver(
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                MySearchBarSliver(viewModel: vm),
+                const SliverPadding(padding: EdgeInsets.only(top: 10)),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: FoodListSliver(
                     viewModel: vm,
                     historyViewModel: context.read<CalorieHistoryViewModel>(),
                   ),
-                  const SliverPadding(padding: EdgeInsets.only(bottom: 28)),
-                ],
-              ),
+                ),
+                const SliverPadding(padding: EdgeInsets.only(bottom: 28)),
+              ],
             ),
           ),
         ],
