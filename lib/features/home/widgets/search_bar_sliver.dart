@@ -47,7 +47,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
       delegate: _SearchBarDelegate(
         height: 52,
         child: Container(
-          color: theme.scaffoldBackgroundColor,
+          // color: theme.scaffoldBackgroundColor,
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [

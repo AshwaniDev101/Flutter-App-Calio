@@ -33,7 +33,7 @@ class DesktopHomeLayout extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1320),
+            constraints: const BoxConstraints(maxWidth: 1000),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
               child: LayoutBuilder(
@@ -212,7 +212,8 @@ class DesktopHomeLayout extends StatelessWidget {
               const SizedBox(height: 20),
               CalorieSemicircleProgressBarWidget(
                 current: currentCal,
-                size: 250,
+                size: 280,
+                isWideLayout: true,
               ),
               const SizedBox(height: 12),
               Text(

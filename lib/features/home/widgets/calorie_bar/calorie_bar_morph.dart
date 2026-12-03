@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
+import '../../../../core/helpers/platform_helper.dart';
 import '../../../../core/helpers/progress_visuals_helper.dart';
 import 'calorie_config.dart';
 
@@ -13,25 +14,31 @@ class CalorieBarMorphWidget extends StatelessWidget {
   final double current;
   final double morphProgress; // 0.0 = linear, 1.0 = rounded arc
   final CalorieConfig? config;
-  final double size;
-  final double strokeWidth;
+  final double? size;
+  final double? strokeWidth;
   final bool showTicks;
   final bool showCenterPercent;
+  final bool? isWideLayout;
 
   const CalorieBarMorphWidget({
     super.key,
     required this.current,
     required this.morphProgress,
     this.config,
-    this.size = 240.0,
-    this.strokeWidth = 22.0,
+    this.size,
+    this.strokeWidth,
     this.showTicks = true,
     this.showCenterPercent = true,
+    this.isWideLayout,
   });
 
   @override
   Widget build(BuildContext context) {
-    final effectiveConfig = config ?? CalorieConfig(strokeWidth: strokeWidth);
+    final isWide = isWideLayout ?? PlatformHelper.isWideLayout(context);
+    final effectiveSize = size ?? (isWide ? 280.0 : 240.0);
+    final effectiveStrokeWidth = strokeWidth ?? config?.strokeWidth ?? (isWide ? 26.0 : 22.0);
+
+    final effectiveConfig = config ?? CalorieConfig(strokeWidth: effectiveStrokeWidth);
     final seg = effectiveConfig.segments();
     final targetFrac = effectiveConfig.numToFrac(current);
     final theme = Theme.of(context);
@@ -41,12 +48,12 @@ class CalorieBarMorphWidget extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : size;
-        final maxArcWidth = size > 0 ? size : 240.0;
+        final availableWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : effectiveSize;
+        final maxArcWidth = effectiveSize > 0 ? effectiveSize : (isWide ? 280.0 : 240.0);
         final targetArcWidth = min(availableWidth, maxArcWidth);
         final effectiveR = targetArcWidth / 2;
 
-        final arcHeight = 48.0 + effectiveR + (effectiveConfig.strokeWidth / 2) + 24.0;
+        final arcHeight = 48.0 + effectiveR + (effectiveConfig.strokeWidth / 2) + (isWide ? 30.0 : 26.0);
         final totalHeight = lerpDouble(76.0, arcHeight, m)!;
 
         return StreamBuilder<CalorieBarData>(
@@ -66,8 +73,9 @@ class CalorieBarMorphWidget extends StatelessWidget {
                         animFrac: animFrac,
                         morphProgress: m,
                         current: current,
-                        size: size,
+                        size: effectiveSize,
                         strokeWidth: effectiveConfig.strokeWidth,
+                        isWideLayout: isWide,
                         bgColor: effectiveConfig.bgColor,
                         segFrac0: seg.segFrac0,
                         segFrac1: seg.segFrac1,
@@ -109,10 +117,11 @@ class CalorieBarTransition extends StatelessWidget {
   final Duration duration;
   final Curve curve;
   final CalorieConfig? config;
-  final double size;
-  final double strokeWidth;
+  final double? size;
+  final double? strokeWidth;
   final bool showTicks;
   final bool showCenterPercent;
+  final bool? isWideLayout;
 
   const CalorieBarTransition({
     super.key,
@@ -121,10 +130,11 @@ class CalorieBarTransition extends StatelessWidget {
     this.duration = const Duration(milliseconds: 500),
     this.curve = Curves.easeInOutCubic,
     this.config,
-    this.size = 240.0,
-    this.strokeWidth = 22.0,
+    this.size,
+    this.strokeWidth,
     this.showTicks = true,
     this.showCenterPercent = true,
+    this.isWideLayout,
   });
 
   @override
@@ -143,6 +153,7 @@ class CalorieBarTransition extends StatelessWidget {
           strokeWidth: strokeWidth,
           showTicks: showTicks,
           showCenterPercent: showCenterPercent,
+          isWideLayout: isWideLayout,
         );
       },
     );
@@ -155,6 +166,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
   final double current;
   final double size;
   final double strokeWidth;
+  final bool isWideLayout;
   final Color bgColor;
 
   final double segFrac0, segFrac1, segFrac2, segFrac3;
@@ -175,6 +187,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     required this.current,
     required this.size,
     required this.strokeWidth,
+    required this.isWideLayout,
     required this.bgColor,
     required this.segFrac0,
     required this.segFrac1,
@@ -298,7 +311,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
       ];
 
       final tickPaint = Paint()
-        ..strokeWidth = lerpDouble(1.5, 3.0, m)!
+        ..strokeWidth = lerpDouble(1.5, isWideLayout ? 3.5 : 3.0, m)!
         ..strokeCap = StrokeCap.butt;
 
       for (final (frac, color, value) in ticks) {
@@ -333,7 +346,10 @@ class _CalorieBarMorphPainter extends CustomPainter {
         final tp = TextPainter(
           text: TextSpan(
             text: trimTrailingZero(value),
-            style: TextStyle(fontSize: 11, color: subTextColor),
+            style: TextStyle(
+              fontSize: isWideLayout ? 13 : 11,
+              color: subTextColor,
+            ),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
@@ -349,7 +365,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
       text: TextSpan(
         text: kcalText,
         style: TextStyle(
-          fontSize: lerpDouble(16, 18, m)!,
+          fontSize: lerpDouble(isWideLayout ? 18 : 16, isWideLayout ? 22 : 18, m)!,
           fontWeight: m > 0.5 ? FontWeight.w700 : FontWeight.bold,
           color: textColor,
         ),
@@ -360,7 +376,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     final kcalLinX = xLeft;
     final kcalLinY = 0.0;
     final kcalArcX = xCenter - tpKcal.width / 2;
-    final kcalArcY = yTop + (barWidth / 4) + 10 - tpKcal.height / 2;
+    final kcalArcY = yTop + (barWidth / 4) + (isWideLayout ? 14 : 10) - tpKcal.height / 2;
 
     tpKcal.paint(
       c,
@@ -375,7 +391,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
       text: TextSpan(
         text: pctText,
         style: TextStyle(
-          fontSize: lerpDouble(14, 12, m)!,
+          fontSize: lerpDouble(isWideLayout ? 15 : 14, isWideLayout ? 14 : 12, m)!,
           fontWeight: FontWeight.w600,
           color: pctColor,
         ),
@@ -386,7 +402,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     final pctLinX = xRight - tpPct.width;
     final pctLinY = 0.0;
     final pctArcX = xCenter - tpPct.width / 2;
-    final pctArcY = yTop + (barWidth / 4) + 36 - tpPct.height / 2;
+    final pctArcY = yTop + (barWidth / 4) + (isWideLayout ? 42 : 36) - tpPct.height / 2;
 
     if (showCenterPercent || m < 0.5) {
       tpPct.paint(
@@ -398,18 +414,24 @@ class _CalorieBarMorphPainter extends CustomPainter {
       );
     }
 
+    final fontSize0Inf = isWideLayout ? 13.0 : 11.0;
+
     final tpZero = TextPainter(
       text: TextSpan(
         text: '0 kcal',
-        style: TextStyle(fontSize: 11, color: subTextColor),
+        style: TextStyle(
+          fontSize: fontSize0Inf,
+          color: subTextColor,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
 
     final zeroLinX = xLeft;
     final zeroLinY = lineY + trackThickness / 2 + 14;
-    final zeroArcX = xLeft;
-    final zeroArcY = yTop + sagitta + 4;
+    final zeroArcX = (xLeft - tpZero.width / 2).clamp(0.0, max(0.0, W - tpZero.width));
+    final zeroArcY = yTop + sagitta + (isWideLayout ? 10.0 : 8.0);
 
     tpZero.paint(
       c,
@@ -422,15 +444,19 @@ class _CalorieBarMorphPainter extends CustomPainter {
     final tpInf = TextPainter(
       text: TextSpan(
         text: '\u221E kcal',
-        style: TextStyle(fontSize: 11, color: subTextColor),
+        style: TextStyle(
+          fontSize: fontSize0Inf,
+          color: subTextColor,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
 
     final infLinX = xRight - tpInf.width;
     final infLinY = lineY + trackThickness / 2 + 14;
-    final infArcX = xRight - tpInf.width;
-    final infArcY = yTop + sagitta + 4;
+    final infArcX = (xRight - tpInf.width / 2).clamp(0.0, max(0.0, W - tpInf.width));
+    final infArcY = yTop + sagitta + (isWideLayout ? 10.0 : 8.0);
 
     tpInf.paint(
       c,
@@ -448,6 +474,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
         old.current != current ||
         old.size != size ||
         old.strokeWidth != strokeWidth ||
+        old.isWideLayout != isWideLayout ||
         old.bgColor != bgColor ||
         old.segColor0 != segColor0 ||
         old.segColor1 != segColor1 ||
