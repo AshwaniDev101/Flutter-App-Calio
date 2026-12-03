@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/config/app_settings.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dynamic_palette_colors.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/caution_label_widget.dart';
 import '../../home/models/food_stats.dart';
@@ -27,7 +27,7 @@ class DayCard extends StatelessWidget {
     final weekdayName = DateFormat('EEE').format(dateTime).toUpperCase();
     final formattedDate = DateFormat('d MMM, y').format(dateTime);
 
-    final Color cardColor = AppColors.getColorOnWeek(dateTime);
+    final Color cardColor = context.dynamicPaletteColors.colorOnWeek(dateTime);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),

@@ -122,5 +122,11 @@ ThemeData get _draculaThemeData {
       color: Color(0xFF282A36),
       surfaceTintColor: Colors.transparent,
     ),
+
+    extensions: [
+      CalorieBarColors.dracula(),
+      HeatmapThemeColors.dracula(),
+      DynamicPaletteColors.dracula(),
+    ],
   );
 }

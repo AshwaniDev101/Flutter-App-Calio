@@ -122,5 +122,11 @@ ThemeData get _darkThemeData {
       color: Color(0xFF22263A),
       surfaceTintColor: Colors.transparent,
     ),
+
+    extensions: [
+      CalorieBarColors.dark(),
+      HeatmapThemeColors.dark(),
+      DynamicPaletteColors.dark(),
+    ],
   );
 }

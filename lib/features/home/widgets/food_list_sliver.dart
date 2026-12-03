@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dynamic_palette_colors.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/food_quantity_selector.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
@@ -101,7 +101,7 @@ class FoodListSliver extends StatelessWidget {
         return SliverList(
           delegate: SliverChildBuilderDelegate((context, index) {
             final food = filteredFoods[index];
-            final barColor = AppColors.colorPalette[index % AppColors.colorPalette.length];
+            final barColor = context.dynamicPaletteColors.colorAtIndex(index);
 
             return _FoodCard(
               key: ValueKey(food.id),

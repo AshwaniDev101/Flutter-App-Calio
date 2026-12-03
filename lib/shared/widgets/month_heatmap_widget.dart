@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/helpers/date_time_helper.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/heatmap_theme_colors.dart';
 import '../../features/home/models/food_stats.dart';
+
+export 'large_month_heatmap_widget.dart';
 
 class MonthHeatmapWidget extends StatelessWidget {
   final DateTime currentDateTime;
@@ -37,27 +39,28 @@ class HeatmapGrid extends StatelessWidget {
 
   int _daysInMonth(DateTime date) => DateTime(date.year, date.month + 1, 0).day;
 
-  Color _getColor(double calories) {
+  Color _getColor(double calories, HeatmapThemeColors heatmapColors) {
     if (calories > 0 && calories <= 1500) {
       final double alpha = ((calories / 1500)).clamp(0.0, 1.0);
-      return AppColors.heatmapNeutral.withValues(alpha: alpha);
+      return heatmapColors.neutral.withValues(alpha: alpha);
     } else if (calories > 1500 && calories <= 1700) {
       final double alpha = (0.6 + ((calories - 1500) / 200) * 0.4).clamp(0.6, 1.0);
-      return AppColors.heatmapTransition.withValues(alpha: alpha);
+      return heatmapColors.transition.withValues(alpha: alpha);
     } else if (calories > 1700 && calories <= 2500) {
       final double alpha = (0.4 + ((calories - 1700) / 800) * 0.6).clamp(0.4, 1.0);
-      return AppColors.heatmapOptimal.withValues(alpha: alpha);
+      return heatmapColors.optimal.withValues(alpha: alpha);
     } else if (calories > 2500) {
       final double alpha = (0.6 + ((calories - 2500) / 1000) * 0.4).clamp(0.6, 1.0);
-      return AppColors.heatmapOver.withValues(alpha: alpha);
+      return heatmapColors.over.withValues(alpha: alpha);
     } else {
-      return AppColors.heatmapEmpty;
+      return heatmapColors.empty;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final heatmapColors = context.heatmapColors;
     final now = currentDateTime;
     final daysInMonth = _daysInMonth(now);
 
@@ -92,7 +95,7 @@ class HeatmapGrid extends StatelessWidget {
 
           return HeatmapCell(
             day: dayNumber,
-            color: _getColor(calories),
+            color: _getColor(calories, heatmapColors),
             isToday: isToday,
             size: boxSize,
             vSpacing: vSpacing,
@@ -170,7 +173,7 @@ class HeatmapCell extends StatelessWidget {
           style: theme.textTheme.labelSmall?.copyWith(
             fontSize: 8,
             fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-            color: color == AppColors.heatmapEmpty
+            color: color == context.heatmapColors.empty
                 ? theme.colorScheme.onSurfaceVariant
                 : Colors.black87,
           ),

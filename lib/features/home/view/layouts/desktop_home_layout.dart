@@ -234,16 +234,10 @@ class DesktopHomeLayout extends StatelessWidget {
   }
 
   Widget _buildHeatmapSection(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: MonthHeatmapWidget(
-        currentDateTime: vm.pageDateTime,
-        heatmapData: heatmapData,
-      ),
+    return LargeMonthHeatmapWidget(
+      currentDateTime: vm.pageDateTime,
+      heatmapData: heatmapData,
+      onDateSelected: vm.updatePageDateTime,
     );
   }
 

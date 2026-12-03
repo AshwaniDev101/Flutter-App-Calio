@@ -42,7 +42,7 @@ class CalorieSemicircleProgressBarWidget extends StatelessWidget {
     final effectiveSize = size ?? (isWide ? 280.0 : 220.0);
     final effectiveStrokeWidth = strokeWidth ?? (isWide ? 26.0 : 22.0);
 
-    final effectiveConfig = config ??
+    final effectiveConfig = (config ??
         CalorieConfig(
           color0: color0 ?? CalorieConfig().color0,
           color1: color1 ?? CalorieConfig().color1,
@@ -51,7 +51,7 @@ class CalorieSemicircleProgressBarWidget extends StatelessWidget {
           bgColor: bgColor ?? CalorieConfig().bgColor,
           strokeWidth: effectiveStrokeWidth,
           animationDuration: animationDuration,
-        );
+        )).withTheme(context);
 
     return CalorieBarMorphWidget(
       current: current,

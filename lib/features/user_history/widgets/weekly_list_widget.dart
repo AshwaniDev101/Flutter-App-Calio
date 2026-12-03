@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dynamic_palette_colors.dart';
 import '../models/week_stats.dart';
 import 'day_card.dart';
 
@@ -19,7 +19,7 @@ class WeeklyListWidget extends StatelessWidget {
         itemCount: weekStatsList.length,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         itemBuilder: (context, index) {
-          final cardColor = AppColors.getColorAtIndex(weekStatsList[index].weekNumber);
+          final cardColor = context.dynamicPaletteColors.colorAtIndex(weekStatsList[index].weekNumber);
           WeekStats weekStats = weekStatsList[index];
           final theme = Theme.of(context);
 

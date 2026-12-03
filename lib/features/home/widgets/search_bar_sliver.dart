@@ -1,3 +1,4 @@
+import 'package:calio/core/helpers/platform_helper.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/menus/sort_option_menu.dart';
 import '../view/add_edit_dialog.dart';
@@ -40,14 +41,14 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SearchBarDelegate(
         height: 52,
         child: Container(
-          // color: theme.scaffoldBackgroundColor,
+          color: PlatformHelper.isWideLayout(context)? colorScheme.surfaceContainerLow:colorScheme.surface,
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
@@ -60,19 +61,19 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.2,
-                      color: theme.colorScheme.onSurface,
+                      color: colorScheme.onSurface,
                     ),
                     textAlignVertical: TextAlignVertical.center,
                     decoration: InputDecoration(
                       hintText: 'Search foods...',
                       hintStyle: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: colorScheme.onSurfaceVariant,
                         fontSize: 13,
                       ),
                       isDense: true,
                       prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: colorScheme.onSurfaceVariant,
                         size: 18,
                       ),
                       prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -80,24 +81,24 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide(
-                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide(
-                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide(
-                          color: theme.colorScheme.primary,
+                          color: colorScheme.primary,
                           width: 1.5,
                         ),
                       ),
                       filled: true,
-                      fillColor: theme.colorScheme.surfaceContainer,
+                      fillColor: colorScheme.surfaceContainer,
                     ),
                   ),
                 ),
@@ -115,7 +116,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
+                    color: colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -123,7 +124,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                     children: [
                       Icon(
                         Icons.add_rounded,
-                        color: theme.colorScheme.onPrimaryContainer,
+                        color: colorScheme.onPrimaryContainer,
                         size: 18,
                       ),
                       const SizedBox(width: 4),
@@ -131,7 +132,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                         'New',
                         style: TextStyle(
                           fontSize: 13,
-                          color: theme.colorScheme.onPrimaryContainer,
+                          color: colorScheme.onPrimaryContainer,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rxdart/rxdart.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/calorie_bar_colors.dart';
 
 class CalorieBarData {
   final double current;
@@ -46,6 +46,12 @@ class CalorieConfig {
   final double targetWeight2;
   final double targetWeight3;
 
+  static const Color defaultColor0 = Color(0xFF504D4D);
+  static const Color defaultColor1 = Color(0xFF6BCF9D);
+  static const Color defaultColor2 = Color(0xFFFFD166);
+  static const Color defaultColor3 = Color(0xFFFF6B6B);
+  static const Color defaultBgColor = Color(0xFFECEFF1);
+
   final Color color0;
   final Color color1;
   final Color color2;
@@ -64,14 +70,36 @@ class CalorieConfig {
     this.targetWeight1 = 1.0,
     this.targetWeight2 = 1.0,
     this.targetWeight3 = 1.0,
-    this.color0 = AppColors.calorieBarUnder,
-    this.color1 = AppColors.calorieBarSuccess,
-    this.color2 = AppColors.calorieBarWarning,
-    this.color3 = AppColors.calorieBarDanger,
-    this.bgColor = AppColors.calorieBarBackground,
+    this.color0 = defaultColor0,
+    this.color1 = defaultColor1,
+    this.color2 = defaultColor2,
+    this.color3 = defaultColor3,
+    this.bgColor = defaultBgColor,
     this.strokeWidth = 22.0,
     this.animationDuration = const Duration(milliseconds: 600),
   });
+
+  /// Creates a copy of [CalorieConfig] with theme-aware colors resolved from context.
+  CalorieConfig withTheme(BuildContext context) {
+    final themeColors = CalorieBarColors.of(context);
+    return CalorieConfig(
+      tick1: tick1,
+      tick2: tick2,
+      tick3: tick3,
+      maxCalories: maxCalories,
+      targetWeight0: targetWeight0,
+      targetWeight1: targetWeight1,
+      targetWeight2: targetWeight2,
+      targetWeight3: targetWeight3,
+      color0: color0 == defaultColor0 ? themeColors.under : color0,
+      color1: color1 == defaultColor1 ? themeColors.success : color1,
+      color2: color2 == defaultColor2 ? themeColors.warning : color2,
+      color3: color3 == defaultColor3 ? themeColors.danger : color3,
+      bgColor: bgColor == defaultBgColor ? themeColors.background : bgColor,
+      strokeWidth: strokeWidth,
+      animationDuration: animationDuration,
+    );
+  }
 
   double get totalTargetWeight =>
       targetWeight0 + targetWeight1 + targetWeight2 + targetWeight3;

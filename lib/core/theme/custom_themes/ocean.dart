@@ -122,5 +122,11 @@ ThemeData get _oceanThemeData {
       color: Color(0xFFEEF4F8),
       surfaceTintColor: Colors.transparent,
     ),
+
+    extensions: [
+      CalorieBarColors.ocean(),
+      HeatmapThemeColors.ocean(),
+      DynamicPaletteColors.ocean(),
+    ],
   );
 }

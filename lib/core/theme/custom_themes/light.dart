@@ -122,5 +122,11 @@ ThemeData get _lightThemeData {
       color: Color(0xFFF8F5F1),
       surfaceTintColor: Colors.transparent,
     ),
+
+    extensions: [
+      CalorieBarColors.light(),
+      HeatmapThemeColors.light(),
+      DynamicPaletteColors.light(),
+    ],
   );
 }

@@ -38,7 +38,7 @@ class CalorieBarMorphWidget extends StatelessWidget {
     final effectiveSize = size ?? (isWide ? 280.0 : 240.0);
     final effectiveStrokeWidth = strokeWidth ?? config?.strokeWidth ?? (isWide ? 26.0 : 22.0);
 
-    final effectiveConfig = config ?? CalorieConfig(strokeWidth: effectiveStrokeWidth);
+    final effectiveConfig = (config ?? CalorieConfig(strokeWidth: effectiveStrokeWidth)).withTheme(context);
     final seg = effectiveConfig.segments();
     final targetFrac = effectiveConfig.numToFrac(current);
     final theme = Theme.of(context);
