@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/google_sign_in_card.dart';
+import '../../import_exporter/view/import_exporter_page.dart';
 import '../../trash/view/trash_page.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -54,24 +55,48 @@ class SettingsPage extends ConsumerWidget {
                       color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
                     ),
                   ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: CircleAvatar(
-                      backgroundColor: theme.colorScheme.errorContainer.withValues(alpha: 0.3),
-                      child: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
-                    ),
-                    title: Text(
-                      'Trash',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: const Text('View, restore, or permanently delete items'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const TrashPage()),
-                      );
-                    },
+                  child: Column(
+                    children: [
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                          child: Icon(Icons.swap_vert_rounded, color: theme.colorScheme.primary),
+                        ),
+                        title: Text(
+                          'Backup & Restore',
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: const Text('Export data backups or restore from JSON/CSV files'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const ImportExporterPage()),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.errorContainer.withValues(alpha: 0.3),
+                          child: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+                        ),
+                        title: Text(
+                          'Trash',
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: const Text('View, restore, or permanently delete items'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const TrashPage()),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 28),

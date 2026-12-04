@@ -45,6 +45,16 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
     return (select(globalFoods)..where((t) => t.cloudSyncStatus.equals(1))).get();
   }
 
+  Future<List<GlobalFood>> getAllGlobalFoods() {
+    return select(globalFoods).get();
+  }
+
+  Future<void> importGlobalFoods(List<GlobalFood> foods) async {
+    await batch((b) {
+      b.insertAllOnConflictUpdate(globalFoods, foods);
+    });
+  }
+
   Future<void> insertOrUpdateGlobalFood(GlobalFoodsCompanion entry) async {
     await into(globalFoods).insertOnConflictUpdate(entry);
   }

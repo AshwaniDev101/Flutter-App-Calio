@@ -69,6 +69,16 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     return (select(consumedFoodHistory)..where((t) => t.cloudSyncStatus.equals(1))).get();
   }
 
+  Future<List<ConsumedFoodHistoryEntry>> getAllConsumedFoods() {
+    return select(consumedFoodHistory).get();
+  }
+
+  Future<void> importConsumedFoods(List<ConsumedFoodHistoryEntry> entries) async {
+    await batch((b) {
+      b.insertAllOnConflictUpdate(consumedFoodHistory, entries);
+    });
+  }
+
   Future<void> changeConsumedCount({
     required String globalFoodId,
     required String name,

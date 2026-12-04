@@ -58,6 +58,7 @@ dependencies:
   # Others
   logger: ^2.8.0
   intl: ^0.20.3 # Used for datetime format
+  file_picker: ^13.1.0
   # window_manager: ^0.5.2
   # file_picker: ^13.1.0
   # hugeicons: ^1.2.0

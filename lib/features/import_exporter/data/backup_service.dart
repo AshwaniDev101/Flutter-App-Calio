@@ -1,0 +1,147 @@
+import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/sync/sync_orchestrator.dart';
+import '../../../core/utils/logger.dart';
+import '../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
+import '../../../database/drift/global_foods/global_foods_dao.dart';
+import '../../../database/drift/local_database.dart';
+import 'backup_utils.dart';
+
+enum ExportFormat { json, csv }
+enum ExportScope { all, foodsOnly, historyOnly }
+
+final backupServiceProvider = Provider<BackupService>((ref) {
+  return BackupService(ref);
+});
+
+class BackupService {
+  final Ref ref;
+
+  BackupService(this.ref);
+
+  GlobalFoodsDao get globalFoodsDao => ref.read(globalFoodsDaoProvider);
+  ConsumedFoodHistoryDao get consumedFoodHistoryDao => ref.read(consumedFoodHistoryDaoProvider);
+
+  /// Generates backup file content string and file extension based on scope and format
+  Future<({String content, String extension, int foodsCount, int historyCount})> generateBackup({
+    required ExportFormat format,
+    required ExportScope scope,
+  }) async {
+    final allFoods = await globalFoodsDao.getAllGlobalFoods();
+    final allHistory = await consumedFoodHistoryDao.getAllConsumedFoods();
+
+    final foodsToExport = scope == ExportScope.historyOnly
+        ? <GlobalFood>[]
+        : allFoods.where((f) => f.deletedAt == null && !f.isHardDeleted).toList();
+
+    final historyToExport = scope == ExportScope.foodsOnly
+        ? <ConsumedFoodHistoryEntry>[]
+        : allHistory.where((h) => h.deletedAt == null && !h.isHardDeleted).toList();
+
+    if (foodsToExport.isEmpty && historyToExport.isEmpty) {
+      return (content: '', extension: '', foodsCount: 0, historyCount: 0);
+    }
+
+    String fileContent = '';
+    String extension = '';
+
+    if (format == ExportFormat.json) {
+      final Map<String, dynamic> exportPayload = {
+        'version': 1,
+        'appName': 'Calio',
+        'exportedAt': DateTime.now().toUtc().toIso8601String(),
+        'globalFoods': foodsToExport.map((f) => f.toJson()).toList(),
+        'consumedFoodHistory': historyToExport.map((h) => h.toJson()).toList(),
+      };
+
+      fileContent = const JsonEncoder.withIndent('  ').convert(exportPayload);
+      extension = 'json';
+    } else if (format == ExportFormat.csv) {
+      if (scope == ExportScope.foodsOnly) {
+        final List<String> headers = [
+          'uuid',
+          'name',
+          'calories',
+          'weight',
+          'version',
+          'createdAt',
+          'updatedAt',
+        ];
+        final List<Map<String, dynamic>> rows = foodsToExport.map((f) => f.toJson()).toList();
+        fileContent = BackupUtils.encodeCsv(headers, rows);
+      } else {
+        final List<String> headers = [
+          'uuid',
+          'globalFoodId',
+          'name',
+          'calories',
+          'weight',
+          'quantity',
+          'consumedAt',
+          'version',
+          'createdAt',
+          'updatedAt',
+        ];
+        final List<Map<String, dynamic>> rows = historyToExport.map((h) => h.toJson()).toList();
+        fileContent = BackupUtils.encodeCsv(headers, rows);
+      }
+      extension = 'csv';
+    }
+
+    final resultPayload = (
+      content: fileContent,
+      extension: extension,
+      foodsCount: foodsToExport.length,
+      historyCount: historyToExport.length,
+    );
+
+    AppLogger.d("BackupService: Generated $extension backup (scope: ${scope.name}) containing ${foodsToExport.length} foods and ${historyToExport.length} history entries.");
+    return resultPayload;
+  }
+
+  /// Executes database insertion/upsert for raw imported maps
+  Future<({int importedFoods, int importedHistory})> executeImport({
+    required List<Map<String, dynamic>> rawGlobalFoodMaps,
+    required List<Map<String, dynamic>> rawHistoryMaps,
+    required bool useFreshTimestamp,
+    required bool importAsDuplicates,
+  }) async {
+    final foodMaps = List<Map<String, dynamic>>.from(rawGlobalFoodMaps);
+    final historyMaps = List<Map<String, dynamic>>.from(rawHistoryMaps);
+
+    if (importAsDuplicates) {
+      BackupUtils.prepareForDuplicateImport(
+        foodMaps: foodMaps,
+        historyMaps: historyMaps,
+      );
+    }
+
+    if (useFreshTimestamp) {
+      BackupUtils.applyFreshTimestamps(
+        foodMaps: foodMaps,
+        historyMaps: historyMaps,
+      );
+    }
+
+    final sanitizedFoods = foodMaps.map(BackupUtils.sanitizeGlobalFood).toList();
+    final sanitizedHistory = historyMaps.map(BackupUtils.sanitizeConsumedHistory).toList();
+
+    if (sanitizedFoods.isNotEmpty) {
+      await globalFoodsDao.importGlobalFoods(sanitizedFoods);
+    }
+
+    if (sanitizedHistory.isNotEmpty) {
+      await consumedFoodHistoryDao.importConsumedFoods(sanitizedHistory);
+    }
+
+    AppLogger.d("BackupService: Successfully imported ${sanitizedFoods.length} foods & ${sanitizedHistory.length} history entries (duplicates: $importAsDuplicates). Triggering sync...");
+
+    ref.read(syncOrchestratorProvider).triggerSync();
+
+    return (
+      importedFoods: sanitizedFoods.length,
+      importedHistory: sanitizedHistory.length,
+    );
+  }
+}

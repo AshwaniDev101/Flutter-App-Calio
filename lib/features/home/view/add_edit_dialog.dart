@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/helpers/timestamp_helper.dart';
 
 class DietFoodDialog {
-  static void add(BuildContext context, Function(String id, String name, double calories, double weight) onNewSave) {
+  static void add(
+      BuildContext context,
+      Function(String id, String name, double calories, double weight) onNewSave,
+      ) {
     showDialog(
       context: context,
       builder: (_) => _DietFoodDialogWidget.save(
@@ -15,7 +19,14 @@ class DietFoodDialog {
     );
   }
 
-  static void edit(BuildContext context, String initialId, String initialName, double initialCalories, double initialWeight, Function(String id, String name, double calories, double weight) onEditSave) {
+  static void edit(
+      BuildContext context,
+      String initialId,
+      String initialName,
+      double initialCalories,
+      double initialWeight,
+      Function(String id, String name, double calories, double weight) onEditSave,
+      ) {
     showDialog(
       context: context,
       builder: (_) => _DietFoodDialogWidget.edit(
@@ -33,7 +44,7 @@ class DietFoodDialog {
   }
 }
 
-class _DietFoodDialogWidget extends StatelessWidget {
+class _DietFoodDialogWidget extends StatefulWidget {
   final String? initialId;
   final String? initialName;
   final double? initialCalories;
@@ -60,131 +71,330 @@ class _DietFoodDialogWidget extends StatelessWidget {
   }) : onNew = null;
 
   @override
-  Widget build(BuildContext context) {
-    final formKey = GlobalKey<FormState>();
-    final theme = Theme.of(context);
+  State<_DietFoodDialogWidget> createState() => _DietFoodDialogWidgetState();
+}
 
-    String name = initialName ?? '';
-    String calories = initialCalories?.toString() ?? '';
-    String weight = initialWeight?.toString() ?? '';
+class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _weightController;
+  late final TextEditingController _caloriesController;
 
-    InputDecoration buildInputDecoration(String label) {
-      return InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13),
-        floatingLabelStyle: TextStyle(
-          color: theme.colorScheme.primary,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-        floatingLabelBehavior: FloatingLabelBehavior.auto,
-        filled: true,
-        fillColor: theme.colorScheme.surfaceContainer,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-      );
+  bool get _isEditing => widget.initialId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName ?? '');
+    _weightController = TextEditingController(
+      text: widget.initialWeight != null ? widget.initialWeight.toString() : '',
+    );
+    _caloriesController = TextEditingController(
+      text: widget.initialCalories != null
+          ? widget.initialCalories.toString()
+          : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _weightController.dispose();
+    _caloriesController.dispose();
+    super.dispose();
+  }
+
+  String? _validateCalories(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Required';
     }
+    final parsed = double.tryParse(trimmed);
+    if (parsed == null || parsed.isNaN || parsed.isInfinite) {
+      return 'Enter a valid number (letters not allowed)';
+    }
+    if (parsed < 0) {
+      return 'Cannot be negative';
+    }
+    return null;
+  }
 
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      backgroundColor: theme.colorScheme.surface,
-      contentPadding: const EdgeInsets.all(14),
-      title: Center(
-        child: Row(
-          children: [
-            Icon(Icons.fastfood_rounded, color: theme.colorScheme.primary),
-            const SizedBox(width: 12),
-            Text(
-              initialId == null ? 'Add Food' : 'Edit Food',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ],
+  String? _validateOptionalWeight(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final parsed = double.tryParse(trimmed);
+    if (parsed == null || parsed.isNaN || parsed.isInfinite) {
+      return 'Enter a valid number (letters not allowed)';
+    }
+    if (parsed < 0) {
+      return 'Cannot be negative';
+    }
+    return null;
+  }
+
+  InputDecoration _buildInputDecoration(
+      BuildContext context, {
+        required String label,
+        String? hintText,
+        String? suffixText,
+        IconData? prefixIcon,
+      }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return InputDecoration(
+      labelText: label,
+      hintText: hintText,
+      hintStyle: TextStyle(
+        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+        fontSize: 13.5,
+      ),
+      suffixText: suffixText,
+      suffixStyle: TextStyle(
+        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+      ),
+      prefixIcon: prefixIcon != null
+          ? Icon(
+        prefixIcon,
+        size: 18,
+        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+      )
+          : null,
+      labelStyle: TextStyle(
+        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+        fontSize: 13,
+      ),
+      floatingLabelStyle: TextStyle(
+        color: colorScheme.primary,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      ),
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      filled: true,
+      fillColor: colorScheme.surfaceContainerLow,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
       ),
-      content: SingleChildScrollView(
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                initialValue: name,
-                decoration: buildInputDecoration('Food Name *'),
-                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                onSaved: (v) => name = v!.trim(),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                initialValue: weight,
-                decoration: buildInputDecoration('Weight? (Optional)'),
-                keyboardType: TextInputType.number,
-                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
-                onSaved: (v) => weight = v?.trim() ?? '',
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                initialValue: calories,
-                decoration: buildInputDecoration('Calories (kcal) *'),
-                keyboardType: TextInputType.number,
-                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                onSaved: (v) => calories = v!.trim(),
-              ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: colorScheme.primary.withValues(alpha: 0.75),
+          width: 1.4,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: colorScheme.error.withValues(alpha: 0.8),
+          width: 1.1,
+        ),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: colorScheme.error,
+          width: 1.4,
+        ),
+      ),
+    );
+  }
 
-            ],
+  void _submit() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final id = widget.initialId ?? TimestampHelper.generateReadableTimestamp();
+    final name = _nameController.text.trim();
+    final weightText = _weightController.text.trim();
+    final caloriesText = _caloriesController.text.trim();
+
+    final cal = double.tryParse(caloriesText) ?? 0.0;
+    final w = weightText.isEmpty ? 0.0 : (double.tryParse(weightText) ?? 0.0);
+
+    if (!_isEditing) {
+      widget.onNew!(id, name, cal, w);
+    } else {
+      widget.onEdit!(id, name, cal, w);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final numberFormatters = <TextInputFormatter>[
+      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+    ];
+
+    return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      backgroundColor: colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+      contentPadding: const EdgeInsets.fromLTRB(22, 6, 22, 14),
+      actionsPadding: const EdgeInsets.fromLTRB(22, 6, 22, 20),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              _isEditing ? Icons.edit_note_rounded : Icons.spa_rounded,
+              color: colorScheme.primary,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  !_isEditing ? 'Add Food' : 'Edit Food',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  !_isEditing ? 'Log a meal or snack' : 'Adjust entry details',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 310,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 4),
+                TextFormField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  decoration: _buildInputDecoration(
+                    context,
+                    label: 'Food Name *',
+                    hintText: 'e.g. Oatmeal Bowl',
+                    prefixIcon: Icons.restaurant_menu_rounded,
+                  ),
+                  style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+                  validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _weightController,
+                  textInputAction: TextInputAction.next,
+                  decoration: _buildInputDecoration(
+                    context,
+                    label: 'Weight (Optional)',
+                    hintText: '0',
+                    suffixText: 'g',
+                    prefixIcon: Icons.scale_rounded,
+                  ),
+                  keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: numberFormatters,
+                  style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+                  validator: _validateOptionalWeight,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _caloriesController,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: _buildInputDecoration(
+                    context,
+                    label: 'Calories *',
+                    hintText: '0',
+                    suffixText: 'kcal',
+                    prefixIcon: Icons.local_fire_department_rounded,
+                  ),
+                  keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: numberFormatters,
+                  style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+                  validator: _validateCalories,
+                ),
+              ],
+            ),
           ),
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            'CANCEL',
-            style: TextStyle(fontSize: 13, color: theme.colorScheme.primary),
-          ),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            if (formKey.currentState!.validate()) {
-              formKey.currentState!.save();
-
-              final id = initialId ?? TimestampHelper.generateReadableTimestamp();
-              final cal = double.tryParse(calories) ?? 0.0;
-              final w = double.tryParse(weight) ?? 0.0;
-
-              if (initialId == null) {
-                onNew!(id, name, cal, w);
-              } else {
-                onEdit!(id, name, cal, w);
-              }
-            }
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: theme.colorScheme.primary,
-            foregroundColor: theme.colorScheme.onPrimary,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+        Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: colorScheme.onSurfaceVariant,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                ),
+              ),
             ),
-            elevation: 2,
-          ),
-          child: Text(
-            initialId == null ? 'ADD' : 'SAVE',
-            style: TextStyle(
-              fontSize: 13,
-              color: theme.colorScheme.onPrimary,
-              fontWeight: FontWeight.w600,
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: FilledButton(
+                onPressed: _submit,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colorScheme.primary.withValues(alpha: 0.9),
+                  foregroundColor: colorScheme.onPrimary,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: Text(
+                  !_isEditing ? 'Add Food' : 'Save',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
