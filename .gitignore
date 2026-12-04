@@ -65,9 +65,9 @@ windows/runner/resources/firebase_app_id_file.json
 windows/firebase_options.dart
 
 
-# Drift / Generated code (if you use Drift or json_serializable)
-lib/**/*.g.dart
-lib/**/*.drift.dart
+# Drift / Generated code (tracked in version control)
+# lib/**/*.g.dart
+# lib/**/*.drift.dart
 
 # Platform ephemeral builds
 windows/flutter/ephemeral/

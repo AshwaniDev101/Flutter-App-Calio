@@ -42,3 +42,13 @@ class FoodStats {
     );
   }
 }
+
+class DailyFoodStat {
+  final String date;
+  final double totalCalories;
+
+  const DailyFoodStat({
+    required this.date,
+    required this.totalCalories,
+  });
+}

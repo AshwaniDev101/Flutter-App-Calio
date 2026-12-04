@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/sync/sync_orchestrator.dart';
 import 'core/utils/logger.dart';
 import 'database/drift/consumed_food_history/consumed_food_history_dao.dart';
-import 'database/drift/daily_food_stats/daily_food_stats_dao.dart';
 import 'database/drift/global_foods/global_foods_dao.dart';
 import 'database/repository/consumed_food_history_repository.dart';
 import 'database/repository/food_stats_history_repository.dart';
@@ -23,11 +22,10 @@ class AppBootstrapper {
 
     final globalDao = container.read(globalFoodsDaoProvider);
     final consumedDao = container.read(consumedFoodHistoryDaoProvider);
-    final statsDao = container.read(dailyFoodStatsDaoProvider);
 
     GlobalFoodRepository.instance.attachDao(globalDao);
     ConsumedFoodHistoryRepository.instance.attachDao(consumedDao);
-    FoodStatsHistoryRepository.instance.attachDao(statsDao);
+    FoodStatsHistoryRepository.instance.attachDao(consumedDao);
 
     FoodManager.instance.clearCache();
     FoodManager.instance.onDataChanged = () {

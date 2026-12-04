@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import '../../../../core/helpers/timestamp_helper.dart';
@@ -11,7 +12,7 @@ class FirestoreGlobalDietFoodService {
 
   static final instance = FirestoreGlobalDietFoodService._();
 
-  final String userId = 'user1';
+  String get userId => FirebaseAuth.instance.currentUser?.uid ?? 'user1';
 
   FirebaseFirestore? get _db {
     if (Firebase.apps.isEmpty) return null;

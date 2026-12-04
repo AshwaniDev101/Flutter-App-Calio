@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/helpers/timestamp_helper.dart';
 import '../../../core/utils/logger.dart';
-import '../daily_food_stats/daily_food_stats_table.dart';
+import '../../../features/home/models/food_stats.dart';
 import '../local_database.dart';
 import 'consumed_food_history_table.dart';
 
@@ -15,7 +15,7 @@ final consumedFoodHistoryDaoProvider = Provider((ref) {
   return ref.watch(localDatabaseProvider).consumedFoodHistoryDao;
 });
 
-@DriftAccessor(tables: [ConsumedFoodHistory, DailyFoodStats])
+@DriftAccessor(tables: [ConsumedFoodHistory])
 class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$ConsumedFoodHistoryDaoMixin {
   ConsumedFoodHistoryDao(super.db);
 
@@ -25,6 +25,44 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     return (select(consumedFoodHistory)
           ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
         .watch();
+  }
+
+  Stream<FoodStats?> watchDayStats(DateTime date) {
+    final start = DateTimeHelper.startOfDay(date);
+    final end = DateTimeHelper.endOfDay(date);
+    return (select(consumedFoodHistory)
+          ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
+        .watch()
+        .map((entries) {
+      double total = 0.0;
+      for (final item in entries) {
+        total += item.quantity * item.calories;
+      }
+      return FoodStats(calories: total);
+    });
+  }
+
+  Stream<List<DailyFoodStat>> watchYearStats(int year) {
+    final yearPrefix = '$year-';
+    return (select(consumedFoodHistory)
+          ..where((t) => t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
+        .watch()
+        .map((entries) {
+      final Map<String, double> totalsByDate = {};
+
+      for (final item in entries) {
+        final dateKey = DateTimeHelper.toIsoDateString(item.consumedAt);
+        if (dateKey.startsWith(yearPrefix)) {
+          totalsByDate[dateKey] = (totalsByDate[dateKey] ?? 0.0) + (item.quantity * item.calories);
+        }
+      }
+
+      final list = totalsByDate.entries
+          .map((e) => DailyFoodStat(date: e.key, totalCalories: e.value))
+          .toList();
+      list.sort((a, b) => a.date.compareTo(b.date));
+      return list;
+    });
   }
 
   Future<List<ConsumedFoodHistoryEntry>> getPendingCloudConsumedFoods() {
@@ -93,35 +131,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
           );
         }
       }
-
-      await _recalculateDayStats(dateTime);
     });
-  }
-
-  Future<void> _recalculateDayStats(DateTime dateTime) async {
-    final start = DateTimeHelper.startOfDay(dateTime);
-    final end = DateTimeHelper.endOfDay(dateTime);
-
-    final activeConsumed = await (select(consumedFoodHistory)
-          ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
-        .get();
-
-    double total = 0.0;
-    for (final item in activeConsumed) {
-      total += item.quantity * item.calories;
-    }
-
-    final dateKey = DateTimeHelper.toIsoDateString(dateTime);
-    AppLogger.d("ConsumedFoodHistoryDao: Recalculated day stats for $dateKey: $total kcal across ${activeConsumed.length} active consumed entries");
-
-    await into(dailyFoodStats).insertOnConflictUpdate(
-      DailyFoodStatsCompanion(
-        date: Value(dateKey),
-        totalCalories: Value(total),
-        cloudSyncStatus: const Value(1),
-        lastUpdatedAt: Value(DateTime.now()),
-      ),
-    );
   }
 
   Future<void> markAsCloudSynced(Iterable<String> uuids) async {
@@ -145,7 +155,6 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         updatedAt: Value(DateTime.now()),
       ),
     );
-    await _recalculateDayStats(existing.consumedAt);
   }
 
   Future<void> softDeleteConsumedByGlobalId(String globalFoodId) async {
@@ -169,11 +178,26 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
           updatedAt: Value(now),
         ),
       );
-
-      for (final item in items) {
-        await _recalculateDayStats(item.consumedAt);
-      }
     });
+  }
+
+  Future<void> deleteFoodStatsForDay(DateTime dateTime) async {
+    final start = DateTimeHelper.startOfDay(dateTime);
+    final end = DateTimeHelper.endOfDay(dateTime);
+    final now = DateTime.now();
+
+    AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting all consumed history entries for day ${DateTimeHelper.toIsoDateString(dateTime)}");
+
+    await (update(consumedFoodHistory)
+          ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull()))
+        .write(
+      ConsumedFoodHistoryCompanion(
+        quantity: const Value(0.0),
+        deletedAt: Value(now),
+        cloudSyncStatus: const Value(1),
+        updatedAt: Value(now),
+      ),
+    );
   }
 
   Future<void> restoreConsumedFood(String uuid) async {
@@ -188,14 +212,12 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         updatedAt: Value(DateTime.now()),
       ),
     );
-    await _recalculateDayStats(existing.consumedAt);
   }
 
   Future<void> markAsPendingTombstone(Iterable<String> uuids) async {
     if (uuids.isEmpty) return;
     final now = DateTime.now();
     await transaction(() async {
-      final items = await (select(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).get();
       await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).write(
         ConsumedFoodHistoryCompanion(
           isHardDeleted: const Value(true),
@@ -204,9 +226,6 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
           updatedAt: Value(now),
         ),
       );
-      for (final item in items) {
-        await _recalculateDayStats(item.consumedAt);
-      }
     });
   }
 
@@ -234,7 +253,6 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
             updatedAt: Value(DateTime.now()),
           ),
         );
-        await _recalculateDayStats(existing.consumedAt);
       }
       return;
     }
@@ -264,7 +282,5 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         updatedAt: Value(DateTime.now()),
       ),
     );
-
-    await _recalculateDayStats(consumedAt);
   }
 }

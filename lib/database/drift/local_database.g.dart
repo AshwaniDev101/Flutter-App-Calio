@@ -1,0 +1,2144 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'local_database.dart';
+
+// ignore_for_file: type=lint
+class $GlobalFoodsTable extends GlobalFoods
+    with TableInfo<$GlobalFoodsTable, GlobalFood> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GlobalFoodsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 255,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _caloriesMeta = const VerificationMeta(
+    'calories',
+  );
+  @override
+  late final GeneratedColumn<double> calories = GeneratedColumn<double>(
+    'calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
+  @override
+  late final GeneratedColumn<double> weight = GeneratedColumn<double>(
+    'weight',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isHardDeletedMeta = const VerificationMeta(
+    'isHardDeleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isHardDeleted = GeneratedColumn<bool>(
+    'is_hard_deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hard_deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _cloudSyncStatusMeta = const VerificationMeta(
+    'cloudSyncStatus',
+  );
+  @override
+  late final GeneratedColumn<int> cloudSyncStatus = GeneratedColumn<int>(
+    'cloud_sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    name,
+    calories,
+    weight,
+    version,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    isHardDeleted,
+    cloudSyncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'global_foods';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GlobalFood> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('calories')) {
+      context.handle(
+        _caloriesMeta,
+        calories.isAcceptableOrUnknown(data['calories']!, _caloriesMeta),
+      );
+    }
+    if (data.containsKey('weight')) {
+      context.handle(
+        _weightMeta,
+        weight.isAcceptableOrUnknown(data['weight']!, _weightMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('is_hard_deleted')) {
+      context.handle(
+        _isHardDeletedMeta,
+        isHardDeleted.isAcceptableOrUnknown(
+          data['is_hard_deleted']!,
+          _isHardDeletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cloud_sync_status')) {
+      context.handle(
+        _cloudSyncStatusMeta,
+        cloudSyncStatus.isAcceptableOrUnknown(
+          data['cloud_sync_status']!,
+          _cloudSyncStatusMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  GlobalFood map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GlobalFood(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      calories: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calories'],
+      )!,
+      weight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}weight'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      isHardDeleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hard_deleted'],
+      )!,
+      cloudSyncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cloud_sync_status'],
+      )!,
+    );
+  }
+
+  @override
+  $GlobalFoodsTable createAlias(String alias) {
+    return $GlobalFoodsTable(attachedDatabase, alias);
+  }
+}
+
+class GlobalFood extends DataClass implements Insertable<GlobalFood> {
+  final String uuid;
+  final String name;
+  final double calories;
+  final double weight;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isHardDeleted;
+  final int cloudSyncStatus;
+  const GlobalFood({
+    required this.uuid,
+    required this.name,
+    required this.calories,
+    required this.weight,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.isHardDeleted,
+    required this.cloudSyncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['name'] = Variable<String>(name);
+    map['calories'] = Variable<double>(calories);
+    map['weight'] = Variable<double>(weight);
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_hard_deleted'] = Variable<bool>(isHardDeleted);
+    map['cloud_sync_status'] = Variable<int>(cloudSyncStatus);
+    return map;
+  }
+
+  GlobalFoodsCompanion toCompanion(bool nullToAbsent) {
+    return GlobalFoodsCompanion(
+      uuid: Value(uuid),
+      name: Value(name),
+      calories: Value(calories),
+      weight: Value(weight),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isHardDeleted: Value(isHardDeleted),
+      cloudSyncStatus: Value(cloudSyncStatus),
+    );
+  }
+
+  factory GlobalFood.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GlobalFood(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      name: serializer.fromJson<String>(json['name']),
+      calories: serializer.fromJson<double>(json['calories']),
+      weight: serializer.fromJson<double>(json['weight']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isHardDeleted: serializer.fromJson<bool>(json['isHardDeleted']),
+      cloudSyncStatus: serializer.fromJson<int>(json['cloudSyncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'name': serializer.toJson<String>(name),
+      'calories': serializer.toJson<double>(calories),
+      'weight': serializer.toJson<double>(weight),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isHardDeleted': serializer.toJson<bool>(isHardDeleted),
+      'cloudSyncStatus': serializer.toJson<int>(cloudSyncStatus),
+    };
+  }
+
+  GlobalFood copyWith({
+    String? uuid,
+    String? name,
+    double? calories,
+    double? weight,
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    bool? isHardDeleted,
+    int? cloudSyncStatus,
+  }) => GlobalFood(
+    uuid: uuid ?? this.uuid,
+    name: name ?? this.name,
+    calories: calories ?? this.calories,
+    weight: weight ?? this.weight,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    isHardDeleted: isHardDeleted ?? this.isHardDeleted,
+    cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
+  );
+  GlobalFood copyWithCompanion(GlobalFoodsCompanion data) {
+    return GlobalFood(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      name: data.name.present ? data.name.value : this.name,
+      calories: data.calories.present ? data.calories.value : this.calories,
+      weight: data.weight.present ? data.weight.value : this.weight,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isHardDeleted: data.isHardDeleted.present
+          ? data.isHardDeleted.value
+          : this.isHardDeleted,
+      cloudSyncStatus: data.cloudSyncStatus.present
+          ? data.cloudSyncStatus.value
+          : this.cloudSyncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GlobalFood(')
+          ..write('uuid: $uuid, ')
+          ..write('name: $name, ')
+          ..write('calories: $calories, ')
+          ..write('weight: $weight, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isHardDeleted: $isHardDeleted, ')
+          ..write('cloudSyncStatus: $cloudSyncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    name,
+    calories,
+    weight,
+    version,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    isHardDeleted,
+    cloudSyncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GlobalFood &&
+          other.uuid == this.uuid &&
+          other.name == this.name &&
+          other.calories == this.calories &&
+          other.weight == this.weight &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isHardDeleted == this.isHardDeleted &&
+          other.cloudSyncStatus == this.cloudSyncStatus);
+}
+
+class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
+  final Value<String> uuid;
+  final Value<String> name;
+  final Value<double> calories;
+  final Value<double> weight;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isHardDeleted;
+  final Value<int> cloudSyncStatus;
+  final Value<int> rowid;
+  const GlobalFoodsCompanion({
+    this.uuid = const Value.absent(),
+    this.name = const Value.absent(),
+    this.calories = const Value.absent(),
+    this.weight = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isHardDeleted = const Value.absent(),
+    this.cloudSyncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GlobalFoodsCompanion.insert({
+    this.uuid = const Value.absent(),
+    required String name,
+    this.calories = const Value.absent(),
+    this.weight = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isHardDeleted = const Value.absent(),
+    this.cloudSyncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<GlobalFood> custom({
+    Expression<String>? uuid,
+    Expression<String>? name,
+    Expression<double>? calories,
+    Expression<double>? weight,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isHardDeleted,
+    Expression<int>? cloudSyncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (name != null) 'name': name,
+      if (calories != null) 'calories': calories,
+      if (weight != null) 'weight': weight,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isHardDeleted != null) 'is_hard_deleted': isHardDeleted,
+      if (cloudSyncStatus != null) 'cloud_sync_status': cloudSyncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GlobalFoodsCompanion copyWith({
+    Value<String>? uuid,
+    Value<String>? name,
+    Value<double>? calories,
+    Value<double>? weight,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<bool>? isHardDeleted,
+    Value<int>? cloudSyncStatus,
+    Value<int>? rowid,
+  }) {
+    return GlobalFoodsCompanion(
+      uuid: uuid ?? this.uuid,
+      name: name ?? this.name,
+      calories: calories ?? this.calories,
+      weight: weight ?? this.weight,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isHardDeleted: isHardDeleted ?? this.isHardDeleted,
+      cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (calories.present) {
+      map['calories'] = Variable<double>(calories.value);
+    }
+    if (weight.present) {
+      map['weight'] = Variable<double>(weight.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isHardDeleted.present) {
+      map['is_hard_deleted'] = Variable<bool>(isHardDeleted.value);
+    }
+    if (cloudSyncStatus.present) {
+      map['cloud_sync_status'] = Variable<int>(cloudSyncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GlobalFoodsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('name: $name, ')
+          ..write('calories: $calories, ')
+          ..write('weight: $weight, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isHardDeleted: $isHardDeleted, ')
+          ..write('cloudSyncStatus: $cloudSyncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
+    with TableInfo<$ConsumedFoodHistoryTable, ConsumedFoodHistoryEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConsumedFoodHistoryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _globalFoodIdMeta = const VerificationMeta(
+    'globalFoodId',
+  );
+  @override
+  late final GeneratedColumn<String> globalFoodId = GeneratedColumn<String>(
+    'global_food_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 255,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _caloriesMeta = const VerificationMeta(
+    'calories',
+  );
+  @override
+  late final GeneratedColumn<double> calories = GeneratedColumn<double>(
+    'calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
+  @override
+  late final GeneratedColumn<double> weight = GeneratedColumn<double>(
+    'weight',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1.0),
+  );
+  static const VerificationMeta _consumedAtMeta = const VerificationMeta(
+    'consumedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> consumedAt = GeneratedColumn<DateTime>(
+    'consumed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isHardDeletedMeta = const VerificationMeta(
+    'isHardDeleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isHardDeleted = GeneratedColumn<bool>(
+    'is_hard_deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hard_deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _cloudSyncStatusMeta = const VerificationMeta(
+    'cloudSyncStatus',
+  );
+  @override
+  late final GeneratedColumn<int> cloudSyncStatus = GeneratedColumn<int>(
+    'cloud_sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    globalFoodId,
+    name,
+    calories,
+    weight,
+    quantity,
+    consumedAt,
+    version,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    isHardDeleted,
+    cloudSyncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'consumed_food_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConsumedFoodHistoryEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('global_food_id')) {
+      context.handle(
+        _globalFoodIdMeta,
+        globalFoodId.isAcceptableOrUnknown(
+          data['global_food_id']!,
+          _globalFoodIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('calories')) {
+      context.handle(
+        _caloriesMeta,
+        calories.isAcceptableOrUnknown(data['calories']!, _caloriesMeta),
+      );
+    }
+    if (data.containsKey('weight')) {
+      context.handle(
+        _weightMeta,
+        weight.isAcceptableOrUnknown(data['weight']!, _weightMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('consumed_at')) {
+      context.handle(
+        _consumedAtMeta,
+        consumedAt.isAcceptableOrUnknown(data['consumed_at']!, _consumedAtMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('is_hard_deleted')) {
+      context.handle(
+        _isHardDeletedMeta,
+        isHardDeleted.isAcceptableOrUnknown(
+          data['is_hard_deleted']!,
+          _isHardDeletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cloud_sync_status')) {
+      context.handle(
+        _cloudSyncStatusMeta,
+        cloudSyncStatus.isAcceptableOrUnknown(
+          data['cloud_sync_status']!,
+          _cloudSyncStatusMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  ConsumedFoodHistoryEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConsumedFoodHistoryEntry(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      globalFoodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}global_food_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      calories: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calories'],
+      )!,
+      weight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}weight'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      )!,
+      consumedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}consumed_at'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      isHardDeleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hard_deleted'],
+      )!,
+      cloudSyncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cloud_sync_status'],
+      )!,
+    );
+  }
+
+  @override
+  $ConsumedFoodHistoryTable createAlias(String alias) {
+    return $ConsumedFoodHistoryTable(attachedDatabase, alias);
+  }
+}
+
+class ConsumedFoodHistoryEntry extends DataClass
+    implements Insertable<ConsumedFoodHistoryEntry> {
+  final String uuid;
+  final String? globalFoodId;
+  final String name;
+  final double calories;
+  final double weight;
+  final double quantity;
+  final DateTime consumedAt;
+  final int version;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isHardDeleted;
+  final int cloudSyncStatus;
+  const ConsumedFoodHistoryEntry({
+    required this.uuid,
+    this.globalFoodId,
+    required this.name,
+    required this.calories,
+    required this.weight,
+    required this.quantity,
+    required this.consumedAt,
+    required this.version,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.isHardDeleted,
+    required this.cloudSyncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    if (!nullToAbsent || globalFoodId != null) {
+      map['global_food_id'] = Variable<String>(globalFoodId);
+    }
+    map['name'] = Variable<String>(name);
+    map['calories'] = Variable<double>(calories);
+    map['weight'] = Variable<double>(weight);
+    map['quantity'] = Variable<double>(quantity);
+    map['consumed_at'] = Variable<DateTime>(consumedAt);
+    map['version'] = Variable<int>(version);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_hard_deleted'] = Variable<bool>(isHardDeleted);
+    map['cloud_sync_status'] = Variable<int>(cloudSyncStatus);
+    return map;
+  }
+
+  ConsumedFoodHistoryCompanion toCompanion(bool nullToAbsent) {
+    return ConsumedFoodHistoryCompanion(
+      uuid: Value(uuid),
+      globalFoodId: globalFoodId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(globalFoodId),
+      name: Value(name),
+      calories: Value(calories),
+      weight: Value(weight),
+      quantity: Value(quantity),
+      consumedAt: Value(consumedAt),
+      version: Value(version),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isHardDeleted: Value(isHardDeleted),
+      cloudSyncStatus: Value(cloudSyncStatus),
+    );
+  }
+
+  factory ConsumedFoodHistoryEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConsumedFoodHistoryEntry(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      globalFoodId: serializer.fromJson<String?>(json['globalFoodId']),
+      name: serializer.fromJson<String>(json['name']),
+      calories: serializer.fromJson<double>(json['calories']),
+      weight: serializer.fromJson<double>(json['weight']),
+      quantity: serializer.fromJson<double>(json['quantity']),
+      consumedAt: serializer.fromJson<DateTime>(json['consumedAt']),
+      version: serializer.fromJson<int>(json['version']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isHardDeleted: serializer.fromJson<bool>(json['isHardDeleted']),
+      cloudSyncStatus: serializer.fromJson<int>(json['cloudSyncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'globalFoodId': serializer.toJson<String?>(globalFoodId),
+      'name': serializer.toJson<String>(name),
+      'calories': serializer.toJson<double>(calories),
+      'weight': serializer.toJson<double>(weight),
+      'quantity': serializer.toJson<double>(quantity),
+      'consumedAt': serializer.toJson<DateTime>(consumedAt),
+      'version': serializer.toJson<int>(version),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isHardDeleted': serializer.toJson<bool>(isHardDeleted),
+      'cloudSyncStatus': serializer.toJson<int>(cloudSyncStatus),
+    };
+  }
+
+  ConsumedFoodHistoryEntry copyWith({
+    String? uuid,
+    Value<String?> globalFoodId = const Value.absent(),
+    String? name,
+    double? calories,
+    double? weight,
+    double? quantity,
+    DateTime? consumedAt,
+    int? version,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    bool? isHardDeleted,
+    int? cloudSyncStatus,
+  }) => ConsumedFoodHistoryEntry(
+    uuid: uuid ?? this.uuid,
+    globalFoodId: globalFoodId.present ? globalFoodId.value : this.globalFoodId,
+    name: name ?? this.name,
+    calories: calories ?? this.calories,
+    weight: weight ?? this.weight,
+    quantity: quantity ?? this.quantity,
+    consumedAt: consumedAt ?? this.consumedAt,
+    version: version ?? this.version,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    isHardDeleted: isHardDeleted ?? this.isHardDeleted,
+    cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
+  );
+  ConsumedFoodHistoryEntry copyWithCompanion(
+    ConsumedFoodHistoryCompanion data,
+  ) {
+    return ConsumedFoodHistoryEntry(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      globalFoodId: data.globalFoodId.present
+          ? data.globalFoodId.value
+          : this.globalFoodId,
+      name: data.name.present ? data.name.value : this.name,
+      calories: data.calories.present ? data.calories.value : this.calories,
+      weight: data.weight.present ? data.weight.value : this.weight,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      consumedAt: data.consumedAt.present
+          ? data.consumedAt.value
+          : this.consumedAt,
+      version: data.version.present ? data.version.value : this.version,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isHardDeleted: data.isHardDeleted.present
+          ? data.isHardDeleted.value
+          : this.isHardDeleted,
+      cloudSyncStatus: data.cloudSyncStatus.present
+          ? data.cloudSyncStatus.value
+          : this.cloudSyncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConsumedFoodHistoryEntry(')
+          ..write('uuid: $uuid, ')
+          ..write('globalFoodId: $globalFoodId, ')
+          ..write('name: $name, ')
+          ..write('calories: $calories, ')
+          ..write('weight: $weight, ')
+          ..write('quantity: $quantity, ')
+          ..write('consumedAt: $consumedAt, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isHardDeleted: $isHardDeleted, ')
+          ..write('cloudSyncStatus: $cloudSyncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    globalFoodId,
+    name,
+    calories,
+    weight,
+    quantity,
+    consumedAt,
+    version,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    isHardDeleted,
+    cloudSyncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConsumedFoodHistoryEntry &&
+          other.uuid == this.uuid &&
+          other.globalFoodId == this.globalFoodId &&
+          other.name == this.name &&
+          other.calories == this.calories &&
+          other.weight == this.weight &&
+          other.quantity == this.quantity &&
+          other.consumedAt == this.consumedAt &&
+          other.version == this.version &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isHardDeleted == this.isHardDeleted &&
+          other.cloudSyncStatus == this.cloudSyncStatus);
+}
+
+class ConsumedFoodHistoryCompanion
+    extends UpdateCompanion<ConsumedFoodHistoryEntry> {
+  final Value<String> uuid;
+  final Value<String?> globalFoodId;
+  final Value<String> name;
+  final Value<double> calories;
+  final Value<double> weight;
+  final Value<double> quantity;
+  final Value<DateTime> consumedAt;
+  final Value<int> version;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isHardDeleted;
+  final Value<int> cloudSyncStatus;
+  final Value<int> rowid;
+  const ConsumedFoodHistoryCompanion({
+    this.uuid = const Value.absent(),
+    this.globalFoodId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.calories = const Value.absent(),
+    this.weight = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.consumedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isHardDeleted = const Value.absent(),
+    this.cloudSyncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConsumedFoodHistoryCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.globalFoodId = const Value.absent(),
+    required String name,
+    this.calories = const Value.absent(),
+    this.weight = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.consumedAt = const Value.absent(),
+    this.version = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isHardDeleted = const Value.absent(),
+    this.cloudSyncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<ConsumedFoodHistoryEntry> custom({
+    Expression<String>? uuid,
+    Expression<String>? globalFoodId,
+    Expression<String>? name,
+    Expression<double>? calories,
+    Expression<double>? weight,
+    Expression<double>? quantity,
+    Expression<DateTime>? consumedAt,
+    Expression<int>? version,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isHardDeleted,
+    Expression<int>? cloudSyncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (globalFoodId != null) 'global_food_id': globalFoodId,
+      if (name != null) 'name': name,
+      if (calories != null) 'calories': calories,
+      if (weight != null) 'weight': weight,
+      if (quantity != null) 'quantity': quantity,
+      if (consumedAt != null) 'consumed_at': consumedAt,
+      if (version != null) 'version': version,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isHardDeleted != null) 'is_hard_deleted': isHardDeleted,
+      if (cloudSyncStatus != null) 'cloud_sync_status': cloudSyncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConsumedFoodHistoryCompanion copyWith({
+    Value<String>? uuid,
+    Value<String?>? globalFoodId,
+    Value<String>? name,
+    Value<double>? calories,
+    Value<double>? weight,
+    Value<double>? quantity,
+    Value<DateTime>? consumedAt,
+    Value<int>? version,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<bool>? isHardDeleted,
+    Value<int>? cloudSyncStatus,
+    Value<int>? rowid,
+  }) {
+    return ConsumedFoodHistoryCompanion(
+      uuid: uuid ?? this.uuid,
+      globalFoodId: globalFoodId ?? this.globalFoodId,
+      name: name ?? this.name,
+      calories: calories ?? this.calories,
+      weight: weight ?? this.weight,
+      quantity: quantity ?? this.quantity,
+      consumedAt: consumedAt ?? this.consumedAt,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isHardDeleted: isHardDeleted ?? this.isHardDeleted,
+      cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (globalFoodId.present) {
+      map['global_food_id'] = Variable<String>(globalFoodId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (calories.present) {
+      map['calories'] = Variable<double>(calories.value);
+    }
+    if (weight.present) {
+      map['weight'] = Variable<double>(weight.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    if (consumedAt.present) {
+      map['consumed_at'] = Variable<DateTime>(consumedAt.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isHardDeleted.present) {
+      map['is_hard_deleted'] = Variable<bool>(isHardDeleted.value);
+    }
+    if (cloudSyncStatus.present) {
+      map['cloud_sync_status'] = Variable<int>(cloudSyncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConsumedFoodHistoryCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('globalFoodId: $globalFoodId, ')
+          ..write('name: $name, ')
+          ..write('calories: $calories, ')
+          ..write('weight: $weight, ')
+          ..write('quantity: $quantity, ')
+          ..write('consumedAt: $consumedAt, ')
+          ..write('version: $version, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isHardDeleted: $isHardDeleted, ')
+          ..write('cloudSyncStatus: $cloudSyncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$LocalDatabase extends GeneratedDatabase {
+  _$LocalDatabase(QueryExecutor e) : super(e);
+  $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
+  late final $GlobalFoodsTable globalFoods = $GlobalFoodsTable(this);
+  late final $ConsumedFoodHistoryTable consumedFoodHistory =
+      $ConsumedFoodHistoryTable(this);
+  late final Index idxGlobalFoodsUpdatedAt = Index(
+    'idx_global_foods_updated_at',
+    'CREATE INDEX idx_global_foods_updated_at ON global_foods (updated_at)',
+  );
+  late final Index idxGlobalFoodsActive = Index(
+    'idx_global_foods_active',
+    'CREATE INDEX idx_global_foods_active ON global_foods (deleted_at, is_hard_deleted)',
+  );
+  late final Index idxGlobalFoodsName = Index(
+    'idx_global_foods_name',
+    'CREATE INDEX idx_global_foods_name ON global_foods (name)',
+  );
+  late final Index idxConsumedFoodHistoryConsumedAt = Index(
+    'idx_consumed_food_history_consumed_at',
+    'CREATE INDEX idx_consumed_food_history_consumed_at ON consumed_food_history (consumed_at)',
+  );
+  late final Index idxConsumedFoodHistoryGlobalFoodId = Index(
+    'idx_consumed_food_history_global_food_id',
+    'CREATE INDEX idx_consumed_food_history_global_food_id ON consumed_food_history (global_food_id)',
+  );
+  late final Index idxConsumedFoodHistoryUpdatedAt = Index(
+    'idx_consumed_food_history_updated_at',
+    'CREATE INDEX idx_consumed_food_history_updated_at ON consumed_food_history (updated_at)',
+  );
+  late final Index idxConsumedFoodHistoryActive = Index(
+    'idx_consumed_food_history_active',
+    'CREATE INDEX idx_consumed_food_history_active ON consumed_food_history (deleted_at, is_hard_deleted)',
+  );
+  late final Index idxConsumedFoodHistorySync = Index(
+    'idx_consumed_food_history_sync',
+    'CREATE INDEX idx_consumed_food_history_sync ON consumed_food_history (cloud_sync_status)',
+  );
+  late final GlobalFoodsDao globalFoodsDao = GlobalFoodsDao(
+    this as LocalDatabase,
+  );
+  late final ConsumedFoodHistoryDao consumedFoodHistoryDao =
+      ConsumedFoodHistoryDao(this as LocalDatabase);
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    globalFoods,
+    consumedFoodHistory,
+    idxGlobalFoodsUpdatedAt,
+    idxGlobalFoodsActive,
+    idxGlobalFoodsName,
+    idxConsumedFoodHistoryConsumedAt,
+    idxConsumedFoodHistoryGlobalFoodId,
+    idxConsumedFoodHistoryUpdatedAt,
+    idxConsumedFoodHistoryActive,
+    idxConsumedFoodHistorySync,
+  ];
+}
+
+typedef $$GlobalFoodsTableCreateCompanionBuilder =
+    GlobalFoodsCompanion Function({
+      Value<String> uuid,
+      required String name,
+      Value<double> calories,
+      Value<double> weight,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<bool> isHardDeleted,
+      Value<int> cloudSyncStatus,
+      Value<int> rowid,
+    });
+typedef $$GlobalFoodsTableUpdateCompanionBuilder =
+    GlobalFoodsCompanion Function({
+      Value<String> uuid,
+      Value<String> name,
+      Value<double> calories,
+      Value<double> weight,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<bool> isHardDeleted,
+      Value<int> cloudSyncStatus,
+      Value<int> rowid,
+    });
+
+class $$GlobalFoodsTableFilterComposer
+    extends Composer<_$LocalDatabase, $GlobalFoodsTable> {
+  $$GlobalFoodsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get calories => $composableBuilder(
+    column: $table.calories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isHardDeleted => $composableBuilder(
+    column: $table.isHardDeleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$GlobalFoodsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $GlobalFoodsTable> {
+  $$GlobalFoodsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get calories => $composableBuilder(
+    column: $table.calories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isHardDeleted => $composableBuilder(
+    column: $table.isHardDeleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GlobalFoodsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $GlobalFoodsTable> {
+  $$GlobalFoodsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get calories =>
+      $composableBuilder(column: $table.calories, builder: (column) => column);
+
+  GeneratedColumn<double> get weight =>
+      $composableBuilder(column: $table.weight, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isHardDeleted => $composableBuilder(
+    column: $table.isHardDeleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => column,
+  );
+}
+
+class $$GlobalFoodsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $GlobalFoodsTable,
+          GlobalFood,
+          $$GlobalFoodsTableFilterComposer,
+          $$GlobalFoodsTableOrderingComposer,
+          $$GlobalFoodsTableAnnotationComposer,
+          $$GlobalFoodsTableCreateCompanionBuilder,
+          $$GlobalFoodsTableUpdateCompanionBuilder,
+          (
+            GlobalFood,
+            BaseReferences<_$LocalDatabase, $GlobalFoodsTable, GlobalFood>,
+          ),
+          GlobalFood,
+          PrefetchHooks Function()
+        > {
+  $$GlobalFoodsTableTableManager(_$LocalDatabase db, $GlobalFoodsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GlobalFoodsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GlobalFoodsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GlobalFoodsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> calories = const Value.absent(),
+                Value<double> weight = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> isHardDeleted = const Value.absent(),
+                Value<int> cloudSyncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GlobalFoodsCompanion(
+                uuid: uuid,
+                name: name,
+                calories: calories,
+                weight: weight,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                isHardDeleted: isHardDeleted,
+                cloudSyncStatus: cloudSyncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                required String name,
+                Value<double> calories = const Value.absent(),
+                Value<double> weight = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> isHardDeleted = const Value.absent(),
+                Value<int> cloudSyncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GlobalFoodsCompanion.insert(
+                uuid: uuid,
+                name: name,
+                calories: calories,
+                weight: weight,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                isHardDeleted: isHardDeleted,
+                cloudSyncStatus: cloudSyncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GlobalFoodsTable, GlobalFood>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $GlobalFoodsTable,
+                    GlobalFood
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GlobalFoodsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $GlobalFoodsTable,
+      GlobalFood,
+      $$GlobalFoodsTableFilterComposer,
+      $$GlobalFoodsTableOrderingComposer,
+      $$GlobalFoodsTableAnnotationComposer,
+      $$GlobalFoodsTableCreateCompanionBuilder,
+      $$GlobalFoodsTableUpdateCompanionBuilder,
+      (
+        GlobalFood,
+        BaseReferences<_$LocalDatabase, $GlobalFoodsTable, GlobalFood>,
+      ),
+      GlobalFood,
+      PrefetchHooks Function()
+    >;
+typedef $$ConsumedFoodHistoryTableCreateCompanionBuilder =
+    ConsumedFoodHistoryCompanion Function({
+      Value<String> uuid,
+      Value<String?> globalFoodId,
+      required String name,
+      Value<double> calories,
+      Value<double> weight,
+      Value<double> quantity,
+      Value<DateTime> consumedAt,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<bool> isHardDeleted,
+      Value<int> cloudSyncStatus,
+      Value<int> rowid,
+    });
+typedef $$ConsumedFoodHistoryTableUpdateCompanionBuilder =
+    ConsumedFoodHistoryCompanion Function({
+      Value<String> uuid,
+      Value<String?> globalFoodId,
+      Value<String> name,
+      Value<double> calories,
+      Value<double> weight,
+      Value<double> quantity,
+      Value<DateTime> consumedAt,
+      Value<int> version,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<bool> isHardDeleted,
+      Value<int> cloudSyncStatus,
+      Value<int> rowid,
+    });
+
+class $$ConsumedFoodHistoryTableFilterComposer
+    extends Composer<_$LocalDatabase, $ConsumedFoodHistoryTable> {
+  $$ConsumedFoodHistoryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get globalFoodId => $composableBuilder(
+    column: $table.globalFoodId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get calories => $composableBuilder(
+    column: $table.calories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get consumedAt => $composableBuilder(
+    column: $table.consumedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isHardDeleted => $composableBuilder(
+    column: $table.isHardDeleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConsumedFoodHistoryTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ConsumedFoodHistoryTable> {
+  $$ConsumedFoodHistoryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get globalFoodId => $composableBuilder(
+    column: $table.globalFoodId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get calories => $composableBuilder(
+    column: $table.calories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get consumedAt => $composableBuilder(
+    column: $table.consumedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isHardDeleted => $composableBuilder(
+    column: $table.isHardDeleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConsumedFoodHistoryTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ConsumedFoodHistoryTable> {
+  $$ConsumedFoodHistoryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get globalFoodId => $composableBuilder(
+    column: $table.globalFoodId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get calories =>
+      $composableBuilder(column: $table.calories, builder: (column) => column);
+
+  GeneratedColumn<double> get weight =>
+      $composableBuilder(column: $table.weight, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get consumedAt => $composableBuilder(
+    column: $table.consumedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isHardDeleted => $composableBuilder(
+    column: $table.isHardDeleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => column,
+  );
+}
+
+class $$ConsumedFoodHistoryTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ConsumedFoodHistoryTable,
+          ConsumedFoodHistoryEntry,
+          $$ConsumedFoodHistoryTableFilterComposer,
+          $$ConsumedFoodHistoryTableOrderingComposer,
+          $$ConsumedFoodHistoryTableAnnotationComposer,
+          $$ConsumedFoodHistoryTableCreateCompanionBuilder,
+          $$ConsumedFoodHistoryTableUpdateCompanionBuilder,
+          (
+            ConsumedFoodHistoryEntry,
+            BaseReferences<
+              _$LocalDatabase,
+              $ConsumedFoodHistoryTable,
+              ConsumedFoodHistoryEntry
+            >,
+          ),
+          ConsumedFoodHistoryEntry,
+          PrefetchHooks Function()
+        > {
+  $$ConsumedFoodHistoryTableTableManager(
+    _$LocalDatabase db,
+    $ConsumedFoodHistoryTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConsumedFoodHistoryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ConsumedFoodHistoryTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ConsumedFoodHistoryTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String?> globalFoodId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> calories = const Value.absent(),
+                Value<double> weight = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<DateTime> consumedAt = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> isHardDeleted = const Value.absent(),
+                Value<int> cloudSyncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConsumedFoodHistoryCompanion(
+                uuid: uuid,
+                globalFoodId: globalFoodId,
+                name: name,
+                calories: calories,
+                weight: weight,
+                quantity: quantity,
+                consumedAt: consumedAt,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                isHardDeleted: isHardDeleted,
+                cloudSyncStatus: cloudSyncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String?> globalFoodId = const Value.absent(),
+                required String name,
+                Value<double> calories = const Value.absent(),
+                Value<double> weight = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<DateTime> consumedAt = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> isHardDeleted = const Value.absent(),
+                Value<int> cloudSyncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConsumedFoodHistoryCompanion.insert(
+                uuid: uuid,
+                globalFoodId: globalFoodId,
+                name: name,
+                calories: calories,
+                weight: weight,
+                quantity: quantity,
+                consumedAt: consumedAt,
+                version: version,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                isHardDeleted: isHardDeleted,
+                cloudSyncStatus: cloudSyncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ConsumedFoodHistoryTable,
+                    ConsumedFoodHistoryEntry
+                  >(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $ConsumedFoodHistoryTable,
+                    ConsumedFoodHistoryEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConsumedFoodHistoryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ConsumedFoodHistoryTable,
+      ConsumedFoodHistoryEntry,
+      $$ConsumedFoodHistoryTableFilterComposer,
+      $$ConsumedFoodHistoryTableOrderingComposer,
+      $$ConsumedFoodHistoryTableAnnotationComposer,
+      $$ConsumedFoodHistoryTableCreateCompanionBuilder,
+      $$ConsumedFoodHistoryTableUpdateCompanionBuilder,
+      (
+        ConsumedFoodHistoryEntry,
+        BaseReferences<
+          _$LocalDatabase,
+          $ConsumedFoodHistoryTable,
+          ConsumedFoodHistoryEntry
+        >,
+      ),
+      ConsumedFoodHistoryEntry,
+      PrefetchHooks Function()
+    >;
+
+class $LocalDatabaseManager {
+  final _$LocalDatabase _db;
+  $LocalDatabaseManager(this._db);
+  $$GlobalFoodsTableTableManager get globalFoods =>
+      $$GlobalFoodsTableTableManager(_db, _db.globalFoods);
+  $$ConsumedFoodHistoryTableTableManager get consumedFoodHistory =>
+      $$ConsumedFoodHistoryTableTableManager(_db, _db.consumedFoodHistory);
+}

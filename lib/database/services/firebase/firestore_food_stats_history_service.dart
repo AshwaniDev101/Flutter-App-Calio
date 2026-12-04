@@ -1,12 +1,11 @@
 import 'package:calio/core/helpers/date_time_helper.dart';
-import 'package:calio/core/helpers/timestamp_helper.dart';
 import 'package:calio/database/services/firebase/constants.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../features/home/models/food_stats.dart';
-import '../../drift/local_database.dart';
 
 class FirestoreFoodStatsHistoryService {
   FirestoreFoodStatsHistoryService._();
@@ -18,7 +17,7 @@ class FirestoreFoodStatsHistoryService {
     return FirebaseFirestore.instance;
   }
 
-  final String _userId = 'user1';
+  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? 'user1';
 
   CollectionReference<Map<String, dynamic>>? get _dailyStatsCollection {
     final db = _db;
@@ -63,17 +62,10 @@ class FirestoreFoodStatsHistoryService {
       return snapshot.docs.map((doc) {
         final data = doc.data();
         final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? 0.0;
-        final createdTs = TimestampHelper.parseToDateTime(data['createdAt']) ?? DateTime.now();
-        final updatedTs = TimestampHelper.parseToDateTime(data['lastUpdatedAt']) ?? DateTime.now();
 
         return DailyFoodStat(
           date: doc.id,
           totalCalories: calories,
-          version: data['version'] ?? 0,
-          createdAt: createdTs,
-          lastUpdatedAt: updatedTs,
-          deletedAt: null,
-          cloudSyncStatus: 0,
         );
       }).toList();
     });
@@ -92,17 +84,10 @@ class FirestoreFoodStatsHistoryService {
     return snapshot.docs.map((doc) {
       final data = doc.data();
       final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? 0.0;
-      final createdTs = TimestampHelper.parseToDateTime(data['createdAt']) ?? DateTime.now();
-      final updatedTs = TimestampHelper.parseToDateTime(data['lastUpdatedAt']) ?? DateTime.now();
 
       return DailyFoodStat(
         date: doc.id,
         totalCalories: calories,
-        version: data['version'] ?? 0,
-        createdAt: createdTs,
-        lastUpdatedAt: updatedTs,
-        deletedAt: null,
-        cloudSyncStatus: 0,
       );
     }).toList();
   }

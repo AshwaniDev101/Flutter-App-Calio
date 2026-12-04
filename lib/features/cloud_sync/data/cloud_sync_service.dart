@@ -7,7 +7,6 @@ import '../../../../database/services/firebase/firestore_consumed_diet_food_serv
 import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
 import 'processors/cloud_consumed_food_processor.dart';
 import 'processors/cloud_entity_processor.dart';
-import 'processors/cloud_food_stats_processor.dart';
 import 'processors/cloud_global_food_processor.dart';
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
@@ -27,7 +26,6 @@ class CloudSyncService {
   List<CloudEntityProcessor> get _processors => [
         ref.read(cloudGlobalFoodProcessorProvider),
         ref.read(cloudConsumedFoodProcessorProvider),
-        ref.read(cloudFoodStatsProcessorProvider),
       ];
 
   CloudSyncService(this.ref);
