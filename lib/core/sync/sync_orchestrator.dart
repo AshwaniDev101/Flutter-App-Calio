@@ -38,9 +38,10 @@ class SyncOrchestrator with WidgetsBindingObserver {
 
   void _evaluateState() {
     final mode = ref.read(syncModeProvider);
+    final currentUser = ref.read(firebaseAuthProvider).currentUser;
     final cloudWorker = ref.read(cloudSyncServiceProvider);
 
-    if (mode.isCloud) {
+    if (mode.isCloud && currentUser != null) {
       cloudWorker.start();
     } else {
       cloudWorker.stop();
@@ -50,7 +51,9 @@ class SyncOrchestrator with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (ref.read(syncModeProvider).isCloud) {
+      final mode = ref.read(syncModeProvider);
+      final currentUser = ref.read(firebaseAuthProvider).currentUser;
+      if (mode.isCloud && currentUser != null) {
         AppLogger.d("SyncOrchestrator: App resumed. Triggering Cloud Sync...");
         ref.read(cloudSyncServiceProvider).executeFullSync();
       }
@@ -72,12 +75,13 @@ class SyncOrchestrator with WidgetsBindingObserver {
 
   void _executeSync({required bool isUserInitiated}) {
     final mode = ref.read(syncModeProvider);
+    final currentUser = ref.read(firebaseAuthProvider).currentUser;
 
-    if (mode.isCloud) {
+    if (mode.isCloud && currentUser != null) {
       AppLogger.d("SyncOrchestrator: Routing sync to Cloud Engine [isUserInitiated: $isUserInitiated].");
       ref.read(cloudSyncServiceProvider).executeFullSync();
     } else {
-      AppLogger.d("SyncOrchestrator: Sync requested, but app is in Offline mode.");
+      AppLogger.d("SyncOrchestrator: Sync requested, but app is in Offline mode or user is not signed in.");
     }
   }
 

@@ -17,14 +17,15 @@ class FirestoreFoodStatsHistoryService {
     return FirebaseFirestore.instance;
   }
 
-  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? 'user1';
+  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
 
   CollectionReference<Map<String, dynamic>>? get _dailyStatsCollection {
+    final uid = _userId;
     final db = _db;
-    if (db == null) return null;
+    if (db == null || uid == null) return null;
     return db
         .collection(FirestoreConstants.colUsers)
-        .doc(_userId)
+        .doc(uid)
         .collection('daily_stats');
   }
 

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
@@ -23,6 +24,7 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pushPendingChanges() async {
+    if (FirebaseAuth.instance.currentUser == null) return 0;
     try {
       final dao = ref.read(globalFoodsDaoProvider);
       final service = FirestoreGlobalDietFoodService.instance;
@@ -64,6 +66,7 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pullRemoteChanges(int lastSyncTime) async {
+    if (FirebaseAuth.instance.currentUser == null) return 0;
     try {
       final service = FirestoreGlobalDietFoodService.instance;
       final docs = await service.getRemoteGlobalFoods();

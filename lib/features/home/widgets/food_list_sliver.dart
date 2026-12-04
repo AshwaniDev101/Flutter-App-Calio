@@ -76,13 +76,14 @@ class FoodListSliver extends StatelessWidget {
         }
 
         filteredFoods.sort((a, b) {
-          return switch (viewModel.sortType) {
-            SortType.aToB => a.name.compareTo(b.name),
-            SortType.bToA => b.name.compareTo(a.name),
-            SortType.calHighToLow => b.calories.compareTo(a.calories),
-            SortType.calLowToLHigh => a.calories.compareTo(b.calories),
-            SortType.consumed => b.count.compareTo(a.count),
+          final cmp = switch (viewModel.sortField) {
+            SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            SortField.calories => a.calories.compareTo(b.calories),
+            SortField.consumed => a.count.compareTo(b.count),
+            SortField.calDensity => (a.weight > 0 ? a.calories / a.weight : 0)
+                .compareTo(b.weight > 0 ? b.calories / b.weight : 0),
           };
+          return viewModel.isAscending ? cmp : -cmp;
         });
 
         return SliverList(

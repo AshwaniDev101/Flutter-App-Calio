@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
+import '../../../../database/firebase/auth/firebase_provider.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
 import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
 import 'processors/cloud_consumed_food_processor.dart';
@@ -31,11 +32,17 @@ class CloudSyncService {
   CloudSyncService(this.ref);
 
   void start() {
+    final currentUser = ref.read(firebaseAuthProvider).currentUser;
+    if (currentUser == null) {
+      AppLogger.d("CloudSyncService: No authenticated user. Engine will not start.");
+      stop();
+      return;
+    }
     if (_isRunning) {
       _cancelSubscriptions();
     }
     _isRunning = true;
-    AppLogger.d("CloudSyncService: Starting CloudSync engine...");
+    AppLogger.d("CloudSyncService: Starting CloudSync engine for user: ${currentUser.uid}...");
 
     _subscribeToRemoteChanges();
     executeFullSync();
@@ -57,6 +64,8 @@ class CloudSyncService {
 
   void _subscribeToRemoteChanges() {
     _cancelSubscriptions();
+    final currentUser = ref.read(firebaseAuthProvider).currentUser;
+    if (currentUser == null) return;
 
     final globalProcessor = ref.read(cloudGlobalFoodProcessorProvider);
     final consumedProcessor = ref.read(cloudConsumedFoodProcessorProvider);
@@ -85,6 +94,11 @@ class CloudSyncService {
   }
 
   Future<void> executeFullSync() async {
+    final currentUser = ref.read(firebaseAuthProvider).currentUser;
+    if (currentUser == null) {
+      AppLogger.d("CloudSyncService: No authenticated user. Sync skipped.");
+      return;
+    }
     if (!_isRunning || _isSyncing) return;
     _isSyncing = true;
     AppLogger.d("CloudSyncService: Executing full push/pull sync pipeline...");

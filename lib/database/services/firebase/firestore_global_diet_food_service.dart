@@ -12,7 +12,7 @@ class FirestoreGlobalDietFoodService {
 
   static final instance = FirestoreGlobalDietFoodService._();
 
-  String get userId => FirebaseAuth.instance.currentUser?.uid ?? 'user1';
+  String? get userId => FirebaseAuth.instance.currentUser?.uid;
 
   FirebaseFirestore? get _db {
     if (Firebase.apps.isEmpty) return null;
@@ -20,11 +20,12 @@ class FirestoreGlobalDietFoodService {
   }
 
   CollectionReference<Map<String, dynamic>>? get _globalFoodCollection {
+    final uid = userId;
     final db = _db;
-    if (db == null) return null;
+    if (db == null || uid == null) return null;
     return db
         .collection(FirestoreConstants.colUsers)
-        .doc(userId)
+        .doc(uid)
         .collection(FirestoreConstants.colGlobalFoodList);
   }
 

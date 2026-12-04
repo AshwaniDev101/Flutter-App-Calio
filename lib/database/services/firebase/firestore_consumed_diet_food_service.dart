@@ -13,7 +13,7 @@ class FirestoreConsumedDietFoodService {
 
   static final instance = FirestoreConsumedDietFoodService._();
 
-  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? 'user1';
+  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
 
   FirebaseFirestore? get _db {
     if (Firebase.apps.isEmpty) return null;
@@ -21,12 +21,13 @@ class FirestoreConsumedDietFoodService {
   }
 
   DocumentReference<Map<String, dynamic>>? _dayDocument(DateTime date) {
+    final uid = _userId;
     final db = _db;
-    if (db == null) return null;
+    if (db == null || uid == null) return null;
     final dateKey = DateTimeHelper.toIsoDateString(date);
     return db
         .collection(FirestoreConstants.colUsers)
-        .doc(_userId)
+        .doc(uid)
         .collection('daily_stats')
         .doc(dateKey);
   }
