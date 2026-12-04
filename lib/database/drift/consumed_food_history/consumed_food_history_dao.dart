@@ -1,0 +1,270 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/helpers/date_time_helper.dart';
+import '../../../core/helpers/timestamp_helper.dart';
+import '../../../core/utils/logger.dart';
+import '../daily_food_stats/daily_food_stats_table.dart';
+import '../local_database.dart';
+import 'consumed_food_history_table.dart';
+
+part 'consumed_food_history_dao.g.dart';
+
+final consumedFoodHistoryDaoProvider = Provider((ref) {
+  return ref.watch(localDatabaseProvider).consumedFoodHistoryDao;
+});
+
+@DriftAccessor(tables: [ConsumedFoodHistory, DailyFoodStats])
+class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$ConsumedFoodHistoryDaoMixin {
+  ConsumedFoodHistoryDao(super.db);
+
+  Stream<List<ConsumedFoodHistoryEntry>> watchConsumedFoodForDay(DateTime dateTime) {
+    final start = DateTimeHelper.startOfDay(dateTime);
+    final end = DateTimeHelper.endOfDay(dateTime);
+    return (select(consumedFoodHistory)
+          ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
+        .watch();
+  }
+
+  Future<List<ConsumedFoodHistoryEntry>> getPendingCloudConsumedFoods() {
+    return (select(consumedFoodHistory)..where((t) => t.cloudSyncStatus.equals(1))).get();
+  }
+
+  Future<void> changeConsumedCount({
+    required String globalFoodId,
+    required String name,
+    required double itemCalories,
+    required double itemWeight,
+    required double deltaCount,
+    required DateTime dateTime,
+  }) async {
+    await transaction(() async {
+      final start = DateTimeHelper.startOfDay(dateTime);
+      final end = DateTimeHelper.endOfDay(dateTime);
+
+      final existing = await (select(consumedFoodHistory)
+            ..where((t) => t.globalFoodId.equals(globalFoodId) & t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
+          .getSingleOrNull();
+
+      final currentQuantity = existing?.quantity ?? 0.0;
+      final newQuantity = currentQuantity + deltaCount;
+
+      AppLogger.d("ConsumedFoodHistoryDao: Changing count for globalFoodId '$globalFoodId' ('$name'). Current: $currentQuantity, Delta: $deltaCount, New: $newQuantity");
+
+      if (newQuantity <= 0) {
+        if (existing != null) {
+          AppLogger.d("ConsumedFoodHistoryDao: Quantity reached <= 0. Soft deleting consumed entry (uuid: ${existing.uuid})");
+          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(existing.uuid))).write(
+            ConsumedFoodHistoryCompanion(
+              quantity: const Value(0.0),
+              deletedAt: Value(DateTime.now()),
+              cloudSyncStatus: const Value(1),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        }
+      } else {
+        if (existing != null) {
+          AppLogger.d("ConsumedFoodHistoryDao: Updating existing entry quantity to $newQuantity (uuid: ${existing.uuid})");
+          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(existing.uuid))).write(
+            ConsumedFoodHistoryCompanion(
+              quantity: Value(newQuantity),
+              deletedAt: const Value(null),
+              cloudSyncStatus: const Value(1),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        } else {
+          final newUuid = const Uuid().v4();
+          AppLogger.d("ConsumedFoodHistoryDao: Inserting new consumed entry for '$name' with quantity $newQuantity (uuid: $newUuid)");
+          await into(consumedFoodHistory).insert(
+            ConsumedFoodHistoryCompanion(
+              uuid: Value(newUuid),
+              globalFoodId: Value(globalFoodId),
+              name: Value(name),
+              calories: Value(itemCalories),
+              weight: Value(itemWeight),
+              quantity: Value(newQuantity),
+              consumedAt: Value(dateTime),
+              cloudSyncStatus: const Value(1),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        }
+      }
+
+      await _recalculateDayStats(dateTime);
+    });
+  }
+
+  Future<void> _recalculateDayStats(DateTime dateTime) async {
+    final start = DateTimeHelper.startOfDay(dateTime);
+    final end = DateTimeHelper.endOfDay(dateTime);
+
+    final activeConsumed = await (select(consumedFoodHistory)
+          ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
+        .get();
+
+    double total = 0.0;
+    for (final item in activeConsumed) {
+      total += item.quantity * item.calories;
+    }
+
+    final dateKey = DateTimeHelper.toIsoDateString(dateTime);
+    AppLogger.d("ConsumedFoodHistoryDao: Recalculated day stats for $dateKey: $total kcal across ${activeConsumed.length} active consumed entries");
+
+    await into(dailyFoodStats).insertOnConflictUpdate(
+      DailyFoodStatsCompanion(
+        date: Value(dateKey),
+        totalCalories: Value(total),
+        cloudSyncStatus: const Value(1),
+        lastUpdatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> markAsCloudSynced(Iterable<String> uuids) async {
+    if (uuids.isEmpty) return;
+    await transaction(() async {
+      await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids)))
+          .write(const ConsumedFoodHistoryCompanion(cloudSyncStatus: Value(0)));
+      await (delete(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids) & t.isHardDeleted.equals(true))).go();
+    });
+  }
+
+  Future<void> softDeleteConsumedFood(String uuid) async {
+    final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+    if (existing == null) return;
+    AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting consumed entry (uuid: $uuid)");
+    await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
+      ConsumedFoodHistoryCompanion(
+        deletedAt: Value(DateTime.now()),
+        isHardDeleted: const Value(false),
+        cloudSyncStatus: const Value(1),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await _recalculateDayStats(existing.consumedAt);
+  }
+
+  Future<void> softDeleteConsumedByGlobalId(String globalFoodId) async {
+    await transaction(() async {
+      final items = await (select(consumedFoodHistory)
+            ..where((t) => (t.globalFoodId.equals(globalFoodId) | t.uuid.equals(globalFoodId)) & t.deletedAt.isNull()))
+          .get();
+
+      if (items.isEmpty) return;
+
+      final now = DateTime.now();
+      AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting ${items.length} active consumed log entries for globalFoodId '$globalFoodId'");
+
+      await (update(consumedFoodHistory)
+            ..where((t) => (t.globalFoodId.equals(globalFoodId) | t.uuid.equals(globalFoodId)) & t.deletedAt.isNull()))
+          .write(
+        ConsumedFoodHistoryCompanion(
+          quantity: const Value(0.0),
+          deletedAt: Value(now),
+          cloudSyncStatus: const Value(1),
+          updatedAt: Value(now),
+        ),
+      );
+
+      for (final item in items) {
+        await _recalculateDayStats(item.consumedAt);
+      }
+    });
+  }
+
+  Future<void> restoreConsumedFood(String uuid) async {
+    final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+    if (existing == null) return;
+    AppLogger.d("ConsumedFoodHistoryDao: Restoring consumed entry (uuid: $uuid)");
+    await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
+      ConsumedFoodHistoryCompanion(
+        deletedAt: const Value(null),
+        isHardDeleted: const Value(false),
+        cloudSyncStatus: const Value(1),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await _recalculateDayStats(existing.consumedAt);
+  }
+
+  Future<void> markAsPendingTombstone(Iterable<String> uuids) async {
+    if (uuids.isEmpty) return;
+    final now = DateTime.now();
+    await transaction(() async {
+      final items = await (select(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).get();
+      await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).write(
+        ConsumedFoodHistoryCompanion(
+          isHardDeleted: const Value(true),
+          deletedAt: Value(now),
+          cloudSyncStatus: const Value(1),
+          updatedAt: Value(now),
+        ),
+      );
+      for (final item in items) {
+        await _recalculateDayStats(item.consumedAt);
+      }
+    });
+  }
+
+  Future<void> upsertConsumedFoodFromCloud(Map<String, dynamic> data) async {
+    final uuid = data['id'] as String? ?? data['uuid'] as String;
+
+    final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+
+    if (existing != null && existing.cloudSyncStatus == 1) {
+      AppLogger.d("ConsumedFoodHistoryDao: Skipped remote cloud pull for uuid '$uuid' - local record has pending unsynced changes");
+      return;
+    }
+
+    final isHardDeleted = data['isHardDeleted'] as bool? ?? false;
+    final DateTime? deletedAt = TimestampHelper.parseToDateTime(data['deletedAt']);
+
+    if (isHardDeleted || deletedAt != null) {
+      if (existing != null) {
+        AppLogger.d("ConsumedFoodHistoryDao: Cloud pull indicates deletion for uuid '$uuid' (deletedAt: $deletedAt)");
+        await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
+          ConsumedFoodHistoryCompanion(
+            quantity: const Value(0.0),
+            deletedAt: Value(deletedAt ?? DateTime.now()),
+            cloudSyncStatus: const Value(0),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+        await _recalculateDayStats(existing.consumedAt);
+      }
+      return;
+    }
+
+    final globalFoodId = data['globalFoodId'] as String?;
+    final name = data['name'] as String? ?? '';
+    final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
+    final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
+    final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
+    final rawConsumedAt = data['consumedAt'] ?? data['createdAt'];
+    final DateTime consumedAt = TimestampHelper.parseToDateTime(rawConsumedAt) ?? DateTime.now();
+
+    AppLogger.d("ConsumedFoodHistoryDao: Upserted consumed item '$name' ($quantity qty) from cloud (uuid: $uuid)");
+
+    await into(consumedFoodHistory).insertOnConflictUpdate(
+      ConsumedFoodHistoryCompanion(
+        uuid: Value(uuid),
+        globalFoodId: Value(globalFoodId),
+        name: Value(name),
+        quantity: Value(quantity),
+        calories: Value(calories),
+        weight: Value(weight),
+        consumedAt: Value(consumedAt),
+        deletedAt: const Value(null),
+        isHardDeleted: const Value(false),
+        cloudSyncStatus: const Value(0),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+
+    await _recalculateDayStats(consumedAt);
+  }
+}

@@ -22,8 +22,14 @@ class FoodListSliver extends StatelessWidget {
       stream: viewModel.watchMergedFoodList,
       builder: (context, snapshot) {
         final foods = snapshot.data ?? [];
+        final query = viewModel.searchQuery.toLowerCase().trim();
 
-        if (foods.isEmpty) {
+        final filteredFoods = foods.where((f) {
+          if (query.isEmpty) return true;
+          return f.name.toLowerCase().contains(query);
+        }).toList();
+
+        if (filteredFoods.isEmpty) {
           return SliverToBoxAdapter(
             child: Container(
               margin: const EdgeInsets.symmetric(vertical: 24),
@@ -45,7 +51,7 @@ class FoodListSliver extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'No food items logged',
+                    query.isEmpty ? 'No food items in library' : 'No matching food items found',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -54,7 +60,9 @@ class FoodListSliver extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Tap "+ New" above to start tracking your calories.',
+                    query.isEmpty
+                        ? 'Tap "+ New" above to start adding food items.'
+                        : 'Try searching for something else or tap "+ New" to add it.',
                     style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -67,9 +75,6 @@ class FoodListSliver extends StatelessWidget {
           );
         }
 
-        final query = viewModel.searchQuery.toLowerCase();
-        final filteredFoods = foods.where((f) => f.name.toLowerCase().contains(query)).toList();
-
         filteredFoods.sort((a, b) {
           return switch (viewModel.sortType) {
             SortType.aToB => a.name.compareTo(b.name),
@@ -79,24 +84,6 @@ class FoodListSliver extends StatelessWidget {
             SortType.consumed => b.count.compareTo(a.count),
           };
         });
-
-        if (filteredFoods.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 20),
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: Text(
-                  'No matching food items found.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
 
         return SliverList(
           delegate: SliverChildBuilderDelegate((context, index) {
@@ -108,17 +95,15 @@ class FoodListSliver extends StatelessWidget {
               food: food,
               barColor: barColor,
               onQuantityChange: viewModel.onQuantityChange,
-              editDeleteOptionMenu: EditDeleteOptionMenuWidget(
-                onEdit: () => DietFoodDialog.edit(
-                  context,
-                  food.id,
-                  food.name,
-                  food.calories,
-                  food.weight,
-                  (id, name, cal, weight) => viewModel.editFood(id, name, cal, weight),
-                ),
-                onDelete: () => viewModel.deleteFood(food.id),
+              onEdit: () => DietFoodDialog.edit(
+                context,
+                food.id,
+                food.name,
+                food.calories,
+                food.weight,
+                (id, name, cal, weight) => viewModel.editFood(id, name, cal, weight),
               ),
+              onDelete: () => viewModel.deleteFood(food.id),
             );
           }, childCount: filteredFoods.length),
         );
@@ -131,91 +116,121 @@ class _FoodCard extends StatelessWidget {
   final FoodItemDisplay food;
   final Color barColor;
   final Function(double oldValue, double newValue, FoodItemDisplay item) onQuantityChange;
-  final EditDeleteOptionMenuWidget editDeleteOptionMenu;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   const _FoodCard({
     super.key,
     required this.food,
     required this.barColor,
     required this.onQuantityChange,
-    required this.editDeleteOptionMenu,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDeleted = food.name == 'Deleted';
     final theme = Theme.of(context);
+    final showMultiplier = food.count > 1;
 
-    final weightStr = food.weight > 0 ? '  |  ${trimTrailingZero(food.weight)}g' : '';
-    final totalCalStr = food.count > 1 ? '  |  total ${trimTrailingZero(food.calories * food.count)} kcal' : '';
+    final calSubTitle = showMultiplier
+        ? '${trimTrailingZero(food.calories)} kcal x${trimTrailingZero(food.count)} = ${trimTrailingZero(food.calories * food.count)} kcal'
+        : '${trimTrailingZero(food.calories)} kcal';
 
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
-        ),
-        boxShadow: [
-          BoxShadow(
-            offset: const Offset(0, 1),
-            blurRadius: 4,
-            color: Colors.black.withValues(alpha: 0.03),
-          )
-        ],
+    return GestureDetector(
+      onSecondaryTapDown: (details) => EditDeleteOptionMenuWidget.show(
+        context: context,
+        globalPosition: details.globalPosition,
+        onEdit: onEdit,
+        onDelete: onDelete,
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Container(
-              width: 5,
-              decoration: BoxDecoration(
-                color: barColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(14),
-                  bottomLeft: Radius.circular(14),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      food.name,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        decoration: isDeleted ? TextDecoration.lineThrough : null,
-                        color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${trimTrailingZero(food.calories)} kcal$weightStr$totalCalStr',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            FoodQuantitySelector(
-              initialValue: food.count,
-              onChanged: (oldValue, newValue) => onQuantityChange(oldValue, newValue, food),
-            ),
-            const SizedBox(width: 2),
-            editDeleteOptionMenu,
-            const SizedBox(width: 4),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+          ),
+          boxShadow: [
+            BoxShadow(
+              offset: const Offset(0, 1),
+              blurRadius: 4,
+              color: Colors.black.withValues(alpha: 0.03),
+            )
           ],
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              Container(
+                width: 5,
+                color: barColor,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: food.name,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                decoration: isDeleted ? TextDecoration.lineThrough : null,
+                                color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            if (food.weight > 0)
+                              TextSpan(
+                                text: ' (${trimTrailingZero(food.weight)}g)',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                  decoration: isDeleted ? TextDecoration.lineThrough : null,
+                                  color: isDeleted
+                                      ? theme.colorScheme.error.withValues(alpha: 0.6)
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        calSubTitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              FoodQuantitySelector(
+                initialValue: food.count,
+                onChanged: (oldValue, newValue) => onQuantityChange(oldValue, newValue, food),
+              ),
+              const SizedBox(width: 2),
+              EditDeleteOptionMenuWidget(
+                onEdit: onEdit,
+                onDelete: onDelete,
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
         ),
       ),
     );

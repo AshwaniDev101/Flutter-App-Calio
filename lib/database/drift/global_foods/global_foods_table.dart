@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
-@TableIndex(name: 'idx_global_diet_foods_updated_at', columns: {#updatedAt})
-@TableIndex(name: 'idx_global_diet_foods_active', columns: {#deletedAt, #isHardDeleted})
-class GlobalDietFoods extends Table {
+@TableIndex(name: 'idx_global_foods_updated_at', columns: {#updatedAt})
+@TableIndex(name: 'idx_global_foods_active', columns: {#deletedAt, #isHardDeleted})
+class GlobalFoods extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 255)();
   RealColumn get calories => real().withDefault(const Constant(0.0))();

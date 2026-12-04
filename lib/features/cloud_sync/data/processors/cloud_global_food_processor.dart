@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
-import '../../../../database/drift/global_diet_foods/global_diet_foods_dao.dart';
+import '../../../../database/drift/global_foods/global_foods_dao.dart';
 import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
 import 'cloud_entity_processor.dart';
 
@@ -24,23 +24,33 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
   @override
   Future<int> pushPendingChanges() async {
     try {
-      final dao = ref.read(globalDietFoodsDaoProvider);
+      final dao = ref.read(globalFoodsDaoProvider);
       final service = FirestoreGlobalDietFoodService.instance;
       final pendingList = await dao.getPendingCloudFoods();
 
       if (pendingList.isEmpty) return 0;
 
-      for (final food in pendingList) {
-        if (food.deletedAt != null || food.isHardDeleted) {
-          await service.deleteFromGlobalFromCloud(food.uuid);
-        } else {
-          await service.addGlobalFoodToCloud(
-            food.uuid,
-            food.name,
-            food.calories,
-            food.weight,
-          );
-        }
+      final activePending = pendingList.where((f) => !f.isHardDeleted).toList();
+      final tombstonePending = pendingList.where((f) => f.isHardDeleted).map((f) => {
+        'uuid': f.uuid,
+        'name': f.name,
+        'deletedAt': f.deletedAt,
+        'isHardDeleted': true,
+      }).toList();
+
+      for (final food in activePending) {
+        await service.addGlobalFoodToCloud(
+          food.uuid,
+          food.name,
+          food.calories,
+          food.weight,
+          deletedAt: food.deletedAt,
+          isHardDeleted: false,
+        );
+      }
+
+      if (tombstonePending.isNotEmpty) {
+        await service.pushTombstones(tombstonePending);
       }
 
       await dao.markAsCloudSynced(pendingList.map((f) => f.uuid));
@@ -76,7 +86,7 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
   @override
   Future<void> processIncomingCloudItem(Map<String, dynamic> data) async {
     try {
-      final dao = ref.read(globalDietFoodsDaoProvider);
+      final dao = ref.read(globalFoodsDaoProvider);
       await dao.upsertFoodFromCloud(data);
     } catch (e, st) {
       AppLogger.e("CloudGlobalFoodProcessor: Error processing incoming global food", error: e, stack: st);

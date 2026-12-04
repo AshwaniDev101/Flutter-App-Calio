@@ -1,22 +1,22 @@
-import '../drift/consumed_diet_foods/consumed_diet_foods_dao.dart';
+import '../drift/consumed_food_history/consumed_food_history_dao.dart';
 import '../drift/local_database.dart';
 import '../services/firebase/firestore_consumed_diet_food_service.dart';
 
-class ConsumedDietFoodRepository {
+class ConsumedFoodHistoryRepository {
   final FirestoreConsumedDietFoodService _service =
       FirestoreConsumedDietFoodService.instance;
 
-  ConsumedDietFoodsDao? _dao;
+  ConsumedFoodHistoryDao? _dao;
 
-  ConsumedDietFoodRepository._internal();
+  ConsumedFoodHistoryRepository._internal();
 
-  static final instance = ConsumedDietFoodRepository._internal();
+  static final instance = ConsumedFoodHistoryRepository._internal();
 
-  void attachDao(ConsumedDietFoodsDao dao) {
+  void attachDao(ConsumedFoodHistoryDao dao) {
     _dao = dao;
   }
 
-  Stream<List<ConsumedDietFood>> watchConsumedFood(DateTime date) {
+  Stream<List<ConsumedFoodHistoryEntry>> watchConsumedFood(DateTime date) {
     if (_dao != null) {
       return _dao!.watchConsumedFoodForDay(date);
     }
@@ -40,6 +40,13 @@ class ConsumedDietFoodRepository {
         deltaCount: deltaCount,
         dateTime: date,
       );
+      return;
+    }
+  }
+
+  Future<void> softDeleteConsumedByGlobalId(String globalFoodId) async {
+    if (_dao != null) {
+      await _dao!.softDeleteConsumedByGlobalId(globalFoodId);
       return;
     }
   }

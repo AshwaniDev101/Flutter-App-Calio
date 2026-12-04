@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
-import '../../../../database/drift/consumed_diet_foods/consumed_diet_foods_dao.dart';
+import '../../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
 import 'cloud_entity_processor.dart';
 
@@ -24,26 +24,35 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
   @override
   Future<int> pushPendingChanges() async {
     try {
-      final dao = ref.read(consumedDietFoodsDaoProvider);
+      final dao = ref.read(consumedFoodHistoryDaoProvider);
       final service = FirestoreConsumedDietFoodService.instance;
       final pendingList = await dao.getPendingCloudConsumedFoods();
 
       if (pendingList.isEmpty) return 0;
 
-      for (final item in pendingList) {
-        if (item.deletedAt != null || item.isHardDeleted) {
-          await service.deleteConsumedFoodFromCloud(item.uuid, item.consumedAt);
-        } else {
-          await service.pushConsumedFoodToCloud(
-            uuid: item.uuid,
-            globalFoodId: item.globalFoodId,
-            name: item.name,
-            quantity: item.quantity,
-            calories: item.calories,
-            weight: item.weight,
-            consumedAt: item.consumedAt,
-          );
-        }
+      final activePending = pendingList.where((f) => !f.isHardDeleted).toList();
+      final tombstonePending = pendingList.where((f) => f.isHardDeleted).map((f) => {
+        'uuid': f.uuid,
+        'consumedAt': f.consumedAt,
+        'isHardDeleted': true,
+      }).toList();
+
+      for (final item in activePending) {
+        await service.pushConsumedFoodToCloud(
+          uuid: item.uuid,
+          globalFoodId: item.globalFoodId,
+          name: item.name,
+          quantity: item.quantity,
+          calories: item.calories,
+          weight: item.weight,
+          consumedAt: item.consumedAt,
+          deletedAt: item.deletedAt,
+          isHardDeleted: false,
+        );
+      }
+
+      if (tombstonePending.isNotEmpty) {
+        await service.pushTombstones(tombstonePending);
       }
 
       await dao.markAsCloudSynced(pendingList.map((f) => f.uuid));
@@ -79,7 +88,7 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
   @override
   Future<void> processIncomingCloudItem(Map<String, dynamic> data) async {
     try {
-      final dao = ref.read(consumedDietFoodsDaoProvider);
+      final dao = ref.read(consumedFoodHistoryDaoProvider);
       await dao.upsertConsumedFoodFromCloud(data);
     } catch (e, st) {
       AppLogger.e("CloudConsumedFoodProcessor: Error processing incoming consumed item", error: e, stack: st);

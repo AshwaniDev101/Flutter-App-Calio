@@ -1,35 +1,44 @@
-import 'package:calio/database/services/firebase/constants.dart';
-import 'package:calio/core/helpers/date_time_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import '../../../../core/helpers/date_time_helper.dart';
+import '../../../../core/helpers/timestamp_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../drift/local_database.dart';
+import 'constants.dart';
 
 class FirestoreConsumedDietFoodService {
   FirestoreConsumedDietFoodService._();
 
   static final instance = FirestoreConsumedDietFoodService._();
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-
   final String _userId = 'user1';
 
-  DocumentReference<Map<String, dynamic>> _dayDocument(DateTime date) {
+  FirebaseFirestore? get _db {
+    if (Firebase.apps.isEmpty) return null;
+    return FirebaseFirestore.instance;
+  }
+
+  DocumentReference<Map<String, dynamic>>? _dayDocument(DateTime date) {
+    final db = _db;
+    if (db == null) return null;
     final dateKey = DateTimeHelper.toIsoDateString(date);
-    return _db
+    return db
         .collection(FirestoreConstants.colUsers)
         .doc(_userId)
         .collection('daily_stats')
         .doc(dateKey);
   }
 
-  CollectionReference<Map<String, dynamic>> _consumedCollection(DateTime date) {
-    return _dayDocument(date).collection(FirestoreConstants.colConsumedList);
+  CollectionReference<Map<String, dynamic>>? _consumedCollection(DateTime date) {
+    return _dayDocument(date)?.collection(FirestoreConstants.colConsumedList);
   }
 
-  Stream<List<ConsumedDietFood>> watchConsumedFood(DateTime dateTime) {
-    return _consumedCollection(dateTime).snapshots().map((snapshot) {
-      final List<ConsumedDietFood> list = [];
+  Stream<List<ConsumedFoodHistoryEntry>> watchConsumedFood(DateTime dateTime) {
+    final col = _consumedCollection(dateTime);
+    if (col == null) return Stream.value([]);
+    return col.snapshots().map((snapshot) {
+      final List<ConsumedFoodHistoryEntry> list = [];
 
       for (final doc in snapshot.docs) {
         try {
@@ -40,27 +49,28 @@ class FirestoreConsumedDietFoodService {
           final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
           final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
           final rawTs = data['consumedAt'] ?? data['timestamp'] ?? data['createdAt'] ?? data['lastUpdatedAt'];
-          final ts = (rawTs is Timestamp) ? rawTs : Timestamp.now();
+          final ts = TimestampHelper.parseToDateTime(rawTs) ?? DateTime.now();
+          final del = TimestampHelper.parseToDateTime(data['deletedAt']);
 
           list.add(
-            ConsumedDietFood(
+            ConsumedFoodHistoryEntry(
               uuid: doc.id,
               globalFoodId: globalFoodId,
               name: name,
               quantity: quantity,
               calories: calories,
               weight: weight,
-              consumedAt: ts.toDate(),
+              consumedAt: ts,
               version: data['version'] ?? 0,
-              createdAt: ts.toDate(),
-              updatedAt: ts.toDate(),
-              deletedAt: null,
-              isHardDeleted: false,
+              createdAt: ts,
+              updatedAt: ts,
+              deletedAt: del,
+              isHardDeleted: data['isHardDeleted'] as bool? ?? false,
               cloudSyncStatus: 0,
             ),
           );
         } catch (e, st) {
-          AppLogger.e('FirestoreConsumedDietFoodService: ConsumedDietFood parse failed (id: ${doc.id})', error: e, stack: st);
+          AppLogger.e('FirestoreConsumedDietFoodService: ConsumedFoodHistoryEntry parse failed (id: ${doc.id})', error: e, stack: st);
         }
       }
 
@@ -76,8 +86,11 @@ class FirestoreConsumedDietFoodService {
     required double calories,
     required double weight,
     required DateTime consumedAt,
+    DateTime? deletedAt,
+    bool isHardDeleted = false,
   }) async {
     final dayRef = _dayDocument(consumedAt);
+    if (dayRef == null) return;
     final colRef = dayRef.collection(FirestoreConstants.colConsumedList);
 
     await colRef.doc(uuid).set({
@@ -86,18 +99,45 @@ class FirestoreConsumedDietFoodService {
       'quantity': quantity,
       'foodStats': {'calories': calories, 'weight': weight},
       'consumedAt': Timestamp.fromDate(consumedAt),
+      'deletedAt': deletedAt != null ? Timestamp.fromDate(deletedAt) : null,
+      'isHardDeleted': isHardDeleted,
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
 
+  Future<void> pushTombstones(List<Map<String, dynamic>> tombstoneItems) async {
+    final db = _db;
+    if (db == null || tombstoneItems.isEmpty) return;
+    final batch = db.batch();
+
+    for (final item in tombstoneItems) {
+      final docUuid = item['uuid'] as String;
+      final consumedAt = item['consumedAt'] as DateTime? ?? DateTime.now();
+      final dayRef = _dayDocument(consumedAt);
+      if (dayRef == null) continue;
+      final docRef = dayRef.collection(FirestoreConstants.colConsumedList).doc(docUuid);
+
+      batch.set(docRef, {
+        'id': docUuid,
+        'isHardDeleted': true,
+        'deletedAt': FieldValue.serverTimestamp(),
+        FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+
+    await batch.commit();
+    AppLogger.d("FirestoreConsumedDietFoodService: Pushed ${tombstoneItems.length} tombstones to cloud.");
+  }
+
   Future<void> deleteConsumedFoodFromCloud(String uuid, DateTime date) async {
     final dayRef = _dayDocument(date);
+    if (dayRef == null) return;
     await dayRef.collection(FirestoreConstants.colConsumedList).doc(uuid).delete();
   }
 
   Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteConsumedFoods() async {
-    final now = DateTime.now();
-    final col = _consumedCollection(now);
+    final col = _consumedCollection(DateTime.now());
+    if (col == null) return [];
     final snapshot = await col.get();
     return snapshot.docs;
   }

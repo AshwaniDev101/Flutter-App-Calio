@@ -17,4 +17,37 @@ class TimestampHelper {
         '${two(now.hour)}:${two(now.minute)}.'
         '${now.millisecond}_${now.microsecond}';
   }
+
+  /// Safely converts various timestamp input types (DateTime, int/double epoch ms, ISO string, Firestore Timestamp) into DateTime.
+  static DateTime? parseToDateTime(dynamic input) {
+    if (input == null) return null;
+    if (input is DateTime) return input;
+    if (input is int) {
+      return DateTime.fromMillisecondsSinceEpoch(input);
+    }
+    if (input is double) {
+      return DateTime.fromMillisecondsSinceEpoch(input.toInt());
+    }
+
+    // Handles Firestore Timestamp objects (or objects with a .toDate() method)
+    try {
+      final dynamic d = input;
+      final res = d.toDate();
+      if (res is DateTime) return res;
+    } catch (_) {}
+
+    final str = input.toString().trim();
+    if (str.isEmpty || str == 'null') return null;
+
+    final intVal = int.tryParse(str);
+    if (intVal != null && intVal > 100000000) {
+      return DateTime.fromMillisecondsSinceEpoch(intVal);
+    }
+
+    try {
+      return DateTime.parse(str);
+    } catch (_) {
+      return null;
+    }
+  }
 }

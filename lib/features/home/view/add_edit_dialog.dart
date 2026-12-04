@@ -99,7 +99,7 @@ class _DietFoodDialogWidget extends StatelessWidget {
             Icon(Icons.fastfood_rounded, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Text(
-              initialId == null ? 'Add New Diet Food' : 'Edit Diet Food',
+              initialId == null ? 'Add Food' : 'Edit Food',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -117,29 +117,29 @@ class _DietFoodDialogWidget extends StatelessWidget {
             children: [
               TextFormField(
                 initialValue: name,
-                decoration: buildInputDecoration('Food Name'),
+                decoration: buildInputDecoration('Food Name *'),
                 style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 onSaved: (v) => name = v!.trim(),
               ),
               const SizedBox(height: 12),
               TextFormField(
-                initialValue: calories,
-                decoration: buildInputDecoration('Calories (kcal)'),
-                keyboardType: TextInputType.number,
-                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                onSaved: (v) => calories = v!.trim(),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
                 initialValue: weight,
-                decoration: buildInputDecoration('Serving Weight (g)'),
+                decoration: buildInputDecoration('Weight? (Optional)'),
                 keyboardType: TextInputType.number,
                 style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
                 onSaved: (v) => weight = v?.trim() ?? '',
               ),
               const SizedBox(height: 12),
+              TextFormField(
+                initialValue: calories,
+                decoration: buildInputDecoration('Calories (kcal) *'),
+                keyboardType: TextInputType.number,
+                style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                onSaved: (v) => calories = v!.trim(),
+              ),
+
             ],
           ),
         ),

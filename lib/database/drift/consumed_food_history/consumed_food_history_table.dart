@@ -1,11 +1,11 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
-@DataClassName('ConsumedDietFood')
-@TableIndex(name: 'idx_consumed_diet_foods_consumed_at', columns: {#consumedAt})
-@TableIndex(name: 'idx_consumed_diet_foods_updated_at', columns: {#updatedAt})
-@TableIndex(name: 'idx_consumed_diet_foods_active', columns: {#deletedAt, #isHardDeleted})
-class ConsumedDietFoods extends Table {
+@DataClassName('ConsumedFoodHistoryEntry')
+@TableIndex(name: 'idx_consumed_food_history_consumed_at', columns: {#consumedAt})
+@TableIndex(name: 'idx_consumed_food_history_updated_at', columns: {#updatedAt})
+@TableIndex(name: 'idx_consumed_food_history_active', columns: {#deletedAt, #isHardDeleted})
+class ConsumedFoodHistory extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
   TextColumn get globalFoodId => text().nullable()();
 

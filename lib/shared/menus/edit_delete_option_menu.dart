@@ -10,60 +10,92 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
     required this.onDelete,
   });
 
+  static Future<void> show({
+    required BuildContext context,
+    Offset? globalPosition,
+    GlobalKey? targetKey,
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
+  }) async {
+    final RenderBox? overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+
+    final RelativeRect position;
+
+    if (globalPosition != null) {
+      position = RelativeRect.fromRect(
+        Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 0, 0),
+        Offset.zero & overlay.size,
+      );
+    } else if (targetKey?.currentContext != null) {
+      final RenderBox button = targetKey!.currentContext!.findRenderObject() as RenderBox;
+      position = RelativeRect.fromRect(
+        Rect.fromPoints(
+          button.localToGlobal(Offset.zero, ancestor: overlay),
+          button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
+        ),
+        Offset.zero & overlay.size,
+      );
+    } else {
+      return;
+    }
+
+    final theme = Theme.of(context);
+
+    final selected = await showMenu<String>(
+      context: context,
+      color: theme.colorScheme.surfaceContainer,
+      position: position,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      items: [
+        PopupMenuItem<String>(
+          value: 'edit',
+          child: Row(
+            children: [
+              Icon(Icons.edit_note_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Text('Edit', style: TextStyle(color: theme.colorScheme.onSurface)),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline, size: 18, color: theme.colorScheme.error),
+              const SizedBox(width: 8),
+              Text('Delete', style: TextStyle(color: theme.colorScheme.error)),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (selected == 'edit') onEdit();
+    if (selected == 'delete') onDelete();
+  }
+
   @override
   Widget build(BuildContext context) {
     final key = GlobalKey();
-    final theme = Theme.of(context);
 
     return GestureDetector(
       key: key,
       behavior: HitTestBehavior.translucent,
-      onTap: () async {
-        final RenderBox button = key.currentContext!.findRenderObject() as RenderBox;
-        final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-
-        final position = RelativeRect.fromRect(
-          Rect.fromPoints(
-            button.localToGlobal(Offset.zero, ancestor: overlay),
-            button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
-          ),
-          Offset.zero & overlay.size,
-        );
-
-        final selected = await showMenu<String>(
-          context: context,
-          color: theme.colorScheme.surfaceContainer,
-          position: position,
-          items: [
-            PopupMenuItem<String>(
-              value: 'edit',
-              child: Row(
-                children: [
-                  Icon(Icons.edit_note_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Text('Edit', style: TextStyle(color: theme.colorScheme.onSurface)),
-                ],
-              ),
-            ),
-            PopupMenuItem<String>(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Icons.delete_outline, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Text('Delete', style: TextStyle(color: theme.colorScheme.onSurface)),
-                ],
-              ),
-            ),
-          ],
-        );
-
-        if (selected == 'edit') onEdit();
-        if (selected == 'delete') onDelete();
-      },
+      onTap: () => show(
+        context: context,
+        targetKey: key,
+        onEdit: onEdit,
+        onDelete: onDelete,
+      ),
       child: const SizedBox(
-        width: 20,
-        height: 20,
+        width: 24,
+        height: 24,
         child: Icon(Icons.more_vert_rounded, color: Colors.grey, size: 20),
       ),
     );
