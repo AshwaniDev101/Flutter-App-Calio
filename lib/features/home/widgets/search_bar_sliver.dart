@@ -66,7 +66,7 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                     ),
                     textAlignVertical: TextAlignVertical.center,
                     decoration: InputDecoration(
-                      hintText: 'Search foods...',
+                      hintText: 'Search...',
                       hintStyle: TextStyle(
                         color: colorScheme.onSurfaceVariant,
                         fontSize: 13,

@@ -86,3 +86,5 @@ web/build/
 /.firebaserc
 /lib/core/secrets/app_secrets.dart
 /lib/core/secrets/
+# Widget Preview related
+.widget_preview/

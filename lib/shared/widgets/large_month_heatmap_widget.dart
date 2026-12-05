@@ -260,26 +260,33 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
-              onTap: _goToToday,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Today',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSecondaryContainer,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
+            // InkWell(
+            //   onTap: _goToToday,
+            //   borderRadius: BorderRadius.circular(8),
+            //   child: Container(
+            //     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            //     decoration: BoxDecoration(
+            //       color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.6),
+            //       borderRadius: BorderRadius.circular(8),
+            //     ),
+            //     child: Row(
+            //       children: [
+            //
+            //         Icon(Icons.bookmark_border,size: 14,),
+            //         SizedBox(width: 8,),
+            //         Text(
+            //           'Today',
+            //           style: theme.textTheme.labelSmall?.copyWith(
+            //             fontSize: 11,
+            //             fontWeight: FontWeight.w600,
+            //             color: theme.colorScheme.onSecondaryContainer,
+            //           ),
+            //         ),
+            //       ],
+            //     ),
+            //   ),
+            // ),
+            // const SizedBox(width: 6),
             InkWell(
               onTap: () => _changeMonth(-1),
               borderRadius: BorderRadius.circular(8),
@@ -515,56 +522,70 @@ class _LargeHeatmapCell extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: isToday ? const EdgeInsets.symmetric(horizontal: 4, vertical: 1) : EdgeInsets.zero,
-                      decoration: isToday
-                          ? BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              borderRadius: BorderRadius.circular(5),
-                            )
-                          : null,
-                      child: Text(
-                        '${dayData.dayNumber}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10,
-                          fontWeight: isToday || isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color: isToday
-                              ? theme.colorScheme.onPrimary
-                              : dayData.isCurrentMonth
-                                  ? textColor
-                                  : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                        ),
+                    // Container(
+                    //   padding: isToday ? const EdgeInsets.symmetric(horizontal: 4, vertical: 1) : EdgeInsets.zero,
+                    //   decoration: isToday
+                    //       ? BoxDecoration(
+                    //           color: theme.colorScheme.primary,
+                    //           borderRadius: BorderRadius.circular(5),
+                    //         )
+                    //       : null,
+                    //   child: Text(
+                    //     '${dayData.dayNumber}',
+                    //     style: theme.textTheme.labelSmall?.copyWith(
+                    //       fontSize: 10,
+                    //       fontWeight: isToday || isSelected ? FontWeight.w800 : FontWeight.w600,
+                    //       color: isToday
+                    //           ? theme.colorScheme.onPrimary
+                    //           : dayData.isCurrentMonth
+                    //               ? textColor
+                    //               : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    //     ),
+                    //   ),
+                    // ),
+
+
+                    if(!isToday)
+                      Text(
+                      '${dayData.dayNumber}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: dayData.isCurrentMonth
+                            ? textColor
+                            : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                       ),
                     ),
                     if (isToday && !isSelected)
-                      Container(
-                        width: 4.5,
-                        height: 4.5,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                      Icon(Icons.bookmark_border, size: 18,)
+                      // Container(
+                      //   width: 4.5,
+                      //   height: 4.5,
+                      //   decoration: BoxDecoration(
+                      //     color: theme.colorScheme.primary,
+                      //     shape: BoxShape.circle,
+                      //   ),
+                      // ),
                   ],
                 ),
-                if (calorieText.isNotEmpty)
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '$calorieText kcal',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: textColor,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox(height: 8),
+                // if (calorieText.isNotEmpty)
+                //   Align(
+                //     alignment: Alignment.bottomRight,
+                //     child: FittedBox(
+                //       fit: BoxFit.scaleDown,
+                //       child: Text(
+                //         '$calorieText kcal',
+                //         style: TextStyle(
+                //           fontSize: 9,
+                //           fontWeight: FontWeight.w700,
+                //           color: textColor,
+                //           letterSpacing: -0.2,
+                //         ),
+                //       ),
+                //     ),
+                //   )
+                // else
+                //   const SizedBox(height: 8),
               ],
             ),
           ),
