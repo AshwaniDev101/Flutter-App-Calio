@@ -70,7 +70,7 @@ class SortOptionMenu extends StatelessWidget {
         return AdaptiveMenuButton<SortField>(
           icon: icon,
           tooltip: tooltip,
-          sheetTitle: 'Sort Foods',
+          sheetTitle: 'Sort',
           listenable: viewModel,
           headerActionBuilder: (context) => _buildDirectionToggle(context),
           sectionsBuilder: () => [

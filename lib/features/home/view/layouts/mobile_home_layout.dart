@@ -5,6 +5,7 @@ import '../../../../shared/widgets/month_heatmap_widget.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../models/food_stats.dart';
 import '../../viewmodel/home_view_model.dart';
+import '../../widgets/active_sort_bar_sliver.dart';
 import '../../widgets/calorie_counter_sliver_app_bar.dart';
 import '../../widgets/food_list_sliver.dart';
 import '../../widgets/search_bar_sliver.dart';
@@ -37,6 +38,7 @@ class MobileHomeLayout extends StatelessWidget {
           ),
         ),
         MySearchBarSliver(viewModel: vm),
+        ActiveSortBarSliver(viewModel: vm),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 12.0),
           sliver: FoodListSliver(

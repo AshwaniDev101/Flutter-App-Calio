@@ -8,6 +8,7 @@ import '../../../user_history/view/calorie_history_page.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../models/food_stats.dart';
 import '../../viewmodel/home_view_model.dart';
+import '../../widgets/active_sort_bar_sliver.dart';
 import '../../widgets/calorie_appbar_title.dart';
 import '../../widgets/calorie_bar/calorie_bar_rounded.dart';
 import '../../widgets/calorie_bar/calorie_config.dart';
@@ -283,7 +284,8 @@ class DesktopHomeLayout extends StatelessWidget {
               physics: const BouncingScrollPhysics(),
               slivers: [
                 MySearchBarSliver(viewModel: vm),
-                const SliverPadding(padding: EdgeInsets.only(top: 10)),
+                ActiveSortBarSliver(viewModel: vm),
+                const SliverPadding(padding: EdgeInsets.only(top: 4)),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: FoodListSliver(

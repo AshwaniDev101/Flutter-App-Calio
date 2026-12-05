@@ -1,18 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../database/shared_preference/sort_preferences.dart';
 import '../models/food_stats.dart';
 import 'food_manager.dart';
 
 enum SortField {
-  name('Name', Icons.sort_by_alpha_rounded),
-  calories('Calories', Icons.local_fire_department_rounded),
-  consumed('Logged Today', Icons.restaurant_rounded),
-  calDensity('Calorie Density', Icons.bolt_rounded);
+  name('by name', Icons.sort_by_alpha_rounded),
+  calories('by calories', Icons.local_fire_department_rounded),
+  consumed('by logged today', Icons.restaurant_rounded),
+  calDensity('by calorie density', Icons.bolt_rounded);
 
   final String label;
   final IconData icon;
 
   const SortField(this.label, this.icon);
+}
+
+enum SortOption {
+  nameAsc('by name (A–Z)', SortField.name, true),
+  nameDesc('by name (Z–A)', SortField.name, false),
+  calAsc('by calories (Low to High)', SortField.calories, true),
+  calDesc('by calories (High to Low)', SortField.calories, false),
+  consumedAsc('by logged today (Least to Most)', SortField.consumed, true),
+  consumedDesc('by logged today (Most to Least)', SortField.consumed, false),
+  calDensityAsc('by calorie density (Low to High)', SortField.calDensity, true),
+  calDensityDesc('by calorie density (High to Low)', SortField.calDensity, false);
+
+  final String label;
+  final SortField field;
+  final bool isAscending;
+
+  const SortOption(this.label, this.field, this.isAscending);
+
+  static SortOption fromFieldAndDirection(SortField field, bool isAscending) {
+    return SortOption.values.firstWhere(
+      (o) => o.field == field && o.isAscending == isAscending,
+      orElse: () => SortOption.nameAsc,
+    );
+  }
 }
 
 enum SortType {
@@ -38,10 +64,50 @@ class CalorieCounterViewModel extends ChangeNotifier {
   SortField _sortField = SortField.name;
   bool _isAscending = true;
 
+  final Map<SortField, bool> _fieldDirections = {
+    SortField.name: true,
+    SortField.calories: false,
+    SortField.consumed: false,
+    SortField.calDensity: false,
+  };
+
   CalorieCounterViewModel({
     required this.pageDateTime,
     required this.isOldPage,
-  });
+  }) {
+    _loadPersistedSortOptions();
+  }
+
+  Future<void> _loadPersistedSortOptions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final sortPrefs = SortPreferences(prefs);
+
+    for (final field in SortField.values) {
+      final savedDir = sortPrefs.getFieldDirection(field.name);
+      if (savedDir != null) {
+        _fieldDirections[field] = savedDir;
+      }
+    }
+
+    final activeOptionName = sortPrefs.activeSortOptionName;
+    if (activeOptionName != null) {
+      final matched = SortOption.values.firstWhere(
+        (o) => o.name == activeOptionName,
+        orElse: () => SortOption.nameAsc,
+      );
+      _sortField = matched.field;
+      _isAscending = matched.isAscending;
+      _fieldDirections[matched.field] = matched.isAscending;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _persistSortOptions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final sortPrefs = SortPreferences(prefs);
+    await sortPrefs.setActiveSortOptionName(sortOption.name);
+    await sortPrefs.setFieldDirection(_sortField.name, _isAscending);
+  }
 
   String get searchQuery => _searchQuery;
 
@@ -52,15 +118,28 @@ class CalorieCounterViewModel extends ChangeNotifier {
 
   SortField get sortField => _sortField;
 
+  SortOption get sortOption => SortOption.fromFieldAndDirection(_sortField, _isAscending);
+
+  String get activeSortText => 'Sort ${_sortField.label}';
+
+  set updateSortOption(SortOption option) {
+    _sortField = option.field;
+    _isAscending = option.isAscending;
+    _fieldDirections[option.field] = option.isAscending;
+    _persistSortOptions();
+    notifyListeners();
+  }
+
   set updateSortField(SortField field) {
     if (_sortField == field) {
       // Re-tapping active field flips direction
       _isAscending = !_isAscending;
     } else {
       _sortField = field;
-      // Default directions: Name -> Ascending (A-Z), others -> Descending (High-Low / Most Consumed)
-      _isAscending = field == SortField.name;
+      _isAscending = _fieldDirections[field] ?? (field == SortField.name);
     }
+    _fieldDirections[field] = _isAscending;
+    _persistSortOptions();
     notifyListeners();
   }
 
@@ -68,11 +147,15 @@ class CalorieCounterViewModel extends ChangeNotifier {
 
   set updateIsAscending(bool value) {
     _isAscending = value;
+    _fieldDirections[_sortField] = value;
+    _persistSortOptions();
     notifyListeners();
   }
 
   void toggleSortDirection() {
     _isAscending = !_isAscending;
+    _fieldDirections[_sortField] = _isAscending;
+    _persistSortOptions();
     notifyListeners();
   }
 
@@ -127,6 +210,8 @@ class CalorieCounterViewModel extends ChangeNotifier {
         _isAscending = true;
         break;
     }
+    _fieldDirections[_sortField] = _isAscending;
+    _persistSortOptions();
     notifyListeners();
   }
 
