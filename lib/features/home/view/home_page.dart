@@ -5,6 +5,7 @@ import '../../../core/helpers/platform_helper.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
 import '../models/food_stats.dart';
 import '../viewmodel/home_view_model.dart';
+import 'add_edit_dialog.dart';
 import 'layouts/desktop_home_layout.dart';
 import 'layouts/mobile_home_layout.dart';
 
@@ -57,6 +58,18 @@ class _CalorieCounterPageBody extends StatelessWidget {
                 heatmapData: heatmapData,
               ),
       ),
+      floatingActionButton: isWide
+          ? null
+          : FloatingActionButton(
+              onPressed: () {
+                DietFoodDialog.add(
+                  context,
+                  (id, name, cal, weight) => vm.addFood(id, name, cal, weight),
+                );
+              },
+              tooltip: 'Add food item',
+              child: const Icon(Icons.add_rounded),
+            ),
     );
   }
 }

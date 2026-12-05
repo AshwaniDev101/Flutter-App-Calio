@@ -23,6 +23,8 @@ class MobileHomeLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
@@ -46,7 +48,7 @@ class MobileHomeLayout extends StatelessWidget {
             historyViewModel: context.read<CalorieHistoryViewModel>(),
           ),
         ),
-        const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
+        SliverPadding(padding: EdgeInsets.only(bottom: 112 + bottomInset)),
       ],
     );
   }

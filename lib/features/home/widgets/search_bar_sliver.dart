@@ -1,7 +1,6 @@
 import 'package:calio/core/helpers/platform_helper.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/menus/sort_option_menu.dart';
-import '../view/add_edit_dialog.dart';
 import '../viewmodel/home_view_model.dart';
 
 class MySearchBarSliver extends StatefulWidget {
@@ -105,42 +104,6 @@ class _SearchBarState extends State<MySearchBarSliver> with WidgetsBindingObserv
                 ),
               ),
               const SizedBox(width: 8),
-              InkWell(
-                onTap: () {
-                  DietFoodDialog.add(
-                    context,
-                    (id, name, cal, weight) => widget.viewModel.addFood(id, name, cal, weight),
-                  );
-                },
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.add_rounded,
-                        color: colorScheme.onPrimaryContainer,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'New',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               SortOptionMenu(viewModel: widget.viewModel),
             ],
           ),

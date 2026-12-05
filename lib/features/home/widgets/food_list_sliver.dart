@@ -8,105 +8,177 @@ import '../view/add_edit_dialog.dart';
 import '../viewmodel/home_view_model.dart';
 import '../viewmodel/food_manager.dart';
 
-class FoodListSliver extends StatelessWidget {
+class FoodListSliver extends StatefulWidget {
   final CalorieCounterViewModel viewModel;
   final CalorieHistoryViewModel historyViewModel;
 
-  const FoodListSliver({required this.viewModel, super.key, required this.historyViewModel});
+  const FoodListSliver({
+    required this.viewModel,
+    super.key,
+    required this.historyViewModel,
+  });
+
+  @override
+  State<FoodListSliver> createState() => _FoodListSliverState();
+}
+
+class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
+  late final Animation<Offset> _slideAnimation;
+  late final Animation<double> _fadeAnimation;
+
+  DateTime? _lastDateTime;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0.0, -0.03), // Subtle bob down from slightly above
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _animController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.35, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    _lastDateTime = widget.viewModel.pageDateTime;
+    _animController.value = 1.0;
+  }
+
+  @override
+  void didUpdateWidget(covariant FoodListSliver oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.viewModel.pageDateTime != _lastDateTime) {
+      _lastDateTime = widget.viewModel.pageDateTime;
+      _animController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return StreamBuilder<List<FoodItemDisplay>>(
-      stream: viewModel.watchMergedFoodList,
+      stream: widget.viewModel.watchMergedFoodList,
       builder: (context, snapshot) {
         final foods = snapshot.data ?? [];
-        final query = viewModel.searchQuery.toLowerCase().trim();
+        final query = widget.viewModel.searchQuery.toLowerCase().trim();
 
         final filteredFoods = foods.where((f) {
           if (query.isEmpty) return true;
           return f.name.toLowerCase().contains(query);
         }).toList();
 
+        Widget contentSliver;
+
         if (filteredFoods.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 24),
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+          contentSliver = SliverToBoxAdapter(
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 24),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+                  ),
                 ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.restaurant_rounded,
-                    size: 40,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    query.isEmpty ? 'No food items in library' : 'No matching food items found',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.restaurant_rounded,
+                      size: 40,
+                      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    query.isEmpty
-                        ? 'Tap "+ New" above to start adding food items.'
-                        : 'Try searching for something else or tap "+ New" to add it.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: theme.colorScheme.onSurfaceVariant,
+                    const SizedBox(height: 12),
+                    Text(
+                      query.isEmpty ? 'No food items in library' : 'No matching food items found',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      query.isEmpty
+                          ? 'Tap "+" below to start adding food items.'
+                          : 'Try searching for something else or tap "+" below to add it.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             ),
           );
+        } else {
+          filteredFoods.sort((a, b) {
+            final cmp = switch (widget.viewModel.sortField) {
+              SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+              SortField.calories => a.calories.compareTo(b.calories),
+              SortField.consumed => a.count.compareTo(b.count),
+              SortField.calDensity => (a.weight > 0 ? a.calories / a.weight : 0)
+                  .compareTo(b.weight > 0 ? b.calories / b.weight : 0),
+            };
+            return widget.viewModel.isAscending ? cmp : -cmp;
+          });
+
+          contentSliver = SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final food = filteredFoods[index];
+              final barColor = context.dynamicPaletteColors.colorAtIndex(index);
+
+              return SlideTransition(
+                position: _slideAnimation,
+                child: _FoodCard(
+                  key: ValueKey(food.id),
+                  food: food,
+                  barColor: barColor,
+                  onQuantityChange: widget.viewModel.onQuantityChange,
+                  onEdit: () => DietFoodDialog.edit(
+                    context,
+                    food.id,
+                    food.name,
+                    food.calories,
+                    food.weight,
+                    (id, name, cal, weight) => widget.viewModel.editFood(id, name, cal, weight),
+                  ),
+                  onDelete: () => widget.viewModel.deleteFood(food.id),
+                ),
+              );
+            }, childCount: filteredFoods.length),
+          );
         }
 
-        filteredFoods.sort((a, b) {
-          final cmp = switch (viewModel.sortField) {
-            SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-            SortField.calories => a.calories.compareTo(b.calories),
-            SortField.consumed => a.count.compareTo(b.count),
-            SortField.calDensity => (a.weight > 0 ? a.calories / a.weight : 0)
-                .compareTo(b.weight > 0 ? b.calories / b.weight : 0),
-          };
-          return viewModel.isAscending ? cmp : -cmp;
-        });
-
-        return SliverList(
-          delegate: SliverChildBuilderDelegate((context, index) {
-            final food = filteredFoods[index];
-            final barColor = context.dynamicPaletteColors.colorAtIndex(index);
-
-            return _FoodCard(
-              key: ValueKey(food.id),
-              food: food,
-              barColor: barColor,
-              onQuantityChange: viewModel.onQuantityChange,
-              onEdit: () => DietFoodDialog.edit(
-                context,
-                food.id,
-                food.name,
-                food.calories,
-                food.weight,
-                (id, name, cal, weight) => viewModel.editFood(id, name, cal, weight),
-              ),
-              onDelete: () => viewModel.deleteFood(food.id),
-            );
-          }, childCount: filteredFoods.length),
+        return SliverFadeTransition(
+          opacity: _fadeAnimation,
+          sliver: contentSliver,
         );
       },
     );

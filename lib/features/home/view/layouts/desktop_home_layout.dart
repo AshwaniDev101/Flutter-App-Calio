@@ -7,6 +7,7 @@ import '../../../settings/view/settings_page.dart';
 import '../../../user_history/view/calorie_history_page.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../models/food_stats.dart';
+import '../../view/add_edit_dialog.dart';
 import '../../viewmodel/home_view_model.dart';
 import '../../widgets/active_sort_bar_sliver.dart';
 import '../../widgets/calorie_appbar_title.dart';
@@ -270,30 +271,43 @@ class DesktopHomeLayout extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                // Text(
-                //   'Search & manage entries',
-                //   style: theme.textTheme.bodySmall?.copyWith(
-                //     color: theme.colorScheme.onSurfaceVariant,
-                //   ),
-                // ),
               ],
             ),
           ),
           Expanded(
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                MySearchBarSliver(viewModel: vm),
-                ActiveSortBarSliver(viewModel: vm),
-                const SliverPadding(padding: EdgeInsets.only(top: 4)),
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: FoodListSliver(
-                    viewModel: vm,
-                    historyViewModel: context.read<CalorieHistoryViewModel>(),
+            child: Stack(
+              children: [
+                CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    MySearchBarSliver(viewModel: vm),
+                    ActiveSortBarSliver(viewModel: vm),
+                    const SliverPadding(padding: EdgeInsets.only(top: 4)),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: FoodListSliver(
+                        viewModel: vm,
+                        historyViewModel: context.read<CalorieHistoryViewModel>(),
+                      ),
+                    ),
+                    const SliverPadding(padding: EdgeInsets.only(bottom: 96)),
+                  ],
+                ),
+                Positioned(
+                  bottom: 16,
+                  right: 16,
+                  child: FloatingActionButton(
+                    heroTag: 'desktop_add_food_fab',
+                    onPressed: () {
+                      DietFoodDialog.add(
+                        context,
+                        (id, name, cal, weight) => vm.addFood(id, name, cal, weight),
+                      );
+                    },
+                    tooltip: 'Add food item',
+                    child: const Icon(Icons.add_rounded),
                   ),
                 ),
-                const SliverPadding(padding: EdgeInsets.only(bottom: 28)),
               ],
             ),
           ),
