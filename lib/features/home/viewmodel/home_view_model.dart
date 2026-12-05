@@ -71,11 +71,20 @@ class CalorieCounterViewModel extends ChangeNotifier {
     SortField.calDensity: false,
   };
 
+  late Stream<List<FoodItemDisplay>> _mergedFoodListStream;
+  late Stream<FoodStats?> _dashboardFoodStatsStream;
+
   CalorieCounterViewModel({
     required this.pageDateTime,
     required this.isOldPage,
   }) {
+    _initStreams();
     _loadPersistedSortOptions();
+  }
+
+  void _initStreams() {
+    _mergedFoodListStream = _foodManager.watchMergedFoodList(pageDateTime);
+    _dashboardFoodStatsStream = _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime);
   }
 
   Future<void> _loadPersistedSortOptions() async {
@@ -216,15 +225,38 @@ class CalorieCounterViewModel extends ChangeNotifier {
   }
 
   void updatePageDateTime(DateTime dateTime) {
-    pageDateTime = dateTime;
-    notifyListeners();
+    if (pageDateTime != dateTime) {
+      pageDateTime = dateTime;
+      _initStreams();
+      notifyListeners();
+    }
   }
 
-  Stream<List<FoodItemDisplay>> get watchMergedFoodList =>
-      _foodManager.watchMergedFoodList(pageDateTime);
+  Stream<List<FoodItemDisplay>> get watchMergedFoodList => _mergedFoodListStream;
 
-  Stream<FoodStats?> get watchCurrentDayDashboardFoodStats =>
-      _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime);
+  Stream<FoodStats?> get watchCurrentDayDashboardFoodStats => _dashboardFoodStatsStream;
+
+  List<FoodItemDisplay> getFilteredAndSortedFoods(List<FoodItemDisplay> foods) {
+    final query = _searchQuery.toLowerCase().trim();
+
+    final filtered = foods.where((f) {
+      if (query.isEmpty) return true;
+      return f.name.toLowerCase().contains(query);
+    }).toList();
+
+    filtered.sort((a, b) {
+      final cmp = switch (_sortField) {
+        SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        SortField.calories => a.calories.compareTo(b.calories),
+        SortField.consumed => a.count.compareTo(b.count),
+        SortField.calDensity => (a.weight > 0 ? a.calories / a.weight : 0)
+            .compareTo(b.weight > 0 ? b.calories / b.weight : 0),
+      };
+      return _isAscending ? cmp : -cmp;
+    });
+
+    return filtered;
+  }
 
   void addFood(String uuid, String name, double calories, double weight) {
     _foodManager.addToAvailableFood(uuid, name, calories, weight);

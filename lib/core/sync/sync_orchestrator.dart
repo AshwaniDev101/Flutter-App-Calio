@@ -81,7 +81,7 @@ class SyncOrchestrator with WidgetsBindingObserver {
       AppLogger.d("SyncOrchestrator: Routing sync to Cloud Engine [isUserInitiated: $isUserInitiated].");
       ref.read(cloudSyncServiceProvider).executeFullSync();
     } else {
-      AppLogger.d("SyncOrchestrator: Sync requested, but app is in Offline mode or user is not signed in.");
+      AppLogger.t("SyncOrchestrator: Sync requested, but app is in Offline mode or user is not signed in.");
     }
   }
 

@@ -43,18 +43,21 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
   }
 
   Stream<List<DailyFoodStat>> watchYearStats(int year) {
-    final yearPrefix = '$year-';
+    final startOfYear = DateTime(year, 1, 1);
+    final startOfNextYear = DateTime(year + 1, 1, 1);
     return (select(consumedFoodHistory)
-          ..where((t) => t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
+          ..where((t) =>
+              t.consumedAt.isBiggerOrEqualValue(startOfYear) &
+              t.consumedAt.isSmallerThanValue(startOfNextYear) &
+              t.deletedAt.isNull() &
+              t.isHardDeleted.equals(false)))
         .watch()
         .map((entries) {
       final Map<String, double> totalsByDate = {};
 
       for (final item in entries) {
         final dateKey = DateTimeHelper.toIsoDateString(item.consumedAt);
-        if (dateKey.startsWith(yearPrefix)) {
-          totalsByDate[dateKey] = (totalsByDate[dateKey] ?? 0.0) + (item.quantity * item.calories);
-        }
+        totalsByDate[dateKey] = (totalsByDate[dateKey] ?? 0.0) + (item.quantity * item.calories);
       }
 
       final list = totalsByDate.entries

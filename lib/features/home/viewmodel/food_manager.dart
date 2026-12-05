@@ -86,11 +86,11 @@ class FoodManager {
           );
         }
 
-        mergedList.sort((a, b) => a.name.compareTo(b.name));
-        AppLogger.d("FoodManager: Streamed ${mergedList.length} total food items for $dateStr (active catalog: ${globalFoodList.length}, consumed logs: ${consumedFoodList.length})");
         return mergedList;
       },
-    ).distinct(_areFoodListsEqual);
+    ).distinct(_areFoodListsEqual).doOnData((mergedList) {
+      AppLogger.t("FoodManager: Streamed ${mergedList.length} total food items for $dateStr");
+    });
   }
 
   static bool _areFoodListsEqual(List<FoodItemDisplay> a, List<FoodItemDisplay> b) {

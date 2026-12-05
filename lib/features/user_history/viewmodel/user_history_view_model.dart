@@ -93,7 +93,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
     heatmap = newHeatmap;
     weeklyStatsList = newWeeklyStatsList;
 
-    AppLogger.i("CalorieHistoryViewModel: Rebuilt derived stats - ${allStatsList.length} daily entries, ${newWeeklyStatsList.length} weekly aggregates, ${newHeatmap.length} heatmap days for year ${pageDateTime.year}");
+    AppLogger.t("CalorieHistoryViewModel: Rebuilt derived stats - ${allStatsList.length} daily entries, ${newWeeklyStatsList.length} weekly aggregates, ${newHeatmap.length} heatmap days for year ${pageDateTime.year}");
   }
 
   Future<void> onDelete(DateTime cardDateTime) async {

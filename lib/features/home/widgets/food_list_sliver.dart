@@ -81,12 +81,8 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
       stream: widget.viewModel.watchMergedFoodList,
       builder: (context, snapshot) {
         final foods = snapshot.data ?? [];
-        final query = widget.viewModel.searchQuery.toLowerCase().trim();
-
-        final filteredFoods = foods.where((f) {
-          if (query.isEmpty) return true;
-          return f.name.toLowerCase().contains(query);
-        }).toList();
+        final filteredFoods = widget.viewModel.getFilteredAndSortedFoods(foods);
+        final isQueryEmpty = widget.viewModel.searchQuery.trim().isEmpty;
 
         Widget contentSliver;
 
@@ -114,7 +110,7 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      query.isEmpty ? 'No food items in library' : 'No matching food items found',
+                      isQueryEmpty ? 'No food items in library' : 'No matching food items found',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -123,7 +119,7 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      query.isEmpty
+                      isQueryEmpty
                           ? 'Tap "+" below to start adding food items.'
                           : 'Try searching for something else or tap "+" below to add it.',
                       style: TextStyle(
@@ -138,17 +134,6 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
             ),
           );
         } else {
-          filteredFoods.sort((a, b) {
-            final cmp = switch (widget.viewModel.sortField) {
-              SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-              SortField.calories => a.calories.compareTo(b.calories),
-              SortField.consumed => a.count.compareTo(b.count),
-              SortField.calDensity => (a.weight > 0 ? a.calories / a.weight : 0)
-                  .compareTo(b.weight > 0 ? b.calories / b.weight : 0),
-            };
-            return widget.viewModel.isAscending ? cmp : -cmp;
-          });
-
           contentSliver = SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
               final food = filteredFoods[index];
