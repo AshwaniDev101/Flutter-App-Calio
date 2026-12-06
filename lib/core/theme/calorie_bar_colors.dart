@@ -16,6 +16,13 @@ class CalorieBarColors extends ThemeExtension<CalorieBarColors> {
     required this.background,
   });
 
+  /// Heatmap semantic aliases
+  Color get neutral => under;
+  Color get transition => success;
+  Color get optimal => warning;
+  Color get over => danger;
+  Color get empty => background;
+
   /// Retrieves the active theme's [CalorieBarColors] extension or fallback
   static CalorieBarColors of(BuildContext context) {
     return Theme.of(context).extension<CalorieBarColors>() ?? CalorieBarColors.light();
@@ -31,7 +38,7 @@ class CalorieBarColors extends ThemeExtension<CalorieBarColors> {
 
   factory CalorieBarColors.dark() => const CalorieBarColors(
         under: Color(0xFF757B9A),
-        success: Color(0xFF5CE1E6),
+        success: Color(0xFF6BCF9D),
         warning: Color(0xFFFFD166),
         danger: Color(0xFFFF897D),
         background: Color(0xFF22263A),
@@ -85,4 +92,5 @@ class CalorieBarColors extends ThemeExtension<CalorieBarColors> {
 
 extension CalorieBarColorsContextX on BuildContext {
   CalorieBarColors get calorieBarColors => CalorieBarColors.of(this);
+  CalorieBarColors get heatmapColors => CalorieBarColors.of(this);
 }

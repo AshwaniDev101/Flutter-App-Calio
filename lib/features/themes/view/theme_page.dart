@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 class ThemesPage extends ConsumerWidget {
@@ -13,28 +14,52 @@ class ThemesPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Theme Settings'),
+        title: const Text('App Theme'),
         centerTitle: true,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: GridView(
-            padding: const EdgeInsets.all(16.0),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 400,
-              mainAxisExtent: 96,
-              crossAxisSpacing: 16.0,
-              mainAxisSpacing: 16.0,
-            ),
-            children: [
-              for (final themeType in AppThemeType.values)
-                _ThemeTile(
-                  themeType: themeType,
-                  currentTheme: currentTheme,
-                  onTap: () => ref.read(themeProvider.notifier).setTheme(themeType),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Select Theme',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Choose how Calio looks to you. Theme settings apply across the app immediately.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 400,
+                    mainAxisExtent: 96,
+                    crossAxisSpacing: 16.0,
+                    mainAxisSpacing: 16.0,
+                  ),
+                  children: [
+                    for (final themeType in AppThemeType.values)
+                      _ThemeTile(
+                        themeType: themeType,
+                        currentTheme: currentTheme,
+                        onTap: () => ref.read(themeProvider.notifier).setTheme(themeType),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

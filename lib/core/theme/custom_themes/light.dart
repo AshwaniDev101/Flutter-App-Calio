@@ -125,7 +125,6 @@ ThemeData get _lightThemeData {
 
     extensions: [
       CalorieBarColors.light(),
-      HeatmapThemeColors.light(),
       DynamicPaletteColors.light(),
     ],
   );

@@ -125,7 +125,6 @@ ThemeData get _darkThemeData {
 
     extensions: [
       CalorieBarColors.dark(),
-      HeatmapThemeColors.dark(),
       DynamicPaletteColors.dark(),
     ],
   );

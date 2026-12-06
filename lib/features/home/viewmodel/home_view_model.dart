@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -83,8 +84,23 @@ class CalorieCounterViewModel extends ChangeNotifier {
   }
 
   void _initStreams() {
-    _mergedFoodListStream = _foodManager.watchMergedFoodList(pageDateTime);
-    _dashboardFoodStatsStream = _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime);
+    _mergedFoodListStream = Stream.multi((controller) {
+      final sub = _foodManager.watchMergedFoodList(pageDateTime).listen(
+        controller.add,
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = () => sub.cancel();
+    });
+
+    _dashboardFoodStatsStream = Stream.multi((controller) {
+      final sub = _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime).listen(
+        controller.add,
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = () => sub.cancel();
+    });
   }
 
   Future<void> _loadPersistedSortOptions() async {

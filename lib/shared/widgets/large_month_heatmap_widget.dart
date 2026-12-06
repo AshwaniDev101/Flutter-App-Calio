@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/helpers/date_time_helper.dart';
-import '../../core/theme/heatmap_theme_colors.dart';
+import '../../core/theme/calorie_bar_colors.dart';
 import '../../features/home/models/food_stats.dart';
 
 /// A full-size calendar heatmap widget designed for desktop layouts.
@@ -72,7 +72,7 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
     widget.onDateSelected?.call(now);
   }
 
-  Color _getColor(double calories, HeatmapThemeColors colors) {
+  Color _getColor(double calories, CalorieBarColors colors) {
     if (calories > 0 && calories <= 1500) {
       final double alpha = (calories / 1500).clamp(0.2, 1.0);
       return colors.neutral.withValues(alpha: alpha);
@@ -343,7 +343,7 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
     );
   }
 
-  Widget _buildLegend(ThemeData theme, HeatmapThemeColors colors) {
+  Widget _buildLegend(ThemeData theme, CalorieBarColors colors) {
     final legendItems = [
       _LegendItem(label: '0', color: colors.empty, isBordered: true),
       _LegendItem(label: '≤1.5k', color: colors.neutral),
@@ -378,9 +378,9 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
                   borderRadius: BorderRadius.circular(3),
                   border: item.isBordered
                       ? Border.all(
-                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-                          width: 0.8,
-                        )
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                    width: 0.8,
+                  )
                       : null,
                 ),
               ),
@@ -478,8 +478,8 @@ class _LargeHeatmapCell extends StatelessWidget {
     final effectiveBgColor = dayData.isCurrentMonth
         ? color
         : color == context.heatmapColors.empty
-            ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2)
-            : color.withValues(alpha: 0.3);
+        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2)
+        : color.withValues(alpha: 0.3);
 
     return Tooltip(
       message: tooltipMessage,
@@ -501,18 +501,18 @@ class _LargeHeatmapCell extends StatelessWidget {
                 color: isSelected
                     ? theme.colorScheme.primary
                     : isToday
-                        ? theme.colorScheme.primary.withValues(alpha: 0.6)
-                        : theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+                    ? theme.colorScheme.primary.withValues(alpha: 0.6)
+                    : theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
                 width: isSelected ? 1.8 : (isToday ? 1.4 : 0.7),
               ),
               boxShadow: isSelected
                   ? [
-                      BoxShadow(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.22),
-                        blurRadius: 5,
-                        offset: const Offset(0, 1.5),
-                      ),
-                    ]
+                BoxShadow(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.22),
+                  blurRadius: 5,
+                  offset: const Offset(0, 1.5),
+                ),
+              ]
                   : null,
             ),
             child: Column(
@@ -547,25 +547,25 @@ class _LargeHeatmapCell extends StatelessWidget {
 
                     if(!isToday)
                       Text(
-                      '${dayData.dayNumber}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: dayData.isCurrentMonth
-                            ? textColor
-                            : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                        '${dayData.dayNumber}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: dayData.isCurrentMonth
+                              ? textColor
+                              : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                        ),
                       ),
-                    ),
                     if (isToday && !isSelected)
                       Icon(Icons.bookmark_border, size: 18,)
-                      // Container(
-                      //   width: 4.5,
-                      //   height: 4.5,
-                      //   decoration: BoxDecoration(
-                      //     color: theme.colorScheme.primary,
-                      //     shape: BoxShape.circle,
-                      //   ),
-                      // ),
+                    // Container(
+                    //   width: 4.5,
+                    //   height: 4.5,
+                    //   decoration: BoxDecoration(
+                    //     color: theme.colorScheme.primary,
+                    //     shape: BoxShape.circle,
+                    //   ),
+                    // ),
                   ],
                 ),
                 // if (calorieText.isNotEmpty)

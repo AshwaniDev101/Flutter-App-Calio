@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/helpers/progress_visuals_helper.dart';
+import '../../../../shared/widgets/compact_heatmap_widget.dart';
+import '../../../../shared/widgets/large_month_heatmap_widget.dart';
 import '../../../../shared/widgets/month_heatmap_widget.dart';
 import '../../../settings/view/settings_page.dart';
 import '../../../user_history/view/calorie_history_page.dart';
@@ -237,17 +239,37 @@ class DesktopHomeLayout extends StatelessWidget {
   }
 
   Widget _buildHeatmapSection(ThemeData theme, {bool isCompact = false}) {
+
+
+    // return MonthHeatmapWidget(
+    //   currentDateTime: vm.pageDateTime,
+    //   heatmapData: heatmapData,
+    // );
     if (isCompact) {
-      return MonthHeatmapWidget(
+
+      return CompactMonthHeatmap(
         currentDateTime: vm.pageDateTime,
         heatmapData: heatmapData,
+        onDateSelected: vm.updatePageDateTime,
       );
+      // return MonthHeatmapWidget(
+      //   currentDateTime: vm.pageDateTime,
+      //   heatmapData: heatmapData,
+      // );
     }
+
+    return CompactMonthHeatmap(
+      currentDateTime: vm.pageDateTime,
+      heatmapData: heatmapData,
+      onDateSelected: vm.updatePageDateTime,
+    );
     return LargeMonthHeatmapWidget(
       currentDateTime: vm.pageDateTime,
       heatmapData: heatmapData,
       onDateSelected: vm.updatePageDateTime,
     );
+
+
   }
 
   Widget _buildFoodLogPane(BuildContext context, ThemeData theme) {

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/helpers/date_time_helper.dart';
-import '../../core/theme/heatmap_theme_colors.dart';
+import '../../core/theme/calorie_bar_colors.dart';
 import '../../features/home/models/food_stats.dart';
-
-export 'large_month_heatmap_widget.dart';
 
 class MonthHeatmapWidget extends StatelessWidget {
   final DateTime currentDateTime;
@@ -39,7 +37,7 @@ class HeatmapGrid extends StatelessWidget {
 
   int _daysInMonth(DateTime date) => DateTime(date.year, date.month + 1, 0).day;
 
-  Color _getColor(double calories, HeatmapThemeColors heatmapColors) {
+  Color _getColor(double calories, CalorieBarColors heatmapColors) {
     if (calories > 0 && calories <= 1500) {
       final double alpha = ((calories / 1500)).clamp(0.0, 1.0);
       return heatmapColors.neutral.withValues(alpha: alpha);

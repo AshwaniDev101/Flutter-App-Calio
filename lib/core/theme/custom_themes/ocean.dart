@@ -125,7 +125,6 @@ ThemeData get _oceanThemeData {
 
     extensions: [
       CalorieBarColors.ocean(),
-      HeatmapThemeColors.ocean(),
       DynamicPaletteColors.ocean(),
     ],
   );

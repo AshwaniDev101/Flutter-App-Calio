@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/widgets/compact_heatmap_widget.dart';
 import '../../../../shared/widgets/month_heatmap_widget.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../models/food_stats.dart';
@@ -32,7 +33,15 @@ class MobileHomeLayout extends StatelessWidget {
         TopProgressSliver(viewModel: vm),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+            padding: const EdgeInsets.symmetric(
+              vertical: 8.0,
+              horizontal: 12.0,
+            ),
+            // child: CompactMonthHeatmap(
+            //   currentDateTime: vm.pageDateTime,
+            //   heatmapData: heatmapData,
+            //   onDateSelected: vm.updatePageDateTime,
+            // ),
             child: MonthHeatmapWidget(
               currentDateTime: vm.pageDateTime,
               heatmapData: heatmapData,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/google_sign_in_card.dart';
 import '../../import_exporter/view/import_exporter_page.dart';
+import '../../themes/view/theme_page.dart';
 import '../../trash/view/trash_page.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -37,6 +38,44 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 const GoogleSignInCard(),
+                const SizedBox(height: 28),
+                Text(
+                  'Appearance',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  elevation: 0,
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    leading: CircleAvatar(
+                      backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      child: Icon(Icons.palette_outlined, color: theme.colorScheme.primary),
+                    ),
+                    title: Text(
+                      'App Theme',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text('Current theme: ${currentTheme.label}'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ThemesPage()),
+                      );
+                    },
+                  ),
+                ),
                 const SizedBox(height: 28),
                 Text(
                   'Data & Trash',
@@ -99,86 +138,8 @@ class SettingsPage extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 28),
-                Text(
-                  'App Theme',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 400,
-                    mainAxisExtent: 96,
-                    crossAxisSpacing: 16.0,
-                    mainAxisSpacing: 16.0,
-                  ),
-                  children: [
-                    for (final themeType in AppThemeType.values)
-                      _ThemeTile(
-                        themeType: themeType,
-                        currentTheme: currentTheme,
-                        onTap: () => ref.read(themeProvider.notifier).setTheme(themeType),
-                      ),
-                  ],
-                ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeTile extends StatelessWidget {
-  final AppThemeType themeType;
-  final AppThemeType currentTheme;
-  final VoidCallback onTap;
-
-  const _ThemeTile({
-    required this.themeType,
-    required this.currentTheme,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isSelected = themeType == currentTheme;
-    final theme = Theme.of(context);
-
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isSelected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-          width: isSelected ? 2 : 1,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Center(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            leading: CircleAvatar(
-              backgroundColor: themeType.iconColor.withValues(alpha: 0.2),
-              child: Icon(Icons.palette, color: themeType.iconColor),
-            ),
-            title: Text(
-              themeType.label,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(themeType.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: isSelected ? Icon(Icons.check_circle, color: theme.colorScheme.primary) : null,
           ),
         ),
       ),
