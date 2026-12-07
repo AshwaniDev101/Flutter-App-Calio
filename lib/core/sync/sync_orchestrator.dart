@@ -55,31 +55,25 @@ class SyncOrchestrator with WidgetsBindingObserver {
       final currentUser = ref.read(firebaseAuthProvider).currentUser;
       if (mode.isCloud && currentUser != null) {
         AppLogger.d("SyncOrchestrator: App resumed. Triggering Cloud Sync...");
-        ref.read(cloudSyncServiceProvider).executeFullSync();
+        ref.read(cloudSyncServiceProvider).executeFullSync(pullRemote: true);
       }
     }
   }
 
-  void triggerSync({bool isUserInitiated = true}) {
-    if (isUserInitiated) {
-      _debounceTimer?.cancel();
-      _debounceTimer = null;
-      _executeSync(isUserInitiated: true);
-    } else {
-      _debounceTimer?.cancel();
-      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-        _executeSync(isUserInitiated: false);
-      });
-    }
+  void triggerSync({bool isUserInitiated = true, bool pullRemote = false}) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(Duration(milliseconds: isUserInitiated ? 300 : 500), () {
+      _executeSync(isUserInitiated: isUserInitiated, pullRemote: pullRemote);
+    });
   }
 
-  void _executeSync({required bool isUserInitiated}) {
+  void _executeSync({required bool isUserInitiated, required bool pullRemote}) {
     final mode = ref.read(syncModeProvider);
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
 
     if (mode.isCloud && currentUser != null) {
-      AppLogger.d("SyncOrchestrator: Routing sync to Cloud Engine [isUserInitiated: $isUserInitiated].");
-      ref.read(cloudSyncServiceProvider).executeFullSync();
+      AppLogger.d("SyncOrchestrator: Routing sync to Cloud Engine [isUserInitiated: $isUserInitiated, pullRemote: $pullRemote].");
+      ref.read(cloudSyncServiceProvider).executeFullSync(pullRemote: pullRemote);
     } else {
       AppLogger.t("SyncOrchestrator: Sync requested, but app is in Offline mode or user is not signed in.");
     }

@@ -18,22 +18,22 @@ class TimestampHelper {
         '${now.millisecond}_${now.microsecond}';
   }
 
-  /// Safely converts various timestamp input types (DateTime, int/double epoch ms, ISO string, Firestore Timestamp) into DateTime.
+  /// Safely converts various timestamp input types (DateTime, int/double epoch ms, ISO string, Firestore Timestamp) into local DateTime.
   static DateTime? parseToDateTime(dynamic input) {
     if (input == null) return null;
-    if (input is DateTime) return input;
+    if (input is DateTime) return input.toLocal();
     if (input is int) {
-      return DateTime.fromMillisecondsSinceEpoch(input);
+      return DateTime.fromMillisecondsSinceEpoch(input).toLocal();
     }
     if (input is double) {
-      return DateTime.fromMillisecondsSinceEpoch(input.toInt());
+      return DateTime.fromMillisecondsSinceEpoch(input.toInt()).toLocal();
     }
 
     // Handles Firestore Timestamp objects (or objects with a .toDate() method)
     try {
       final dynamic d = input;
       final res = d.toDate();
-      if (res is DateTime) return res;
+      if (res is DateTime) return res.toLocal();
     } catch (_) {}
 
     final str = input.toString().trim();
@@ -41,11 +41,11 @@ class TimestampHelper {
 
     final intVal = int.tryParse(str);
     if (intVal != null && intVal > 100000000) {
-      return DateTime.fromMillisecondsSinceEpoch(intVal);
+      return DateTime.fromMillisecondsSinceEpoch(intVal).toLocal();
     }
 
     try {
-      return DateTime.parse(str);
+      return DateTime.parse(str).toLocal();
     } catch (_) {
       return null;
     }

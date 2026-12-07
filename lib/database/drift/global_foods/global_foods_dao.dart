@@ -139,6 +139,16 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
     final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
     final DateTime? deletedAt = TimestampHelper.parseToDateTime(data['deletedAt']);
 
+    // Skip redundant database writes if local record is already identical
+    if (existing != null &&
+        existing.cloudSyncStatus == 0 &&
+        existing.name == name &&
+        existing.calories == calories &&
+        existing.weight == weight &&
+        existing.deletedAt == deletedAt) {
+      return;
+    }
+
     AppLogger.d("GlobalFoodsDao: Upserting global food '$name' from cloud (uuid: $uuid, deletedAt: $deletedAt)");
 
     final companion = GlobalFoodsCompanion(

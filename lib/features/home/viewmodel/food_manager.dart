@@ -65,15 +65,17 @@ class FoodManager {
       _watchGlobalDietFood(),
       _watchConsumedFood(dateTime),
       (globalFoodList, consumedFoodList) {
-        final Map<String, ConsumedFoodHistoryEntry> consumedMap = {
-          for (final c in consumedFoodList) (c.globalFoodId ?? c.uuid): c
-        };
+        final Map<String, double> consumedCounts = {};
+
+        for (final c in consumedFoodList) {
+          final key = (c.globalFoodId != null && c.globalFoodId!.isNotEmpty) ? c.globalFoodId! : c.uuid;
+          consumedCounts[key] = (consumedCounts[key] ?? 0.0) + c.quantity;
+        }
 
         final List<FoodItemDisplay> mergedList = [];
 
         for (final gFood in globalFoodList) {
-          final consumed = consumedMap[gFood.uuid];
-          final count = consumed?.quantity ?? 0.0;
+          final count = consumedCounts[gFood.uuid] ?? 0.0;
 
           mergedList.add(
             FoodItemDisplay(

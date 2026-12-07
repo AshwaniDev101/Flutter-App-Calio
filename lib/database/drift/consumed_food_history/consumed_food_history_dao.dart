@@ -94,41 +94,69 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       final start = DateTimeHelper.startOfDay(dateTime);
       final end = DateTimeHelper.endOfDay(dateTime);
 
-      final existing = await (select(consumedFoodHistory)
-            ..where((t) => t.globalFoodId.equals(globalFoodId) & t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull() & t.isHardDeleted.equals(false)))
-          .getSingleOrNull();
+      final existingList = await (select(consumedFoodHistory)
+            ..where((t) =>
+                (t.globalFoodId.equals(globalFoodId) | t.uuid.equals(globalFoodId)) &
+                t.consumedAt.isBetweenValues(start, end) &
+                t.isHardDeleted.equals(false))
+            ..orderBy([(t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc)]))
+          .get();
 
-      final currentQuantity = existing?.quantity ?? 0.0;
-      final newQuantity = currentQuantity + deltaCount;
+      final activeEntries = existingList.where((e) => e.deletedAt == null).toList();
+      final totalCurrentQuantity = activeEntries.fold<double>(0.0, (sum, e) => sum + e.quantity);
+      final newTotalQuantity = totalCurrentQuantity + deltaCount;
 
-      AppLogger.d("ConsumedFoodHistoryDao: Changing count for globalFoodId '$globalFoodId' ('$name'). Current: $currentQuantity, Delta: $deltaCount, New: $newQuantity");
+      AppLogger.d("ConsumedFoodHistoryDao: Changing count for globalFoodId '$globalFoodId' ('$name'). Current: $totalCurrentQuantity, Delta: $deltaCount, New: $newTotalQuantity");
 
-      if (newQuantity <= 0) {
-        if (existing != null) {
-          AppLogger.d("ConsumedFoodHistoryDao: Quantity reached <= 0. Soft deleting consumed entry (uuid: ${existing.uuid})");
-          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(existing.uuid))).write(
+      if (newTotalQuantity <= 0) {
+        final now = DateTime.now();
+        for (final entry in activeEntries) {
+          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(entry.uuid))).write(
             ConsumedFoodHistoryCompanion(
               quantity: const Value(0.0),
-              deletedAt: Value(DateTime.now()),
+              deletedAt: Value(now),
               cloudSyncStatus: const Value(1),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(now),
             ),
           );
         }
       } else {
-        if (existing != null) {
-          AppLogger.d("ConsumedFoodHistoryDao: Updating existing entry quantity to $newQuantity (uuid: ${existing.uuid})");
-          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(existing.uuid))).write(
+        final now = DateTime.now();
+        if (activeEntries.isNotEmpty) {
+          final mainEntry = activeEntries.first;
+
+          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(mainEntry.uuid))).write(
             ConsumedFoodHistoryCompanion(
-              quantity: Value(newQuantity),
+              quantity: Value(newTotalQuantity),
               deletedAt: const Value(null),
               cloudSyncStatus: const Value(1),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(now),
+            ),
+          );
+
+          for (var i = 1; i < activeEntries.length; i++) {
+            await (update(consumedFoodHistory)..where((t) => t.uuid.equals(activeEntries[i].uuid))).write(
+              ConsumedFoodHistoryCompanion(
+                quantity: const Value(0.0),
+                deletedAt: Value(now),
+                cloudSyncStatus: const Value(1),
+                updatedAt: Value(now),
+              ),
+            );
+          }
+        } else if (existingList.isNotEmpty) {
+          final softDeletedEntry = existingList.first;
+          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(softDeletedEntry.uuid))).write(
+            ConsumedFoodHistoryCompanion(
+              quantity: Value(newTotalQuantity),
+              deletedAt: const Value(null),
+              cloudSyncStatus: const Value(1),
+              updatedAt: Value(now),
             ),
           );
         } else {
           final newUuid = const Uuid().v4();
-          AppLogger.d("ConsumedFoodHistoryDao: Inserting new consumed entry for '$name' with quantity $newQuantity (uuid: $newUuid)");
+          AppLogger.d("ConsumedFoodHistoryDao: Inserting new consumed entry for '$name' with quantity $newTotalQuantity (uuid: $newUuid)");
           await into(consumedFoodHistory).insert(
             ConsumedFoodHistoryCompanion(
               uuid: Value(newUuid),
@@ -136,10 +164,10 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
               name: Value(name),
               calories: Value(itemCalories),
               weight: Value(itemWeight),
-              quantity: Value(newQuantity),
+              quantity: Value(newTotalQuantity),
               consumedAt: Value(dateTime),
               cloudSyncStatus: const Value(1),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(now),
             ),
           );
         }
@@ -279,7 +307,17 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     final rawConsumedAt = data['consumedAt'] ?? data['createdAt'];
     final DateTime consumedAt = TimestampHelper.parseToDateTime(rawConsumedAt) ?? DateTime.now();
 
-    AppLogger.d("ConsumedFoodHistoryDao: Upserted consumed item '$name' ($quantity qty) from cloud (uuid: $uuid)");
+    // Skip redundant database writes if local record is already identical
+    if (existing != null &&
+        existing.cloudSyncStatus == 0 &&
+        existing.quantity == quantity &&
+        existing.globalFoodId == globalFoodId &&
+        existing.name == name &&
+        existing.deletedAt == deletedAt) {
+      return;
+    }
+
+    AppLogger.d("ConsumedFoodHistoryDao: Upserting consumed item '$name' ($quantity qty, globalFoodId: $globalFoodId, consumedAt: $consumedAt) from cloud (uuid: $uuid)");
 
     await into(consumedFoodHistory).insertOnConflictUpdate(
       ConsumedFoodHistoryCompanion(

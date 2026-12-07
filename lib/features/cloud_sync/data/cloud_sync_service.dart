@@ -46,7 +46,7 @@ class CloudSyncService {
     AppLogger.d("CloudSyncService: Starting CloudSync engine for user: ${currentUser.uid}...");
 
     _subscribeToRemoteChanges(sessionStartTime);
-    executeFullSync();
+    executeFullSync(pullRemote: true);
   }
 
   void stop() {
@@ -109,7 +109,7 @@ class CloudSyncService {
     );
   }
 
-  Future<void> executeFullSync() async {
+  Future<void> executeFullSync({bool pullRemote = true}) async {
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
     if (currentUser == null) {
       AppLogger.d("CloudSyncService: No authenticated user. Sync skipped.");
@@ -117,13 +117,16 @@ class CloudSyncService {
     }
     if (!_isRunning || _isSyncing) return;
     _isSyncing = true;
-    AppLogger.d("CloudSyncService: Executing full push/pull sync pipeline...");
+    AppLogger.d("CloudSyncService: Executing sync pipeline (pullRemote: $pullRemote)...");
 
     try {
       int transferred = 0;
       for (final processor in _processors) {
         final pushed = await processor.pushPendingChanges();
-        final pulled = await processor.pullRemoteChanges(0);
+        int pulled = 0;
+        if (pullRemote) {
+          pulled = await processor.pullRemoteChanges(0);
+        }
         transferred += pushed + pulled;
       }
       AppLogger.d("CloudSyncService: Sync pipeline completed successfully (transferred: $transferred items).");
