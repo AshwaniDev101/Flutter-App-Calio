@@ -83,7 +83,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
   }
 
   Future<void> changeConsumedCount({
-    required String globalFoodId,
+    required String depositoryFoodId,
     required String name,
     required double itemCalories,
     required double itemWeight,
@@ -96,7 +96,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
 
       final existingList = await (select(consumedFoodHistory)
             ..where((t) =>
-                (t.globalFoodId.equals(globalFoodId) | t.uuid.equals(globalFoodId)) &
+                (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) &
                 t.consumedAt.isBetweenValues(start, end) &
                 t.isHardDeleted.equals(false))
             ..orderBy([(t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc)]))
@@ -106,7 +106,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       final totalCurrentQuantity = activeEntries.fold<double>(0.0, (sum, e) => sum + e.quantity);
       final newTotalQuantity = totalCurrentQuantity + deltaCount;
 
-      AppLogger.d("ConsumedFoodHistoryDao: Changing count for globalFoodId '$globalFoodId' ('$name'). Current: $totalCurrentQuantity, Delta: $deltaCount, New: $newTotalQuantity");
+      AppLogger.d("ConsumedFoodHistoryDao: Changing count for depositoryFoodId '$depositoryFoodId' ('$name'). Current: $totalCurrentQuantity, Delta: $deltaCount, New: $newTotalQuantity");
 
       if (newTotalQuantity <= 0) {
         final now = DateTime.now();
@@ -160,7 +160,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
           await into(consumedFoodHistory).insert(
             ConsumedFoodHistoryCompanion(
               uuid: Value(newUuid),
-              globalFoodId: Value(globalFoodId),
+              depositoryFoodId: Value(depositoryFoodId),
               name: Value(name),
               calories: Value(itemCalories),
               weight: Value(itemWeight),
@@ -198,19 +198,19 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     );
   }
 
-  Future<void> softDeleteConsumedByGlobalId(String globalFoodId) async {
+  Future<void> softDeleteConsumedByDepositoryId(String depositoryFoodId) async {
     await transaction(() async {
       final items = await (select(consumedFoodHistory)
-            ..where((t) => (t.globalFoodId.equals(globalFoodId) | t.uuid.equals(globalFoodId)) & t.deletedAt.isNull()))
+            ..where((t) => (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) & t.deletedAt.isNull()))
           .get();
 
       if (items.isEmpty) return;
 
       final now = DateTime.now();
-      AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting ${items.length} active consumed log entries for globalFoodId '$globalFoodId'");
+      AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting ${items.length} active consumed log entries for depositoryFoodId '$depositoryFoodId'");
 
       await (update(consumedFoodHistory)
-            ..where((t) => (t.globalFoodId.equals(globalFoodId) | t.uuid.equals(globalFoodId)) & t.deletedAt.isNull()))
+            ..where((t) => (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) & t.deletedAt.isNull()))
           .write(
         ConsumedFoodHistoryCompanion(
           quantity: const Value(0.0),
@@ -299,7 +299,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       return;
     }
 
-    final globalFoodId = data['globalFoodId'] as String?;
+    final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
     final name = data['name'] as String? ?? '';
     final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
     final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
@@ -311,18 +311,18 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     if (existing != null &&
         existing.cloudSyncStatus == 0 &&
         existing.quantity == quantity &&
-        existing.globalFoodId == globalFoodId &&
+        existing.depositoryFoodId == depositoryFoodId &&
         existing.name == name &&
         existing.deletedAt == deletedAt) {
       return;
     }
 
-    AppLogger.d("ConsumedFoodHistoryDao: Upserting consumed item '$name' ($quantity qty, globalFoodId: $globalFoodId, consumedAt: $consumedAt) from cloud (uuid: $uuid)");
+    AppLogger.d("ConsumedFoodHistoryDao: Upserting consumed item '$name' ($quantity qty, depositoryFoodId: $depositoryFoodId, consumedAt: $consumedAt) from cloud (uuid: $uuid)");
 
     await into(consumedFoodHistory).insertOnConflictUpdate(
       ConsumedFoodHistoryCompanion(
         uuid: Value(uuid),
-        globalFoodId: Value(globalFoodId),
+        depositoryFoodId: Value(depositoryFoodId),
         name: Value(name),
         quantity: Value(quantity),
         calories: Value(calories),

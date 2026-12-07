@@ -24,7 +24,7 @@ class ConsumedFoodHistoryRepository {
   }
 
   Future<void> changeConsumedCount({
-    required String globalFoodId,
+    required String depositoryFoodId,
     required String name,
     required double itemCalories,
     required double itemWeight,
@@ -33,7 +33,7 @@ class ConsumedFoodHistoryRepository {
   }) async {
     if (_dao != null) {
       await _dao!.changeConsumedCount(
-        globalFoodId: globalFoodId,
+        depositoryFoodId: depositoryFoodId,
         name: name,
         itemCalories: itemCalories,
         itemWeight: itemWeight,
@@ -44,9 +44,9 @@ class ConsumedFoodHistoryRepository {
     }
   }
 
-  Future<void> softDeleteConsumedByGlobalId(String globalFoodId) async {
+  Future<void> softDeleteConsumedByDepositoryId(String depositoryFoodId) async {
     if (_dao != null) {
-      await _dao!.softDeleteConsumedByGlobalId(globalFoodId);
+      await _dao!.softDeleteConsumedByDepositoryId(depositoryFoodId);
       return;
     }
   }

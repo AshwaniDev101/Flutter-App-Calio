@@ -296,7 +296,7 @@ class TrashPage extends ConsumerWidget {
 }
 
 class _TrashItemCard extends StatelessWidget {
-  final GlobalFood food;
+  final DepositoryFood food;
   final bool isSelected;
   final bool isSelectMode;
   final VoidCallback onTap;

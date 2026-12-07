@@ -10,10 +10,10 @@ import 'core/helpers/platform_helper.dart';
 import 'core/sync/sync_orchestrator.dart';
 import 'core/utils/logger.dart';
 import 'database/drift/consumed_food_history/consumed_food_history_dao.dart';
-import 'database/drift/global_foods/global_foods_dao.dart';
+import 'database/drift/depository_foods/depository_foods_dao.dart';
 import 'database/repository/consumed_food_history_repository.dart';
+import 'database/repository/depository_food_repository.dart';
 import 'database/repository/food_stats_history_repository.dart';
-import 'database/repository/global_food_repository.dart';
 import 'database/shared_preference/layout_preferences.dart';
 import 'features/home/viewmodel/food_manager.dart';
 import 'firebase_options.dart';
@@ -30,10 +30,10 @@ class AppBootstrapper {
 
     final container = ProviderContainer();
 
-    final globalDao = container.read(globalFoodsDaoProvider);
+    final depositoryDao = container.read(depositoryFoodsDaoProvider);
     final consumedDao = container.read(consumedFoodHistoryDaoProvider);
 
-    GlobalFoodRepository.instance.attachDao(globalDao);
+    DepositoryFoodRepository.instance.attachDao(depositoryDao);
     ConsumedFoodHistoryRepository.instance.attachDao(consumedDao);
     FoodStatsHistoryRepository.instance.attachDao(consumedDao);
 

@@ -63,7 +63,7 @@ class TrashViewModel extends Notifier<TrashState> {
     );
   }
 
-  void toggleSelectAll(List<GlobalFood> trashedFoods) {
+  void toggleSelectAll(List<DepositoryFood> trashedFoods) {
     final isAllSelected = trashedFoods.isNotEmpty && state.selectedFoodIds.length == trashedFoods.length;
 
     if (isAllSelected) {
@@ -150,6 +150,6 @@ final trashViewModelProvider = NotifierProvider<TrashViewModel, TrashState>(
   TrashViewModel.new,
 );
 
-final trashFoodsStreamProvider = StreamProvider<List<GlobalFood>>((ref) {
-  return FoodManager.instance.watchTrashGlobalFoods();
+final trashFoodsStreamProvider = StreamProvider<List<DepositoryFood>>((ref) {
+  return FoodManager.instance.watchTrashDepositoryFoods();
 });

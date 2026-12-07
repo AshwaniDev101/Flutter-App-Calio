@@ -95,7 +95,7 @@ class BackupUtils {
       final csvMaps = parseCsvToMaps(fileString);
       if (csvMaps.isNotEmpty) {
         final firstKeys = csvMaps.first.keys.toSet();
-        if (firstKeys.contains('quantity') || firstKeys.contains('consumedAt') || firstKeys.contains('globalFoodId')) {
+        if (firstKeys.contains('quantity') || firstKeys.contains('consumedAt') || firstKeys.contains('globalFoodId') || firstKeys.contains('depositoryFoodId')) {
           rawHistoryMaps = csvMaps;
         } else {
           rawGlobalFoodMaps = csvMaps;
@@ -264,7 +264,7 @@ class BackupUtils {
     }
   }
 
-  /// Generates new unique UUIDs for global foods and consumed entries, remapping globalFoodId references
+  /// Generates new unique UUIDs for depository foods and consumed entries, remapping depositoryFoodId references
   static void prepareForDuplicateImport({
     required List<Map<String, dynamic>> foodMaps,
     required List<Map<String, dynamic>> historyMaps,
@@ -282,9 +282,9 @@ class BackupUtils {
 
     for (var hMap in historyMaps) {
       hMap['uuid'] = const Uuid().v4();
-      final oldGlobalId = hMap['globalFoodId']?.toString();
+      final oldGlobalId = hMap['depositoryFoodId']?.toString() ?? hMap['globalFoodId']?.toString();
       if (oldGlobalId != null && uuidRemap.containsKey(oldGlobalId)) {
-        hMap['globalFoodId'] = uuidRemap[oldGlobalId];
+        hMap['depositoryFoodId'] = uuidRemap[oldGlobalId];
       }
     }
   }
@@ -298,7 +298,7 @@ class BackupUtils {
     return dtA.compareTo(dtB);
   }
 
-  static GlobalFood sanitizeGlobalFood(Map<String, dynamic> rawMap) {
+  static DepositoryFood sanitizeDepositoryFood(Map<String, dynamic> rawMap) {
     final map = Map<String, dynamic>.from(rawMap);
     final nowIso = DateTime.now().toUtc().toIso8601String();
 
@@ -315,7 +315,7 @@ class BackupUtils {
     map['isHardDeleted'] = map['isHardDeleted'] == true;
     map['cloudSyncStatus'] = map['cloudSyncStatus'] is int ? map['cloudSyncStatus'] : int.tryParse(map['cloudSyncStatus']?.toString() ?? '') ?? 1;
 
-    return GlobalFood.fromJson(map);
+    return DepositoryFood.fromJson(map);
   }
 
   static ConsumedFoodHistoryEntry sanitizeConsumedHistory(Map<String, dynamic> rawMap) {
@@ -323,7 +323,7 @@ class BackupUtils {
     final nowIso = DateTime.now().toUtc().toIso8601String();
 
     map['uuid'] ??= const Uuid().v4();
-    map['globalFoodId'] = map['globalFoodId']?.toString();
+    map['depositoryFoodId'] = map['depositoryFoodId']?.toString() ?? map['globalFoodId']?.toString();
     map['name'] ??= 'Consumed Item';
 
     map['calories'] = (map['calories'] as num?)?.toDouble() ?? 0.0;

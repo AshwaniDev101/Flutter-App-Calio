@@ -6,8 +6,8 @@ import 'package:uuid/uuid.dart';
 
 import 'consumed_food_history/consumed_food_history_dao.dart';
 import 'consumed_food_history/consumed_food_history_table.dart';
-import 'global_foods/global_foods_dao.dart';
-import 'global_foods/global_foods_table.dart';
+import 'depository_foods/depository_foods_dao.dart';
+import 'depository_foods/depository_foods_table.dart';
 
 part 'local_database.g.dart';
 
@@ -20,8 +20,8 @@ final localDatabaseProvider = Provider((ref) {
 });
 
 @DriftDatabase(
-  tables: [GlobalFoods, ConsumedFoodHistory],
-  daos: [GlobalFoodsDao, ConsumedFoodHistoryDao],
+  tables: [DepositoryFoods, ConsumedFoodHistory],
+  daos: [DepositoryFoodsDao, ConsumedFoodHistoryDao],
 )
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase([String dbName = 'calio_db'])

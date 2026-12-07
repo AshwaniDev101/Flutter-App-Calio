@@ -42,7 +42,7 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
       for (final item in activePending) {
         await service.pushConsumedFoodToCloud(
           uuid: item.uuid,
-          globalFoodId: item.globalFoodId,
+          depositoryFoodId: item.depositoryFoodId,
           name: item.name,
           quantity: item.quantity,
           calories: item.calories,

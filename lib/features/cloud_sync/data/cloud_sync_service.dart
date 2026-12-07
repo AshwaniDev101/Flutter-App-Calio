@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../database/firebase/auth/firebase_provider.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
-import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
+import '../../../../database/services/firebase/firestore_depository_diet_food_service.dart';
 import 'processors/cloud_consumed_food_processor.dart';
+import 'processors/cloud_depository_food_processor.dart';
 import 'processors/cloud_entity_processor.dart';
-import 'processors/cloud_global_food_processor.dart';
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   return CloudSyncService(ref);
@@ -19,13 +19,13 @@ class CloudSyncService {
   bool _isRunning = false;
   bool _isSyncing = false;
 
-  StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _globalFoodSubscription;
+  StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _depositoryFoodSubscription;
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
 
   bool get isRunning => _isRunning;
 
   List<CloudEntityProcessor> get _processors => [
-        ref.read(cloudGlobalFoodProcessorProvider),
+        ref.read(cloudDepositoryFoodProcessorProvider),
         ref.read(cloudConsumedFoodProcessorProvider),
       ];
 
@@ -57,8 +57,8 @@ class CloudSyncService {
   }
 
   void _cancelSubscriptions() {
-    _globalFoodSubscription?.cancel();
-    _globalFoodSubscription = null;
+    _depositoryFoodSubscription?.cancel();
+    _depositoryFoodSubscription = null;
     _consumedFoodSubscription?.cancel();
     _consumedFoodSubscription = null;
   }
@@ -68,26 +68,26 @@ class CloudSyncService {
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
     if (currentUser == null) return;
 
-    final globalProcessor = ref.read(cloudGlobalFoodProcessorProvider);
+    final depositoryProcessor = ref.read(cloudDepositoryFoodProcessorProvider);
     final consumedProcessor = ref.read(cloudConsumedFoodProcessorProvider);
 
-    final globalService = FirestoreGlobalDietFoodService.instance;
+    final depositoryService = FirestoreDepositoryDietFoodService.instance;
     final consumedService = FirestoreConsumedDietFoodService.instance;
 
-    _globalFoodSubscription = globalService.watchRemoteChanges(sessionStartTime).listen(
+    _depositoryFoodSubscription = depositoryService.watchRemoteChanges(sessionStartTime).listen(
       (docSnapshots) async {
         if (docSnapshots.isEmpty) return;
-        AppLogger.d("CloudSyncService: Realtime update received for global foods (${docSnapshots.length} items)");
+        AppLogger.d("CloudSyncService: Realtime update received for depository foods (${docSnapshots.length} items)");
         for (final doc in docSnapshots) {
           final data = doc.data();
           if (data != null) {
             data['id'] = doc.id;
-            await globalProcessor.processIncomingCloudItem(data);
+            await depositoryProcessor.processIncomingCloudItem(data);
           }
         }
       },
       onError: (e, st) {
-        AppLogger.e("CloudSyncService: Error in global food realtime stream", error: e, stack: st);
+        AppLogger.e("CloudSyncService: Error in depository food realtime stream", error: e, stack: st);
       },
     );
 

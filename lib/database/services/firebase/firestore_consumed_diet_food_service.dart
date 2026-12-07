@@ -45,7 +45,7 @@ class FirestoreConsumedDietFoodService {
       for (final doc in snapshot.docs) {
         try {
           final data = Map<String, dynamic>.from(doc.data());
-          final globalFoodId = data['globalFoodId'] as String?;
+          final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
           final name = data['name'] as String? ?? '';
           final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
           final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
@@ -57,7 +57,7 @@ class FirestoreConsumedDietFoodService {
           list.add(
             ConsumedFoodHistoryEntry(
               uuid: doc.id,
-              globalFoodId: globalFoodId,
+              depositoryFoodId: depositoryFoodId,
               name: name,
               quantity: quantity,
               calories: calories,
@@ -82,7 +82,7 @@ class FirestoreConsumedDietFoodService {
 
   Future<void> pushConsumedFoodToCloud({
     required String uuid,
-    required String? globalFoodId,
+    required String? depositoryFoodId,
     required String name,
     required double quantity,
     required double calories,
@@ -96,7 +96,7 @@ class FirestoreConsumedDietFoodService {
     final colRef = dayRef.collection(FirestoreConstants.colConsumedList);
 
     await colRef.doc(uuid).set({
-      'globalFoodId': globalFoodId,
+      'depositoryFoodId': depositoryFoodId,
       'name': name,
       'quantity': quantity,
       'foodStats': {'calories': calories, 'weight': weight},

@@ -4,28 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/helpers/timestamp_helper.dart';
 import '../../../core/utils/logger.dart';
 import '../local_database.dart';
-import 'global_foods_table.dart';
+import 'depository_foods_table.dart';
 
-part 'global_foods_dao.g.dart';
+part 'depository_foods_dao.g.dart';
 
-final globalFoodsDaoProvider = Provider((ref) {
-  return ref.watch(localDatabaseProvider).globalFoodsDao;
+final depositoryFoodsDaoProvider = Provider((ref) {
+  return ref.watch(localDatabaseProvider).depositoryFoodsDao;
 });
 
-@DriftAccessor(tables: [GlobalFoods])
-class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsDaoMixin {
-  GlobalFoodsDao(super.db);
+@DriftAccessor(tables: [DepositoryFoods])
+class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$DepositoryFoodsDaoMixin {
+  DepositoryFoodsDao(super.db);
 
-  Stream<List<GlobalFood>> watchGlobalFoods() {
-    return (select(globalFoods)
+  Stream<List<DepositoryFood>> watchDepositoryFoods() {
+    return (select(depositoryFoods)
           ..where((t) => t.deletedAt.isNull() & t.isHardDeleted.equals(false))
           ..orderBy([(t) => OrderingTerm(expression: t.name, mode: OrderingMode.asc)]))
         .watch();
   }
 
-  Future<List<GlobalFood>> searchGlobalFoods(String query) {
+  Future<List<DepositoryFood>> searchDepositoryFoods(String query) {
     final cleanQuery = query.trim().toLowerCase();
-    return (select(globalFoods)
+    return (select(depositoryFoods)
           ..where((t) =>
               t.deletedAt.isNull() &
               t.isHardDeleted.equals(false) &
@@ -34,44 +34,44 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
         .get();
   }
 
-  Stream<List<GlobalFood>> watchTrashGlobalFoods() {
-    return (select(globalFoods)
+  Stream<List<DepositoryFood>> watchTrashDepositoryFoods() {
+    return (select(depositoryFoods)
           ..where((t) => t.deletedAt.isNotNull() & t.isHardDeleted.equals(false))
           ..orderBy([(t) => OrderingTerm(expression: t.deletedAt, mode: OrderingMode.desc)]))
         .watch();
   }
 
-  Future<List<GlobalFood>> getPendingCloudFoods() {
-    return (select(globalFoods)..where((t) => t.cloudSyncStatus.equals(1))).get();
+  Future<List<DepositoryFood>> getPendingCloudFoods() {
+    return (select(depositoryFoods)..where((t) => t.cloudSyncStatus.equals(1))).get();
   }
 
-  Future<List<GlobalFood>> getAllGlobalFoods() {
-    return select(globalFoods).get();
+  Future<List<DepositoryFood>> getAllDepositoryFoods() {
+    return select(depositoryFoods).get();
   }
 
-  Future<void> importGlobalFoods(List<GlobalFood> foods) async {
+  Future<void> importDepositoryFoods(List<DepositoryFood> foods) async {
     await batch((b) {
-      b.insertAllOnConflictUpdate(globalFoods, foods);
+      b.insertAllOnConflictUpdate(depositoryFoods, foods);
     });
   }
 
-  Future<void> insertOrUpdateGlobalFood(GlobalFoodsCompanion entry) async {
-    await into(globalFoods).insertOnConflictUpdate(entry);
+  Future<void> insertOrUpdateDepositoryFood(DepositoryFoodsCompanion entry) async {
+    await into(depositoryFoods).insertOnConflictUpdate(entry);
   }
 
   Future<void> markAsCloudSynced(Iterable<String> uuids) async {
     if (uuids.isEmpty) return;
     await transaction(() async {
-      await (update(globalFoods)..where((t) => t.uuid.isIn(uuids)))
-          .write(const GlobalFoodsCompanion(cloudSyncStatus: Value(0)));
-      await (delete(globalFoods)..where((t) => t.uuid.isIn(uuids) & t.isHardDeleted.equals(true))).go();
+      await (update(depositoryFoods)..where((t) => t.uuid.isIn(uuids)))
+          .write(const DepositoryFoodsCompanion(cloudSyncStatus: Value(0)));
+      await (delete(depositoryFoods)..where((t) => t.uuid.isIn(uuids) & t.isHardDeleted.equals(true))).go();
     });
   }
 
-  Future<void> softDeleteGlobalFood(String uuid) async {
-    AppLogger.d("GlobalFoodsDao: Soft-deleting global food item (uuid: $uuid)");
-    await (update(globalFoods)..where((t) => t.uuid.equals(uuid))).write(
-      GlobalFoodsCompanion(
+  Future<void> softDeleteDepositoryFood(String uuid) async {
+    AppLogger.d("DepositoryFoodsDao: Soft-deleting depository food item (uuid: $uuid)");
+    await (update(depositoryFoods)..where((t) => t.uuid.equals(uuid))).write(
+      DepositoryFoodsCompanion(
         deletedAt: Value(DateTime.now()),
         isHardDeleted: const Value(false),
         cloudSyncStatus: const Value(1),
@@ -80,10 +80,10 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
     );
   }
 
-  Future<void> restoreGlobalFood(String uuid) async {
-    AppLogger.d("GlobalFoodsDao: Restoring global food item (uuid: $uuid)");
-    await (update(globalFoods)..where((t) => t.uuid.equals(uuid))).write(
-      GlobalFoodsCompanion(
+  Future<void> restoreDepositoryFood(String uuid) async {
+    AppLogger.d("DepositoryFoodsDao: Restoring depository food item (uuid: $uuid)");
+    await (update(depositoryFoods)..where((t) => t.uuid.equals(uuid))).write(
+      DepositoryFoodsCompanion(
         deletedAt: const Value(null),
         isHardDeleted: const Value(false),
         cloudSyncStatus: const Value(1),
@@ -95,8 +95,8 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
   Future<void> markAsPendingTombstone(Iterable<String> uuids) async {
     if (uuids.isEmpty) return;
     final now = DateTime.now();
-    await (update(globalFoods)..where((t) => t.uuid.isIn(uuids))).write(
-      GlobalFoodsCompanion(
+    await (update(depositoryFoods)..where((t) => t.uuid.isIn(uuids))).write(
+      DepositoryFoodsCompanion(
         isHardDeleted: const Value(true),
         deletedAt: Value(now),
         cloudSyncStatus: const Value(1),
@@ -106,7 +106,7 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
   }
 
   Future<List<String>> emptyLocalTrash() async {
-    final trashed = await (select(globalFoods)..where((t) => t.deletedAt.isNotNull() & t.isHardDeleted.equals(false))).get();
+    final trashed = await (select(depositoryFoods)..where((t) => t.deletedAt.isNotNull() & t.isHardDeleted.equals(false))).get();
     final uuids = trashed.map((f) => f.uuid).toList();
     if (uuids.isNotEmpty) {
       await markAsPendingTombstone(uuids);
@@ -118,19 +118,19 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
     final uuid = data['id'] as String? ?? data['uuid'] as String?;
     if (uuid == null) return;
 
-    final existing = await (select(globalFoods)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+    final existing = await (select(depositoryFoods)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 
     // Protect local pending changes (cloudSyncStatus == 1) from stale remote cloud overwrites
     if (existing != null && existing.cloudSyncStatus == 1) {
-      AppLogger.d("GlobalFoodsDao: Skipped remote cloud pull for uuid '$uuid' - local record has pending unsynced changes");
+      AppLogger.d("DepositoryFoodsDao: Skipped remote cloud pull for uuid '$uuid' - local record has pending unsynced changes");
       return;
     }
 
     final isHardDeleted = data['isHardDeleted'] as bool? ?? false;
 
     if (isHardDeleted) {
-      AppLogger.d("GlobalFoodsDao: Hard-deleting uuid '$uuid' from local DB via cloud tombstone");
-      await (delete(globalFoods)..where((t) => t.uuid.equals(uuid))).go();
+      AppLogger.d("DepositoryFoodsDao: Hard-deleting uuid '$uuid' from local DB via cloud tombstone");
+      await (delete(depositoryFoods)..where((t) => t.uuid.equals(uuid))).go();
       return;
     }
 
@@ -149,9 +149,9 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
       return;
     }
 
-    AppLogger.d("GlobalFoodsDao: Upserting global food '$name' from cloud (uuid: $uuid, deletedAt: $deletedAt)");
+    AppLogger.d("DepositoryFoodsDao: Upserting depository food '$name' from cloud (uuid: $uuid, deletedAt: $deletedAt)");
 
-    final companion = GlobalFoodsCompanion(
+    final companion = DepositoryFoodsCompanion(
       uuid: Value(uuid),
       name: Value(name),
       calories: Value(calories),
@@ -163,9 +163,9 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
     );
 
     if (existing == null) {
-      await into(globalFoods).insert(companion);
+      await into(depositoryFoods).insert(companion);
     } else {
-      await (update(globalFoods)..where((t) => t.uuid.equals(uuid))).write(companion);
+      await (update(depositoryFoods)..where((t) => t.uuid.equals(uuid))).write(companion);
     }
   }
 }

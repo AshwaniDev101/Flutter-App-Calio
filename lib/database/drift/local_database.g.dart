@@ -3,12 +3,12 @@
 part of 'local_database.dart';
 
 // ignore_for_file: type=lint
-class $GlobalFoodsTable extends GlobalFoods
-    with TableInfo<$GlobalFoodsTable, GlobalFood> {
+class $DepositoryFoodsTable extends DepositoryFoods
+    with TableInfo<$DepositoryFoodsTable, DepositoryFood> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $GlobalFoodsTable(this.attachedDatabase, [this._alias]);
+  $DepositoryFoodsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
   late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
@@ -145,10 +145,10 @@ class $GlobalFoodsTable extends GlobalFoods
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'global_foods';
+  static const String $name = 'depository_foods';
   @override
   VerificationContext validateIntegrity(
-    Insertable<GlobalFood> instance, {
+    Insertable<DepositoryFood> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -227,9 +227,9 @@ class $GlobalFoodsTable extends GlobalFoods
   @override
   Set<GeneratedColumn> get $primaryKey => {uuid};
   @override
-  GlobalFood map(Map<String, dynamic> data, {String? tablePrefix}) {
+  DepositoryFood map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return GlobalFood(
+    return DepositoryFood(
       uuid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}uuid'],
@@ -274,12 +274,12 @@ class $GlobalFoodsTable extends GlobalFoods
   }
 
   @override
-  $GlobalFoodsTable createAlias(String alias) {
-    return $GlobalFoodsTable(attachedDatabase, alias);
+  $DepositoryFoodsTable createAlias(String alias) {
+    return $DepositoryFoodsTable(attachedDatabase, alias);
   }
 }
 
-class GlobalFood extends DataClass implements Insertable<GlobalFood> {
+class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
   final String uuid;
   final String name;
   final double calories;
@@ -290,7 +290,7 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
   final DateTime? deletedAt;
   final bool isHardDeleted;
   final int cloudSyncStatus;
-  const GlobalFood({
+  const DepositoryFood({
     required this.uuid,
     required this.name,
     required this.calories,
@@ -320,8 +320,8 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
     return map;
   }
 
-  GlobalFoodsCompanion toCompanion(bool nullToAbsent) {
-    return GlobalFoodsCompanion(
+  DepositoryFoodsCompanion toCompanion(bool nullToAbsent) {
+    return DepositoryFoodsCompanion(
       uuid: Value(uuid),
       name: Value(name),
       calories: Value(calories),
@@ -337,12 +337,12 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
     );
   }
 
-  factory GlobalFood.fromJson(
+  factory DepositoryFood.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return GlobalFood(
+    return DepositoryFood(
       uuid: serializer.fromJson<String>(json['uuid']),
       name: serializer.fromJson<String>(json['name']),
       calories: serializer.fromJson<double>(json['calories']),
@@ -372,7 +372,7 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
     };
   }
 
-  GlobalFood copyWith({
+  DepositoryFood copyWith({
     String? uuid,
     String? name,
     double? calories,
@@ -383,7 +383,7 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
     Value<DateTime?> deletedAt = const Value.absent(),
     bool? isHardDeleted,
     int? cloudSyncStatus,
-  }) => GlobalFood(
+  }) => DepositoryFood(
     uuid: uuid ?? this.uuid,
     name: name ?? this.name,
     calories: calories ?? this.calories,
@@ -395,8 +395,8 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
     isHardDeleted: isHardDeleted ?? this.isHardDeleted,
     cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
   );
-  GlobalFood copyWithCompanion(GlobalFoodsCompanion data) {
-    return GlobalFood(
+  DepositoryFood copyWithCompanion(DepositoryFoodsCompanion data) {
+    return DepositoryFood(
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       name: data.name.present ? data.name.value : this.name,
       calories: data.calories.present ? data.calories.value : this.calories,
@@ -416,7 +416,7 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
 
   @override
   String toString() {
-    return (StringBuffer('GlobalFood(')
+    return (StringBuffer('DepositoryFood(')
           ..write('uuid: $uuid, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
@@ -447,7 +447,7 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is GlobalFood &&
+      (other is DepositoryFood &&
           other.uuid == this.uuid &&
           other.name == this.name &&
           other.calories == this.calories &&
@@ -460,7 +460,7 @@ class GlobalFood extends DataClass implements Insertable<GlobalFood> {
           other.cloudSyncStatus == this.cloudSyncStatus);
 }
 
-class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
+class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
   final Value<String> uuid;
   final Value<String> name;
   final Value<double> calories;
@@ -472,7 +472,7 @@ class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
   final Value<bool> isHardDeleted;
   final Value<int> cloudSyncStatus;
   final Value<int> rowid;
-  const GlobalFoodsCompanion({
+  const DepositoryFoodsCompanion({
     this.uuid = const Value.absent(),
     this.name = const Value.absent(),
     this.calories = const Value.absent(),
@@ -485,7 +485,7 @@ class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
     this.cloudSyncStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  GlobalFoodsCompanion.insert({
+  DepositoryFoodsCompanion.insert({
     this.uuid = const Value.absent(),
     required String name,
     this.calories = const Value.absent(),
@@ -498,7 +498,7 @@ class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
     this.cloudSyncStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name);
-  static Insertable<GlobalFood> custom({
+  static Insertable<DepositoryFood> custom({
     Expression<String>? uuid,
     Expression<String>? name,
     Expression<double>? calories,
@@ -526,7 +526,7 @@ class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
     });
   }
 
-  GlobalFoodsCompanion copyWith({
+  DepositoryFoodsCompanion copyWith({
     Value<String>? uuid,
     Value<String>? name,
     Value<double>? calories,
@@ -539,7 +539,7 @@ class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
     Value<int>? cloudSyncStatus,
     Value<int>? rowid,
   }) {
-    return GlobalFoodsCompanion(
+    return DepositoryFoodsCompanion(
       uuid: uuid ?? this.uuid,
       name: name ?? this.name,
       calories: calories ?? this.calories,
@@ -595,7 +595,7 @@ class GlobalFoodsCompanion extends UpdateCompanion<GlobalFood> {
 
   @override
   String toString() {
-    return (StringBuffer('GlobalFoodsCompanion(')
+    return (StringBuffer('DepositoryFoodsCompanion(')
           ..write('uuid: $uuid, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
@@ -628,12 +628,12 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
     requiredDuringInsert: false,
     clientDefault: () => const Uuid().v4(),
   );
-  static const VerificationMeta _globalFoodIdMeta = const VerificationMeta(
-    'globalFoodId',
+  static const VerificationMeta _depositoryFoodIdMeta = const VerificationMeta(
+    'depositoryFoodId',
   );
   @override
-  late final GeneratedColumn<String> globalFoodId = GeneratedColumn<String>(
-    'global_food_id',
+  late final GeneratedColumn<String> depositoryFoodId = GeneratedColumn<String>(
+    'depository_food_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -775,7 +775,7 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
-    globalFoodId,
+    depositoryFoodId,
     name,
     calories,
     weight,
@@ -806,12 +806,12 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
         uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
       );
     }
-    if (data.containsKey('global_food_id')) {
+    if (data.containsKey('depository_food_id')) {
       context.handle(
-        _globalFoodIdMeta,
-        globalFoodId.isAcceptableOrUnknown(
-          data['global_food_id']!,
-          _globalFoodIdMeta,
+        _depositoryFoodIdMeta,
+        depositoryFoodId.isAcceptableOrUnknown(
+          data['depository_food_id']!,
+          _depositoryFoodIdMeta,
         ),
       );
     }
@@ -905,9 +905,9 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
         DriftSqlType.string,
         data['${effectivePrefix}uuid'],
       )!,
-      globalFoodId: attachedDatabase.typeMapping.read(
+      depositoryFoodId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}global_food_id'],
+        data['${effectivePrefix}depository_food_id'],
       ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -965,7 +965,7 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
 class ConsumedFoodHistoryEntry extends DataClass
     implements Insertable<ConsumedFoodHistoryEntry> {
   final String uuid;
-  final String? globalFoodId;
+  final String? depositoryFoodId;
   final String name;
   final double calories;
   final double weight;
@@ -979,7 +979,7 @@ class ConsumedFoodHistoryEntry extends DataClass
   final int cloudSyncStatus;
   const ConsumedFoodHistoryEntry({
     required this.uuid,
-    this.globalFoodId,
+    this.depositoryFoodId,
     required this.name,
     required this.calories,
     required this.weight,
@@ -996,8 +996,8 @@ class ConsumedFoodHistoryEntry extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['uuid'] = Variable<String>(uuid);
-    if (!nullToAbsent || globalFoodId != null) {
-      map['global_food_id'] = Variable<String>(globalFoodId);
+    if (!nullToAbsent || depositoryFoodId != null) {
+      map['depository_food_id'] = Variable<String>(depositoryFoodId);
     }
     map['name'] = Variable<String>(name);
     map['calories'] = Variable<double>(calories);
@@ -1018,9 +1018,9 @@ class ConsumedFoodHistoryEntry extends DataClass
   ConsumedFoodHistoryCompanion toCompanion(bool nullToAbsent) {
     return ConsumedFoodHistoryCompanion(
       uuid: Value(uuid),
-      globalFoodId: globalFoodId == null && nullToAbsent
+      depositoryFoodId: depositoryFoodId == null && nullToAbsent
           ? const Value.absent()
-          : Value(globalFoodId),
+          : Value(depositoryFoodId),
       name: Value(name),
       calories: Value(calories),
       weight: Value(weight),
@@ -1044,7 +1044,7 @@ class ConsumedFoodHistoryEntry extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ConsumedFoodHistoryEntry(
       uuid: serializer.fromJson<String>(json['uuid']),
-      globalFoodId: serializer.fromJson<String?>(json['globalFoodId']),
+      depositoryFoodId: serializer.fromJson<String?>(json['depositoryFoodId']),
       name: serializer.fromJson<String>(json['name']),
       calories: serializer.fromJson<double>(json['calories']),
       weight: serializer.fromJson<double>(json['weight']),
@@ -1063,7 +1063,7 @@ class ConsumedFoodHistoryEntry extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'uuid': serializer.toJson<String>(uuid),
-      'globalFoodId': serializer.toJson<String?>(globalFoodId),
+      'depositoryFoodId': serializer.toJson<String?>(depositoryFoodId),
       'name': serializer.toJson<String>(name),
       'calories': serializer.toJson<double>(calories),
       'weight': serializer.toJson<double>(weight),
@@ -1080,7 +1080,7 @@ class ConsumedFoodHistoryEntry extends DataClass
 
   ConsumedFoodHistoryEntry copyWith({
     String? uuid,
-    Value<String?> globalFoodId = const Value.absent(),
+    Value<String?> depositoryFoodId = const Value.absent(),
     String? name,
     double? calories,
     double? weight,
@@ -1094,7 +1094,9 @@ class ConsumedFoodHistoryEntry extends DataClass
     int? cloudSyncStatus,
   }) => ConsumedFoodHistoryEntry(
     uuid: uuid ?? this.uuid,
-    globalFoodId: globalFoodId.present ? globalFoodId.value : this.globalFoodId,
+    depositoryFoodId: depositoryFoodId.present
+        ? depositoryFoodId.value
+        : this.depositoryFoodId,
     name: name ?? this.name,
     calories: calories ?? this.calories,
     weight: weight ?? this.weight,
@@ -1112,9 +1114,9 @@ class ConsumedFoodHistoryEntry extends DataClass
   ) {
     return ConsumedFoodHistoryEntry(
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
-      globalFoodId: data.globalFoodId.present
-          ? data.globalFoodId.value
-          : this.globalFoodId,
+      depositoryFoodId: data.depositoryFoodId.present
+          ? data.depositoryFoodId.value
+          : this.depositoryFoodId,
       name: data.name.present ? data.name.value : this.name,
       calories: data.calories.present ? data.calories.value : this.calories,
       weight: data.weight.present ? data.weight.value : this.weight,
@@ -1139,7 +1141,7 @@ class ConsumedFoodHistoryEntry extends DataClass
   String toString() {
     return (StringBuffer('ConsumedFoodHistoryEntry(')
           ..write('uuid: $uuid, ')
-          ..write('globalFoodId: $globalFoodId, ')
+          ..write('depositoryFoodId: $depositoryFoodId, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
           ..write('weight: $weight, ')
@@ -1158,7 +1160,7 @@ class ConsumedFoodHistoryEntry extends DataClass
   @override
   int get hashCode => Object.hash(
     uuid,
-    globalFoodId,
+    depositoryFoodId,
     name,
     calories,
     weight,
@@ -1176,7 +1178,7 @@ class ConsumedFoodHistoryEntry extends DataClass
       identical(this, other) ||
       (other is ConsumedFoodHistoryEntry &&
           other.uuid == this.uuid &&
-          other.globalFoodId == this.globalFoodId &&
+          other.depositoryFoodId == this.depositoryFoodId &&
           other.name == this.name &&
           other.calories == this.calories &&
           other.weight == this.weight &&
@@ -1193,7 +1195,7 @@ class ConsumedFoodHistoryEntry extends DataClass
 class ConsumedFoodHistoryCompanion
     extends UpdateCompanion<ConsumedFoodHistoryEntry> {
   final Value<String> uuid;
-  final Value<String?> globalFoodId;
+  final Value<String?> depositoryFoodId;
   final Value<String> name;
   final Value<double> calories;
   final Value<double> weight;
@@ -1208,7 +1210,7 @@ class ConsumedFoodHistoryCompanion
   final Value<int> rowid;
   const ConsumedFoodHistoryCompanion({
     this.uuid = const Value.absent(),
-    this.globalFoodId = const Value.absent(),
+    this.depositoryFoodId = const Value.absent(),
     this.name = const Value.absent(),
     this.calories = const Value.absent(),
     this.weight = const Value.absent(),
@@ -1224,7 +1226,7 @@ class ConsumedFoodHistoryCompanion
   });
   ConsumedFoodHistoryCompanion.insert({
     this.uuid = const Value.absent(),
-    this.globalFoodId = const Value.absent(),
+    this.depositoryFoodId = const Value.absent(),
     required String name,
     this.calories = const Value.absent(),
     this.weight = const Value.absent(),
@@ -1240,7 +1242,7 @@ class ConsumedFoodHistoryCompanion
   }) : name = Value(name);
   static Insertable<ConsumedFoodHistoryEntry> custom({
     Expression<String>? uuid,
-    Expression<String>? globalFoodId,
+    Expression<String>? depositoryFoodId,
     Expression<String>? name,
     Expression<double>? calories,
     Expression<double>? weight,
@@ -1256,7 +1258,7 @@ class ConsumedFoodHistoryCompanion
   }) {
     return RawValuesInsertable({
       if (uuid != null) 'uuid': uuid,
-      if (globalFoodId != null) 'global_food_id': globalFoodId,
+      if (depositoryFoodId != null) 'depository_food_id': depositoryFoodId,
       if (name != null) 'name': name,
       if (calories != null) 'calories': calories,
       if (weight != null) 'weight': weight,
@@ -1274,7 +1276,7 @@ class ConsumedFoodHistoryCompanion
 
   ConsumedFoodHistoryCompanion copyWith({
     Value<String>? uuid,
-    Value<String?>? globalFoodId,
+    Value<String?>? depositoryFoodId,
     Value<String>? name,
     Value<double>? calories,
     Value<double>? weight,
@@ -1290,7 +1292,7 @@ class ConsumedFoodHistoryCompanion
   }) {
     return ConsumedFoodHistoryCompanion(
       uuid: uuid ?? this.uuid,
-      globalFoodId: globalFoodId ?? this.globalFoodId,
+      depositoryFoodId: depositoryFoodId ?? this.depositoryFoodId,
       name: name ?? this.name,
       calories: calories ?? this.calories,
       weight: weight ?? this.weight,
@@ -1312,8 +1314,8 @@ class ConsumedFoodHistoryCompanion
     if (uuid.present) {
       map['uuid'] = Variable<String>(uuid.value);
     }
-    if (globalFoodId.present) {
-      map['global_food_id'] = Variable<String>(globalFoodId.value);
+    if (depositoryFoodId.present) {
+      map['depository_food_id'] = Variable<String>(depositoryFoodId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -1358,7 +1360,7 @@ class ConsumedFoodHistoryCompanion
   String toString() {
     return (StringBuffer('ConsumedFoodHistoryCompanion(')
           ..write('uuid: $uuid, ')
-          ..write('globalFoodId: $globalFoodId, ')
+          ..write('depositoryFoodId: $depositoryFoodId, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
           ..write('weight: $weight, ')
@@ -1379,28 +1381,30 @@ class ConsumedFoodHistoryCompanion
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
-  late final $GlobalFoodsTable globalFoods = $GlobalFoodsTable(this);
+  late final $DepositoryFoodsTable depositoryFoods = $DepositoryFoodsTable(
+    this,
+  );
   late final $ConsumedFoodHistoryTable consumedFoodHistory =
       $ConsumedFoodHistoryTable(this);
-  late final Index idxGlobalFoodsUpdatedAt = Index(
-    'idx_global_foods_updated_at',
-    'CREATE INDEX idx_global_foods_updated_at ON global_foods (updated_at)',
+  late final Index idxDepositoryFoodsUpdatedAt = Index(
+    'idx_depository_foods_updated_at',
+    'CREATE INDEX idx_depository_foods_updated_at ON depository_foods (updated_at)',
   );
-  late final Index idxGlobalFoodsActive = Index(
-    'idx_global_foods_active',
-    'CREATE INDEX idx_global_foods_active ON global_foods (deleted_at, is_hard_deleted)',
+  late final Index idxDepositoryFoodsActive = Index(
+    'idx_depository_foods_active',
+    'CREATE INDEX idx_depository_foods_active ON depository_foods (deleted_at, is_hard_deleted)',
   );
-  late final Index idxGlobalFoodsName = Index(
-    'idx_global_foods_name',
-    'CREATE INDEX idx_global_foods_name ON global_foods (name)',
+  late final Index idxDepositoryFoodsName = Index(
+    'idx_depository_foods_name',
+    'CREATE INDEX idx_depository_foods_name ON depository_foods (name)',
   );
   late final Index idxConsumedFoodHistoryConsumedAt = Index(
     'idx_consumed_food_history_consumed_at',
     'CREATE INDEX idx_consumed_food_history_consumed_at ON consumed_food_history (consumed_at)',
   );
-  late final Index idxConsumedFoodHistoryGlobalFoodId = Index(
-    'idx_consumed_food_history_global_food_id',
-    'CREATE INDEX idx_consumed_food_history_global_food_id ON consumed_food_history (global_food_id)',
+  late final Index idxConsumedFoodHistoryDepositoryFoodId = Index(
+    'idx_consumed_food_history_depository_food_id',
+    'CREATE INDEX idx_consumed_food_history_depository_food_id ON consumed_food_history (depository_food_id)',
   );
   late final Index idxConsumedFoodHistoryUpdatedAt = Index(
     'idx_consumed_food_history_updated_at',
@@ -1414,7 +1418,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     'idx_consumed_food_history_sync',
     'CREATE INDEX idx_consumed_food_history_sync ON consumed_food_history (cloud_sync_status)',
   );
-  late final GlobalFoodsDao globalFoodsDao = GlobalFoodsDao(
+  late final DepositoryFoodsDao depositoryFoodsDao = DepositoryFoodsDao(
     this as LocalDatabase,
   );
   late final ConsumedFoodHistoryDao consumedFoodHistoryDao =
@@ -1424,21 +1428,21 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    globalFoods,
+    depositoryFoods,
     consumedFoodHistory,
-    idxGlobalFoodsUpdatedAt,
-    idxGlobalFoodsActive,
-    idxGlobalFoodsName,
+    idxDepositoryFoodsUpdatedAt,
+    idxDepositoryFoodsActive,
+    idxDepositoryFoodsName,
     idxConsumedFoodHistoryConsumedAt,
-    idxConsumedFoodHistoryGlobalFoodId,
+    idxConsumedFoodHistoryDepositoryFoodId,
     idxConsumedFoodHistoryUpdatedAt,
     idxConsumedFoodHistoryActive,
     idxConsumedFoodHistorySync,
   ];
 }
 
-typedef $$GlobalFoodsTableCreateCompanionBuilder =
-    GlobalFoodsCompanion Function({
+typedef $$DepositoryFoodsTableCreateCompanionBuilder =
+    DepositoryFoodsCompanion Function({
       Value<String> uuid,
       required String name,
       Value<double> calories,
@@ -1451,8 +1455,8 @@ typedef $$GlobalFoodsTableCreateCompanionBuilder =
       Value<int> cloudSyncStatus,
       Value<int> rowid,
     });
-typedef $$GlobalFoodsTableUpdateCompanionBuilder =
-    GlobalFoodsCompanion Function({
+typedef $$DepositoryFoodsTableUpdateCompanionBuilder =
+    DepositoryFoodsCompanion Function({
       Value<String> uuid,
       Value<String> name,
       Value<double> calories,
@@ -1466,9 +1470,9 @@ typedef $$GlobalFoodsTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-class $$GlobalFoodsTableFilterComposer
-    extends Composer<_$LocalDatabase, $GlobalFoodsTable> {
-  $$GlobalFoodsTableFilterComposer({
+class $$DepositoryFoodsTableFilterComposer
+    extends Composer<_$LocalDatabase, $DepositoryFoodsTable> {
+  $$DepositoryFoodsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1526,9 +1530,9 @@ class $$GlobalFoodsTableFilterComposer
   );
 }
 
-class $$GlobalFoodsTableOrderingComposer
-    extends Composer<_$LocalDatabase, $GlobalFoodsTable> {
-  $$GlobalFoodsTableOrderingComposer({
+class $$DepositoryFoodsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $DepositoryFoodsTable> {
+  $$DepositoryFoodsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1586,9 +1590,9 @@ class $$GlobalFoodsTableOrderingComposer
   );
 }
 
-class $$GlobalFoodsTableAnnotationComposer
-    extends Composer<_$LocalDatabase, $GlobalFoodsTable> {
-  $$GlobalFoodsTableAnnotationComposer({
+class $$DepositoryFoodsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $DepositoryFoodsTable> {
+  $$DepositoryFoodsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1630,35 +1634,41 @@ class $$GlobalFoodsTableAnnotationComposer
   );
 }
 
-class $$GlobalFoodsTableTableManager
+class $$DepositoryFoodsTableTableManager
     extends
         RootTableManager<
           _$LocalDatabase,
-          $GlobalFoodsTable,
-          GlobalFood,
-          $$GlobalFoodsTableFilterComposer,
-          $$GlobalFoodsTableOrderingComposer,
-          $$GlobalFoodsTableAnnotationComposer,
-          $$GlobalFoodsTableCreateCompanionBuilder,
-          $$GlobalFoodsTableUpdateCompanionBuilder,
+          $DepositoryFoodsTable,
+          DepositoryFood,
+          $$DepositoryFoodsTableFilterComposer,
+          $$DepositoryFoodsTableOrderingComposer,
+          $$DepositoryFoodsTableAnnotationComposer,
+          $$DepositoryFoodsTableCreateCompanionBuilder,
+          $$DepositoryFoodsTableUpdateCompanionBuilder,
           (
-            GlobalFood,
-            BaseReferences<_$LocalDatabase, $GlobalFoodsTable, GlobalFood>,
+            DepositoryFood,
+            BaseReferences<
+              _$LocalDatabase,
+              $DepositoryFoodsTable,
+              DepositoryFood
+            >,
           ),
-          GlobalFood,
+          DepositoryFood,
           PrefetchHooks Function()
         > {
-  $$GlobalFoodsTableTableManager(_$LocalDatabase db, $GlobalFoodsTable table)
-    : super(
+  $$DepositoryFoodsTableTableManager(
+    _$LocalDatabase db,
+    $DepositoryFoodsTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$GlobalFoodsTableFilterComposer($db: db, $table: table),
+              $$DepositoryFoodsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$GlobalFoodsTableOrderingComposer($db: db, $table: table),
+              $$DepositoryFoodsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$GlobalFoodsTableAnnotationComposer($db: db, $table: table),
+              $$DepositoryFoodsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
@@ -1672,7 +1682,7 @@ class $$GlobalFoodsTableTableManager
                 Value<bool> isHardDeleted = const Value.absent(),
                 Value<int> cloudSyncStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => GlobalFoodsCompanion(
+              }) => DepositoryFoodsCompanion(
                 uuid: uuid,
                 name: name,
                 calories: calories,
@@ -1698,7 +1708,7 @@ class $$GlobalFoodsTableTableManager
                 Value<bool> isHardDeleted = const Value.absent(),
                 Value<int> cloudSyncStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => GlobalFoodsCompanion.insert(
+              }) => DepositoryFoodsCompanion.insert(
                 uuid: uuid,
                 name: name,
                 calories: calories,
@@ -1714,11 +1724,11 @@ class $$GlobalFoodsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$GlobalFoodsTable, GlobalFood>(table),
+                  e.readTable<$DepositoryFoodsTable, DepositoryFood>(table),
                   BaseReferences<
                     _$LocalDatabase,
-                    $GlobalFoodsTable,
-                    GlobalFood
+                    $DepositoryFoodsTable,
+                    DepositoryFood
                   >(db, table, e),
                 ),
               )
@@ -1728,27 +1738,27 @@ class $$GlobalFoodsTableTableManager
       );
 }
 
-typedef $$GlobalFoodsTableProcessedTableManager =
+typedef $$DepositoryFoodsTableProcessedTableManager =
     ProcessedTableManager<
       _$LocalDatabase,
-      $GlobalFoodsTable,
-      GlobalFood,
-      $$GlobalFoodsTableFilterComposer,
-      $$GlobalFoodsTableOrderingComposer,
-      $$GlobalFoodsTableAnnotationComposer,
-      $$GlobalFoodsTableCreateCompanionBuilder,
-      $$GlobalFoodsTableUpdateCompanionBuilder,
+      $DepositoryFoodsTable,
+      DepositoryFood,
+      $$DepositoryFoodsTableFilterComposer,
+      $$DepositoryFoodsTableOrderingComposer,
+      $$DepositoryFoodsTableAnnotationComposer,
+      $$DepositoryFoodsTableCreateCompanionBuilder,
+      $$DepositoryFoodsTableUpdateCompanionBuilder,
       (
-        GlobalFood,
-        BaseReferences<_$LocalDatabase, $GlobalFoodsTable, GlobalFood>,
+        DepositoryFood,
+        BaseReferences<_$LocalDatabase, $DepositoryFoodsTable, DepositoryFood>,
       ),
-      GlobalFood,
+      DepositoryFood,
       PrefetchHooks Function()
     >;
 typedef $$ConsumedFoodHistoryTableCreateCompanionBuilder =
     ConsumedFoodHistoryCompanion Function({
       Value<String> uuid,
-      Value<String?> globalFoodId,
+      Value<String?> depositoryFoodId,
       required String name,
       Value<double> calories,
       Value<double> weight,
@@ -1765,7 +1775,7 @@ typedef $$ConsumedFoodHistoryTableCreateCompanionBuilder =
 typedef $$ConsumedFoodHistoryTableUpdateCompanionBuilder =
     ConsumedFoodHistoryCompanion Function({
       Value<String> uuid,
-      Value<String?> globalFoodId,
+      Value<String?> depositoryFoodId,
       Value<String> name,
       Value<double> calories,
       Value<double> weight,
@@ -1794,8 +1804,8 @@ class $$ConsumedFoodHistoryTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get globalFoodId => $composableBuilder(
-    column: $table.globalFoodId,
+  ColumnFilters<String> get depositoryFoodId => $composableBuilder(
+    column: $table.depositoryFoodId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1869,8 +1879,8 @@ class $$ConsumedFoodHistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get globalFoodId => $composableBuilder(
-    column: $table.globalFoodId,
+  ColumnOrderings<String> get depositoryFoodId => $composableBuilder(
+    column: $table.depositoryFoodId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1942,8 +1952,8 @@ class $$ConsumedFoodHistoryTableAnnotationComposer
   GeneratedColumn<String> get uuid =>
       $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get globalFoodId => $composableBuilder(
-    column: $table.globalFoodId,
+  GeneratedColumn<String> get depositoryFoodId => $composableBuilder(
+    column: $table.depositoryFoodId,
     builder: (column) => column,
   );
 
@@ -2031,7 +2041,7 @@ class $$ConsumedFoodHistoryTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
-                Value<String?> globalFoodId = const Value.absent(),
+                Value<String?> depositoryFoodId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<double> calories = const Value.absent(),
                 Value<double> weight = const Value.absent(),
@@ -2046,7 +2056,7 @@ class $$ConsumedFoodHistoryTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => ConsumedFoodHistoryCompanion(
                 uuid: uuid,
-                globalFoodId: globalFoodId,
+                depositoryFoodId: depositoryFoodId,
                 name: name,
                 calories: calories,
                 weight: weight,
@@ -2063,7 +2073,7 @@ class $$ConsumedFoodHistoryTableTableManager
           createCompanionCallback:
               ({
                 Value<String> uuid = const Value.absent(),
-                Value<String?> globalFoodId = const Value.absent(),
+                Value<String?> depositoryFoodId = const Value.absent(),
                 required String name,
                 Value<double> calories = const Value.absent(),
                 Value<double> weight = const Value.absent(),
@@ -2078,7 +2088,7 @@ class $$ConsumedFoodHistoryTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => ConsumedFoodHistoryCompanion.insert(
                 uuid: uuid,
-                globalFoodId: globalFoodId,
+                depositoryFoodId: depositoryFoodId,
                 name: name,
                 calories: calories,
                 weight: weight,
@@ -2137,8 +2147,8 @@ typedef $$ConsumedFoodHistoryTableProcessedTableManager =
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
-  $$GlobalFoodsTableTableManager get globalFoods =>
-      $$GlobalFoodsTableTableManager(_db, _db.globalFoods);
+  $$DepositoryFoodsTableTableManager get depositoryFoods =>
+      $$DepositoryFoodsTableTableManager(_db, _db.depositoryFoods);
   $$ConsumedFoodHistoryTableTableManager get consumedFoodHistory =>
       $$ConsumedFoodHistoryTableTableManager(_db, _db.consumedFoodHistory);
 }

@@ -6,8 +6,8 @@ import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/drift/local_database.dart';
 import '../../../database/repository/consumed_food_history_repository.dart';
+import '../../../database/repository/depository_food_repository.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
-import '../../../database/repository/global_food_repository.dart';
 import '../models/food_stats.dart';
 
 class FoodItemDisplay {
@@ -49,7 +49,7 @@ class FoodManager {
 
   static FoodManager get instance => _instance;
 
-  final _globalFoodRepository = GlobalFoodRepository.instance;
+  final _depositoryFoodRepository = DepositoryFoodRepository.instance;
   final _foodStatsHistoryRepository = FoodStatsHistoryRepository.instance;
   final _consumedFoodHistoryRepository = ConsumedFoodHistoryRepository.instance;
 
@@ -57,32 +57,32 @@ class FoodManager {
 
   void clearCache() {}
 
-  /// Streams combined global catalog items and consumed items for the active day.
+  /// Streams combined catalog items and consumed items for the active day.
   Stream<List<FoodItemDisplay>> watchMergedFoodList(DateTime dateTime) {
     final dateStr = DateTimeHelper.toIsoDateString(dateTime);
 
-    return Rx.combineLatest2<List<GlobalFood>, List<ConsumedFoodHistoryEntry>, List<FoodItemDisplay>>(
-      _watchGlobalDietFood(),
+    return Rx.combineLatest2<List<DepositoryFood>, List<ConsumedFoodHistoryEntry>, List<FoodItemDisplay>>(
+      _watchDepositoryDietFood(),
       _watchConsumedFood(dateTime),
-      (globalFoodList, consumedFoodList) {
+      (depositoryFoodList, consumedFoodList) {
         final Map<String, double> consumedCounts = {};
 
         for (final c in consumedFoodList) {
-          final key = (c.globalFoodId != null && c.globalFoodId!.isNotEmpty) ? c.globalFoodId! : c.uuid;
+          final key = (c.depositoryFoodId != null && c.depositoryFoodId!.isNotEmpty) ? c.depositoryFoodId! : c.uuid;
           consumedCounts[key] = (consumedCounts[key] ?? 0.0) + c.quantity;
         }
 
         final List<FoodItemDisplay> mergedList = [];
 
-        for (final gFood in globalFoodList) {
-          final count = consumedCounts[gFood.uuid] ?? 0.0;
+        for (final dFood in depositoryFoodList) {
+          final count = consumedCounts[dFood.uuid] ?? 0.0;
 
           mergedList.add(
             FoodItemDisplay(
-              id: gFood.uuid,
-              name: gFood.name,
-              calories: gFood.calories,
-              weight: gFood.weight,
+              id: dFood.uuid,
+              name: dFood.name,
+              calories: dFood.calories,
+              weight: dFood.weight,
               count: count,
             ),
           );
@@ -109,16 +109,16 @@ class FoodManager {
     return true;
   }
 
-  Stream<List<GlobalFood>> _watchGlobalDietFood() {
-    return _globalFoodRepository.watchGlobalFoodList();
+  Stream<List<DepositoryFood>> _watchDepositoryDietFood() {
+    return _depositoryFoodRepository.watchDepositoryFoodList();
   }
 
   Stream<List<ConsumedFoodHistoryEntry>> _watchConsumedFood(DateTime dateTime) {
     return _consumedFoodHistoryRepository.watchConsumedFood(dateTime);
   }
 
-  Future<List<GlobalFood>> searchGlobalFoods(String query) {
-    return _globalFoodRepository.searchGlobalFoods(query);
+  Future<List<DepositoryFood>> searchDepositoryFoods(String query) {
+    return _depositoryFoodRepository.searchDepositoryFoods(query);
   }
 
   Stream<FoodStats?> watchCurrentDayDashboardFoodStats(DateTime dateTime) {
@@ -126,8 +126,8 @@ class FoodManager {
   }
 
   void addToAvailableFood(String uuid, String name, double calories, double weight) async {
-    AppLogger.d("FoodManager: Added new global food item '$name' ($weight g) with $calories kcal (id: $uuid)");
-    await _globalFoodRepository.addToGlobalFoodList(uuid, name, calories, weight);
+    AppLogger.d("FoodManager: Added new depository food item '$name' ($weight g) with $calories kcal (id: $uuid)");
+    await _depositoryFoodRepository.addToDepositoryFoodList(uuid, name, calories, weight);
     onDataChanged?.call();
   }
 
@@ -135,7 +135,7 @@ class FoodManager {
     final dateStr = DateTimeHelper.toIsoDateString(dateTime);
     AppLogger.d("FoodManager: Changing consumed quantity for item id '${item.id}' ('${item.name}') by delta $deltaCount on $dateStr");
     await _consumedFoodHistoryRepository.changeConsumedCount(
-      globalFoodId: item.id,
+      depositoryFoodId: item.id,
       name: item.name,
       itemCalories: item.calories,
       itemWeight: item.weight,
@@ -146,37 +146,37 @@ class FoodManager {
   }
 
   void removeFromAvailableFood(String id) async {
-    AppLogger.d("FoodManager: Soft-deleting food item (id: $id) from global food catalog and daily consumed logs");
-    await _globalFoodRepository.deleteToGlobalFoodList(id);
-    await _consumedFoodHistoryRepository.softDeleteConsumedByGlobalId(id);
+    AppLogger.d("FoodManager: Soft-deleting food item (id: $id) from depository food catalog and daily consumed logs");
+    await _depositoryFoodRepository.deleteToDepositoryFoodList(id);
+    await _consumedFoodHistoryRepository.softDeleteConsumedByDepositoryId(id);
     onDataChanged?.call();
   }
 
   void restoreFood(String id) async {
     AppLogger.d("FoodManager: Restoring food item (id: $id) from trash");
-    await _globalFoodRepository.restoreGlobalFood(id);
+    await _depositoryFoodRepository.restoreDepositoryFood(id);
     onDataChanged?.call();
   }
 
   void hardDeleteFoods(Iterable<String> ids) async {
     AppLogger.d("FoodManager: Hard-deleting ${ids.length} food item(s) from trash");
-    await _globalFoodRepository.hardDeleteGlobalFood(ids);
+    await _depositoryFoodRepository.hardDeleteDepositoryFood(ids);
     onDataChanged?.call();
   }
 
   void emptyTrash() async {
     AppLogger.d("FoodManager: Emptying trash");
-    await _globalFoodRepository.emptyTrash();
+    await _depositoryFoodRepository.emptyTrash();
     onDataChanged?.call();
   }
 
-  Stream<List<GlobalFood>> watchTrashGlobalFoods() {
-    return _globalFoodRepository.watchTrashGlobalFoodList();
+  Stream<List<DepositoryFood>> watchTrashDepositoryFoods() {
+    return _depositoryFoodRepository.watchTrashDepositoryFoodList();
   }
 
   void updateAvailableFood(String id, String name, double calories, double weight) async {
     AppLogger.d("FoodManager: Updated food item '$name' to $calories kcal, $weight g (id: $id)");
-    await _globalFoodRepository.updateToGlobalFoodList(id, name, calories, weight);
+    await _depositoryFoodRepository.updateToDepositoryFoodList(id, name, calories, weight);
     onDataChanged?.call();
   }
 }

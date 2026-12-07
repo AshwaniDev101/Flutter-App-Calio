@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/utils/logger.dart';
 import '../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
-import '../../../database/drift/global_foods/global_foods_dao.dart';
+import '../../../database/drift/depository_foods/depository_foods_dao.dart';
 import '../../../database/drift/local_database.dart';
 import '../data/backup_service.dart';
 
@@ -92,7 +92,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final foodsDao = ref.watch(globalFoodsDaoProvider);
+    final foodsDao = ref.watch(depositoryFoodsDaoProvider);
     final historyDao = ref.watch(consumedFoodHistoryDaoProvider);
     final theme = Theme.of(context);
 
@@ -201,7 +201,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
             // 3. EXPORT SUMMARY CARD
             FutureBuilder(
               future: Future.wait([
-                foodsDao.getAllGlobalFoods(),
+                foodsDao.getAllDepositoryFoods(),
                 historyDao.getAllConsumedFoods(),
               ]),
               builder: (context, snapshot) {
@@ -209,11 +209,11 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                   return const SizedBox.shrink();
                 }
 
-                final allFoods = snapshot.data![0] as List<GlobalFood>;
+                final allFoods = snapshot.data![0] as List<DepositoryFood>;
                 final allHistory = snapshot.data![1] as List<ConsumedFoodHistoryEntry>;
 
                 final activeFoods = _selectedScope == ExportScope.historyOnly
-                    ? <GlobalFood>[]
+                    ? <DepositoryFood>[]
                     : allFoods.where((f) => f.deletedAt == null && !f.isHardDeleted).toList();
 
                 final activeHistory = _selectedScope == ExportScope.foodsOnly

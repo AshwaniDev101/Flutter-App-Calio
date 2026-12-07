@@ -2,19 +2,19 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
-import '../../../../database/drift/global_foods/global_foods_dao.dart';
-import '../../../../database/services/firebase/firestore_global_diet_food_service.dart';
+import '../../../../database/drift/depository_foods/depository_foods_dao.dart';
+import '../../../../database/services/firebase/firestore_depository_diet_food_service.dart';
 import 'cloud_entity_processor.dart';
 
-final cloudGlobalFoodProcessorProvider = Provider<CloudGlobalFoodProcessor>((ref) {
-  return CloudGlobalFoodProcessor(ref);
+final cloudDepositoryFoodProcessorProvider = Provider<CloudDepositoryFoodProcessor>((ref) {
+  return CloudDepositoryFoodProcessor(ref);
 });
 
-class CloudGlobalFoodProcessor extends CloudEntityProcessor {
-  CloudGlobalFoodProcessor(super.ref);
+class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
+  CloudDepositoryFoodProcessor(super.ref);
 
   @override
-  String get entityName => 'global_food';
+  String get entityName => 'depository_food';
 
   @override
   String get collectionName => 'food_list';
@@ -26,8 +26,8 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
   Future<int> pushPendingChanges() async {
     if (FirebaseAuth.instance.currentUser == null) return 0;
     try {
-      final dao = ref.read(globalFoodsDaoProvider);
-      final service = FirestoreGlobalDietFoodService.instance;
+      final dao = ref.read(depositoryFoodsDaoProvider);
+      final service = FirestoreDepositoryDietFoodService.instance;
       final pendingList = await dao.getPendingCloudFoods();
 
       if (pendingList.isEmpty) return 0;
@@ -41,7 +41,7 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
       }).toList();
 
       for (final food in activePending) {
-        await service.addGlobalFoodToCloud(
+        await service.addDepositoryFoodToCloud(
           food.uuid,
           food.name,
           food.calories,
@@ -56,10 +56,10 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
       }
 
       await dao.markAsCloudSynced(pendingList.map((f) => f.uuid));
-      AppLogger.d("CloudGlobalFoodProcessor: Pushed ${pendingList.length} global foods to cloud.");
+      AppLogger.d("CloudDepositoryFoodProcessor: Pushed ${pendingList.length} depository foods to cloud.");
       return pendingList.length;
     } catch (e, st) {
-      AppLogger.e("CloudGlobalFoodProcessor: Failed to push pending global foods", error: e, stack: st);
+      AppLogger.e("CloudDepositoryFoodProcessor: Failed to push pending depository foods", error: e, stack: st);
       return 0;
     }
   }
@@ -68,8 +68,8 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
   Future<int> pullRemoteChanges(int lastSyncTime) async {
     if (FirebaseAuth.instance.currentUser == null) return 0;
     try {
-      final service = FirestoreGlobalDietFoodService.instance;
-      final docs = await service.getRemoteGlobalFoods();
+      final service = FirestoreDepositoryDietFoodService.instance;
+      final docs = await service.getRemoteDepositoryFoods();
       if (docs.isEmpty) return 0;
 
       for (final doc in docs) {
@@ -78,10 +78,10 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
         await processIncomingCloudItem(data);
       }
 
-      AppLogger.d("CloudGlobalFoodProcessor: Pulled ${docs.length} global foods from cloud.");
+      AppLogger.d("CloudDepositoryFoodProcessor: Pulled ${docs.length} depository foods from cloud.");
       return docs.length;
     } catch (e, st) {
-      AppLogger.e("CloudGlobalFoodProcessor: Failed to pull remote global foods", error: e, stack: st);
+      AppLogger.e("CloudDepositoryFoodProcessor: Failed to pull remote depository foods", error: e, stack: st);
       return 0;
     }
   }
@@ -89,10 +89,10 @@ class CloudGlobalFoodProcessor extends CloudEntityProcessor {
   @override
   Future<void> processIncomingCloudItem(Map<String, dynamic> data) async {
     try {
-      final dao = ref.read(globalFoodsDaoProvider);
+      final dao = ref.read(depositoryFoodsDaoProvider);
       await dao.upsertFoodFromCloud(data);
     } catch (e, st) {
-      AppLogger.e("CloudGlobalFoodProcessor: Error processing incoming global food", error: e, stack: st);
+      AppLogger.e("CloudDepositoryFoodProcessor: Error processing incoming depository food", error: e, stack: st);
     }
   }
 }

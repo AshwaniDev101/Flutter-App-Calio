@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/sync/sync_orchestrator.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
-import '../../../database/drift/global_foods/global_foods_dao.dart';
+import '../../../database/drift/depository_foods/depository_foods_dao.dart';
 import '../../../database/drift/local_database.dart';
 import 'backup_utils.dart';
 
@@ -20,7 +20,7 @@ class BackupService {
 
   BackupService(this.ref);
 
-  GlobalFoodsDao get globalFoodsDao => ref.read(globalFoodsDaoProvider);
+  DepositoryFoodsDao get depositoryFoodsDao => ref.read(depositoryFoodsDaoProvider);
   ConsumedFoodHistoryDao get consumedFoodHistoryDao => ref.read(consumedFoodHistoryDaoProvider);
 
   /// Generates backup file content string and file extension based on scope and format
@@ -28,11 +28,11 @@ class BackupService {
     required ExportFormat format,
     required ExportScope scope,
   }) async {
-    final allFoods = await globalFoodsDao.getAllGlobalFoods();
+    final allFoods = await depositoryFoodsDao.getAllDepositoryFoods();
     final allHistory = await consumedFoodHistoryDao.getAllConsumedFoods();
 
     final foodsToExport = scope == ExportScope.historyOnly
-        ? <GlobalFood>[]
+        ? <DepositoryFood>[]
         : allFoods.where((f) => f.deletedAt == null && !f.isHardDeleted).toList();
 
     final historyToExport = scope == ExportScope.foodsOnly
@@ -124,11 +124,11 @@ class BackupService {
       );
     }
 
-    final sanitizedFoods = foodMaps.map(BackupUtils.sanitizeGlobalFood).toList();
+    final sanitizedFoods = foodMaps.map(BackupUtils.sanitizeDepositoryFood).toList();
     final sanitizedHistory = historyMaps.map(BackupUtils.sanitizeConsumedHistory).toList();
 
     if (sanitizedFoods.isNotEmpty) {
-      await globalFoodsDao.importGlobalFoods(sanitizedFoods);
+      await depositoryFoodsDao.importDepositoryFoods(sanitizedFoods);
     }
 
     if (sanitizedHistory.isNotEmpty) {

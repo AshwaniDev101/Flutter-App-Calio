@@ -7,10 +7,10 @@ import '../../../../core/utils/logger.dart';
 import '../../drift/local_database.dart';
 import 'constants.dart';
 
-class FirestoreGlobalDietFoodService {
-  FirestoreGlobalDietFoodService._();
+class FirestoreDepositoryDietFoodService {
+  FirestoreDepositoryDietFoodService._();
 
-  static final instance = FirestoreGlobalDietFoodService._();
+  static final instance = FirestoreDepositoryDietFoodService._();
 
   String? get userId => FirebaseAuth.instance.currentUser?.uid;
 
@@ -19,7 +19,7 @@ class FirestoreGlobalDietFoodService {
     return FirebaseFirestore.instance;
   }
 
-  CollectionReference<Map<String, dynamic>>? get _globalFoodCollection {
+  CollectionReference<Map<String, dynamic>>? get _depositoryFoodCollection {
     final uid = userId;
     final db = _db;
     if (db == null || uid == null) return null;
@@ -29,8 +29,8 @@ class FirestoreGlobalDietFoodService {
         .collection(FirestoreConstants.colGlobalFoodList);
   }
 
-  Stream<List<GlobalFood>> watchGlobalFoodList() {
-    final col = _globalFoodCollection;
+  Stream<List<DepositoryFood>> watchDepositoryFoodList() {
+    final col = _depositoryFoodCollection;
     if (col == null) return Stream.value([]);
     return col.snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
@@ -39,7 +39,7 @@ class FirestoreGlobalDietFoodService {
         final ts = TimestampHelper.parseToDateTime(rawTs) ?? DateTime.now();
         final del = TimestampHelper.parseToDateTime(data['deletedAt']);
 
-        return GlobalFood(
+        return DepositoryFood(
           uuid: doc.id,
           name: data['name'] ?? '',
           calories: (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0,
@@ -55,10 +55,10 @@ class FirestoreGlobalDietFoodService {
     });
   }
 
-  Future<void> addGlobalFoodList(String uuid, String name, double calories, double weight) async {
-    final col = _globalFoodCollection;
+  Future<void> addDepositoryFoodList(String uuid, String name, double calories, double weight) async {
+    final col = _depositoryFoodCollection;
     if (col == null) return;
-    AppLogger.d("FirestoreGlobalDietFoodService: Adding global food '$name' ($weight g) with $calories kcal (id: $uuid)");
+    AppLogger.d("FirestoreDepositoryDietFoodService: Adding depository food '$name' ($weight g) with $calories kcal (id: $uuid)");
     await col.doc(uuid).set({
       'name': name,
       'foodStats': {'calories': calories, 'weight': weight},
@@ -68,7 +68,7 @@ class FirestoreGlobalDietFoodService {
     });
   }
 
-  Future<void> addGlobalFoodToCloud(
+  Future<void> addDepositoryFoodToCloud(
     String uuid,
     String name,
     double calories,
@@ -76,7 +76,7 @@ class FirestoreGlobalDietFoodService {
     DateTime? deletedAt,
     bool isHardDeleted = false,
   }) async {
-    final col = _globalFoodCollection;
+    final col = _depositoryFoodCollection;
     if (col == null) return;
     await col.doc(uuid).set({
       'name': name,
@@ -88,7 +88,7 @@ class FirestoreGlobalDietFoodService {
   }
 
   Future<void> pushTombstones(List<Map<String, dynamic>> tombstoneItems) async {
-    final col = _globalFoodCollection;
+    final col = _depositoryFoodCollection;
     final db = _db;
     if (col == null || db == null || tombstoneItems.isEmpty) return;
     for (var i = 0; i < tombstoneItems.length; i += 500) {
@@ -113,32 +113,32 @@ class FirestoreGlobalDietFoodService {
       }
 
       await batch.commit();
-      AppLogger.d("FirestoreGlobalDietFoodService: Pushed ${chunk.length} tombstones to cloud.");
+      AppLogger.d("FirestoreDepositoryDietFoodService: Pushed ${chunk.length} tombstones to cloud.");
     }
   }
 
-  Future<void> deleteFromGlobalFoodList(String id) async {
-    final col = _globalFoodCollection;
+  Future<void> deleteFromDepositoryFoodList(String id) async {
+    final col = _depositoryFoodCollection;
     if (col == null) return;
-    AppLogger.d("FirestoreGlobalDietFoodService: Deleting food item from global food catalog (id: $id)");
+    AppLogger.d("FirestoreDepositoryDietFoodService: Deleting food item from depository food catalog (id: $id)");
     await col.doc(id).delete();
   }
 
-  Future<void> deleteFromGlobalFromCloud(String id) async {
-    final col = _globalFoodCollection;
+  Future<void> deleteFromDepositoryFromCloud(String id) async {
+    final col = _depositoryFoodCollection;
     if (col == null) return;
     await col.doc(id).delete();
   }
 
-  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteGlobalFoods() async {
-    final col = _globalFoodCollection;
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteDepositoryFoods() async {
+    final col = _depositoryFoodCollection;
     if (col == null) return [];
     final snapshot = await col.get();
     return snapshot.docs;
   }
 
   Stream<List<DocumentSnapshot<Map<String, dynamic>>>> watchRemoteChanges(int sessionStartTime) {
-    final col = _globalFoodCollection;
+    final col = _depositoryFoodCollection;
     if (col == null) return const Stream.empty();
 
     final sessionTimestamp = Timestamp.fromMillisecondsSinceEpoch(sessionStartTime);
@@ -154,10 +154,10 @@ class FirestoreGlobalDietFoodService {
         );
   }
 
-  Future<void> updateInGlobalFoodListItem(String id, String name, double calories, double weight) async {
-    final col = _globalFoodCollection;
+  Future<void> updateInDepositoryFoodListItem(String id, String name, double calories, double weight) async {
+    final col = _depositoryFoodCollection;
     if (col == null) return;
-    AppLogger.d("FirestoreGlobalDietFoodService: Updating global food item '$name' (id: $id)");
+    AppLogger.d("FirestoreDepositoryDietFoodService: Updating depository food item '$name' (id: $id)");
     await col.doc(id).update({
       'name': name,
       'foodStats': {'calories': calories, 'weight': weight},
@@ -165,10 +165,10 @@ class FirestoreGlobalDietFoodService {
     });
   }
 
-  Future<void> upsertGlobalFood(String uuid, String name, double calories, double weight) async {
-    final col = _globalFoodCollection;
+  Future<void> upsertDepositoryFood(String uuid, String name, double calories, double weight) async {
+    final col = _depositoryFoodCollection;
     if (col == null) return;
-    AppLogger.d("FirestoreGlobalDietFoodService: Upserting global food item '$name' (id: $uuid)");
+    AppLogger.d("FirestoreDepositoryDietFoodService: Upserting depository food item '$name' (id: $uuid)");
     await col.doc(uuid).set({
       'name': name,
       'foodStats': {'calories': calories, 'weight': weight},
