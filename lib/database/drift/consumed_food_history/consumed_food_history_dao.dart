@@ -243,7 +243,8 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
   }
 
   Future<void> upsertConsumedFoodFromCloud(Map<String, dynamic> data) async {
-    final uuid = data['id'] as String? ?? data['uuid'] as String;
+    final uuid = data['id'] as String? ?? data['uuid'] as String?;
+    if (uuid == null) return;
 
     final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 

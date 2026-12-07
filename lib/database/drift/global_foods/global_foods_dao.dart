@@ -115,7 +115,8 @@ class GlobalFoodsDao extends DatabaseAccessor<LocalDatabase> with _$GlobalFoodsD
   }
 
   Future<void> upsertFoodFromCloud(Map<String, dynamic> data) async {
-    final uuid = data['id'] as String? ?? data['uuid'] as String;
+    final uuid = data['id'] as String? ?? data['uuid'] as String?;
+    if (uuid == null) return;
 
     final existing = await (select(globalFoods)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 

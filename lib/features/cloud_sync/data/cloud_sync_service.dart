@@ -19,8 +19,8 @@ class CloudSyncService {
   bool _isRunning = false;
   bool _isSyncing = false;
 
-  StreamSubscription<List<QueryDocumentSnapshot<Map<String, dynamic>>>>? _globalFoodSubscription;
-  StreamSubscription<List<QueryDocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
+  StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _globalFoodSubscription;
+  StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
 
   bool get isRunning => _isRunning;
 
@@ -42,9 +42,10 @@ class CloudSyncService {
       _cancelSubscriptions();
     }
     _isRunning = true;
+    final sessionStartTime = DateTime.now().subtract(const Duration(seconds: 10)).millisecondsSinceEpoch;
     AppLogger.d("CloudSyncService: Starting CloudSync engine for user: ${currentUser.uid}...");
 
-    _subscribeToRemoteChanges();
+    _subscribeToRemoteChanges(sessionStartTime);
     executeFullSync();
   }
 
@@ -62,7 +63,7 @@ class CloudSyncService {
     _consumedFoodSubscription = null;
   }
 
-  void _subscribeToRemoteChanges() {
+  void _subscribeToRemoteChanges(int sessionStartTime) {
     _cancelSubscriptions();
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
     if (currentUser == null) return;
@@ -71,26 +72,41 @@ class CloudSyncService {
     final consumedProcessor = ref.read(cloudConsumedFoodProcessorProvider);
 
     final globalService = FirestoreGlobalDietFoodService.instance;
-    globalService.getRemoteGlobalFoods().then((docs) {
-      for (final doc in docs) {
-        final data = doc.data();
-        data['id'] = doc.id;
-        globalProcessor.processIncomingCloudItem(data);
-      }
-    }).catchError((e) {
-      AppLogger.e("CloudSyncService: Error loading remote global foods", error: e);
-    });
-
     final consumedService = FirestoreConsumedDietFoodService.instance;
-    consumedService.getRemoteConsumedFoods().then((docs) {
-      for (final doc in docs) {
-        final data = doc.data();
-        data['id'] = doc.id;
-        consumedProcessor.processIncomingCloudItem(data);
-      }
-    }).catchError((e) {
-      AppLogger.e("CloudSyncService: Error loading remote consumed foods", error: e);
-    });
+
+    _globalFoodSubscription = globalService.watchRemoteChanges(sessionStartTime).listen(
+      (docSnapshots) async {
+        if (docSnapshots.isEmpty) return;
+        AppLogger.d("CloudSyncService: Realtime update received for global foods (${docSnapshots.length} items)");
+        for (final doc in docSnapshots) {
+          final data = doc.data();
+          if (data != null) {
+            data['id'] = doc.id;
+            await globalProcessor.processIncomingCloudItem(data);
+          }
+        }
+      },
+      onError: (e, st) {
+        AppLogger.e("CloudSyncService: Error in global food realtime stream", error: e, stack: st);
+      },
+    );
+
+    _consumedFoodSubscription = consumedService.watchRemoteChanges(sessionStartTime).listen(
+      (docSnapshots) async {
+        if (docSnapshots.isEmpty) return;
+        AppLogger.d("CloudSyncService: Realtime update received for consumed foods (${docSnapshots.length} items)");
+        for (final doc in docSnapshots) {
+          final data = doc.data();
+          if (data != null) {
+            data['id'] = doc.id;
+            await consumedProcessor.processIncomingCloudItem(data);
+          }
+        }
+      },
+      onError: (e, st) {
+        AppLogger.e("CloudSyncService: Error in consumed food realtime stream", error: e, stack: st);
+      },
+    );
   }
 
   Future<void> executeFullSync() async {

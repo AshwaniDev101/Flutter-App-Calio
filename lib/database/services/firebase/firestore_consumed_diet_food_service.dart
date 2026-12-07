@@ -138,9 +138,44 @@ class FirestoreConsumedDietFoodService {
   }
 
   Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteConsumedFoods() async {
-    final col = _consumedCollection(DateTime.now());
-    if (col == null) return [];
-    final snapshot = await col.get();
-    return snapshot.docs;
+    final uid = _userId;
+    final db = _db;
+    if (db == null || uid == null) return [];
+    try {
+      final snapshot = await db.collectionGroup(FirestoreConstants.colConsumedList).get();
+      final userPathSegment = '/users/$uid/';
+      return snapshot.docs.where((doc) => doc.reference.path.contains(userPathSegment)).toList();
+    } catch (e, st) {
+      AppLogger.e("FirestoreConsumedDietFoodService: Error fetching remote consumed foods", error: e, stack: st);
+      return [];
+    }
+  }
+
+  Stream<List<DocumentSnapshot<Map<String, dynamic>>>> watchRemoteChanges(int sessionStartTime) {
+    final uid = _userId;
+    final db = _db;
+    if (db == null || uid == null) return const Stream.empty();
+
+    final userPathSegment = '/users/$uid/';
+    final sessionDateTime = DateTime.fromMillisecondsSinceEpoch(sessionStartTime);
+
+    return db
+        .collectionGroup(FirestoreConstants.colConsumedList)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docChanges
+              .where((change) => change.type != DocumentChangeType.removed)
+              .map((change) => change.doc)
+              .where((doc) {
+                if (!doc.reference.path.contains(userPathSegment)) return false;
+                final data = doc.data();
+                if (data == null) return false;
+                final rawTs = data[FirestoreConstants.fieldLastUpdatedAt] ?? data['consumedAt'] ?? data['createdAt'];
+                final dt = TimestampHelper.parseToDateTime(rawTs);
+                if (dt == null) return true;
+                return dt.isAfter(sessionDateTime);
+              })
+              .toList(),
+        );
   }
 }

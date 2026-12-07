@@ -137,6 +137,23 @@ class FirestoreGlobalDietFoodService {
     return snapshot.docs;
   }
 
+  Stream<List<DocumentSnapshot<Map<String, dynamic>>>> watchRemoteChanges(int sessionStartTime) {
+    final col = _globalFoodCollection;
+    if (col == null) return const Stream.empty();
+
+    final sessionTimestamp = Timestamp.fromMillisecondsSinceEpoch(sessionStartTime);
+
+    return col
+        .where(FirestoreConstants.fieldLastUpdatedAt, isGreaterThan: sessionTimestamp)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docChanges
+              .where((change) => change.type != DocumentChangeType.removed)
+              .map((change) => change.doc)
+              .toList(),
+        );
+  }
+
   Future<void> updateInGlobalFoodListItem(String id, String name, double calories, double weight) async {
     final col = _globalFoodCollection;
     if (col == null) return;
