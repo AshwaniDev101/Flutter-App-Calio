@@ -69,7 +69,8 @@ class HeatmapGrid extends StatelessWidget {
       child: LayoutBuilder(builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final totalHSpacing = (columnsPerRow - 1) * hSpacing;
-        final boxSize = (availableWidth - totalHSpacing) / columnsPerRow;
+        final rawBoxSize = (availableWidth - totalHSpacing) / columnsPerRow;
+        final boxSize = rawBoxSize.isFinite && rawBoxSize > 0 ? rawBoxSize : 0.0;
 
         final cells = List.generate(daysInMonth, (index) {
           final dayNumber = index + 1;

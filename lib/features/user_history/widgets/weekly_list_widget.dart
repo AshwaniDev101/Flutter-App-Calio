@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/config/app_settings.dart';
 import '../../../core/theme/dynamic_palette_colors.dart';
 import '../models/week_stats.dart';
-import 'day_card.dart';
 
 class WeeklyListWidget extends StatelessWidget {
   final List<WeekStats> weekStatsList;
@@ -11,104 +12,168 @@ class WeeklyListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 80,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        reverse: true,
-        itemCount: weekStatsList.length,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        itemBuilder: (context, index) {
-          final cardColor = context.dynamicPaletteColors.colorAtIndex(weekStatsList[index].weekNumber);
-          WeekStats weekStats = weekStatsList[index];
-          final theme = Theme.of(context);
+    if (weekStatsList.isEmpty) return const SizedBox.shrink();
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                children: [
-                  Container(
-                    width: 100,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 6,
-                          offset: const Offset(0, 3),
-                        )
+    final theme = Theme.of(context);
+    final minWeeklyTarget = AppSettings.atLeastCalories * 7;
+    final maxWeeklyTarget = AppSettings.atMaxCalories * 7;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.date_range_rounded,
+                size: 18,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Weekly Summary',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${weekStatsList.length} ${weekStatsList.length == 1 ? 'week' : 'weeks'}',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 110,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: weekStatsList.length,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemBuilder: (context, index) {
+              final weekStats = weekStatsList[index];
+              final accentColor =
+                  context.dynamicPaletteColors.colorAtIndex(weekStats.weekNumber);
+              final totalCal = weekStats.foodStats.calories.round();
+              final avgDaily = (totalCal / 7).round();
+              final formatter = NumberFormat('#,###');
+
+              final bool isOnTarget =
+                  totalCal >= minWeeklyTarget && totalCal <= maxWeeklyTarget;
+              final bool isOver = totalCal > maxWeeklyTarget;
+
+              return Container(
+                width: 145,
+                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'Week ${weekStats.weekNumber}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: accentColor,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          isOnTarget
+                              ? Icons.check_circle_outline_rounded
+                              : (isOver
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.info_outline_rounded),
+                          size: 14,
+                          color: isOnTarget
+                              ? Colors.green
+                              : (isOver ? Colors.orange : theme.colorScheme.primary),
+                        ),
                       ],
                     ),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                "   Week ${weekStats.weekNumber}",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.primary,
-                                  fontStyle: FontStyle.italic,
-                                ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              formatter.format(totalCal),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onSurface,
                               ),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.star,
-                                  color: Colors.amber, size: 14),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            "${weekStats.foodStats.calories}",
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onSurface,
                             ),
-                          ),
-                          Text(
-                            "10500-11900",
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: theme.colorScheme.onSurfaceVariant,
+                            const SizedBox(width: 3),
+                            Text(
+                              'kcal',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 10,
+                              ),
                             ),
+                          ],
+                        ),
+                        Text(
+                          '~$avgDaily kcal/day',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 10,
                           ),
-                          Text(
-                            "17500",
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.amber,
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: (totalCal / maxWeeklyTarget).clamp(0.0, 1.0),
+                        minHeight: 4,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                        color: isOver
+                            ? Colors.red
+                            : (isOnTarget ? Colors.green : accentColor),
                       ),
                     ),
-                  ),
-
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    child: CustomPaint(
-                      painter: CornerTrianglePainter(
-                        color: cardColor,
-                        isTopLeft: true,
-                      ),
-                      size: const Size(32, 32),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

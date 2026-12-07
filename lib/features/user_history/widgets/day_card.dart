@@ -5,7 +5,6 @@ import '../../../core/config/app_settings.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/dynamic_palette_colors.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
-import '../../../shared/widgets/caution_label_widget.dart';
 import '../../home/models/food_stats.dart';
 import '../models/week_stats.dart';
 
@@ -24,122 +23,172 @@ class DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final weekdayName = DateFormat('EEE').format(dateTime).toUpperCase();
+    final weekdayName = DateFormat('EEE').format(dateTime);
     final formattedDate = DateFormat('d MMM, y').format(dateTime);
+    final weekNum = WeekStats.getWeekInTheYear(dateTime);
+    final Color cardAccentColor = context.dynamicPaletteColors.colorOnWeek(dateTime);
 
-    final Color cardColor = context.dynamicPaletteColors.colorOnWeek(dateTime);
+    final statusInfo = _getStatusInfo(foodStats.calories);
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          children: [
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    spreadRadius: 1,
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+        borderRadius: BorderRadius.circular(16),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              // Left color accent bar corresponding to the week palette
+              Container(
+                width: 5,
+                color: cardAccentColor,
               ),
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  _buildProgressCircle(theme),
-                  const SizedBox(width: 12),
 
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RichText(
-                          text: TextSpan(
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
+              const SizedBox(width: 12),
+
+              // Circular progress indicator
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: _buildProgressCircle(theme),
+              ),
+
+              const SizedBox(width: 12),
+
+              // Middle column with dates and calorie numbers
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Date and week badge row
+                      Row(
+                        children: [
+                          Text(
+                            '$formattedDate ($weekdayName)',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            children: [
-                              TextSpan(text: "$formattedDate "),
-                              TextSpan(
-                                text: "($weekdayName) ",
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              TextSpan(
-                                text: "Week ${WeekStats.getWeekInTheYear(dateTime)}",
-                                style: TextStyle(
-                                  fontStyle: FontStyle.italic,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            ],
                           ),
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        Row(
-                          children: [
-                            Text(
-                              '${trimTrailingZero(foodStats.calories)} kcal',
-                              style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: theme.colorScheme.onSurface),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '/${AppSettings.atLeastCalories})',
+                            decoration: BoxDecoration(
+                              color: cardAccentColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'Wk $weekNum',
                               style: TextStyle(
-                                  fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.bold,
+                                color: cardAccentColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 3),
+
+                      // Calories main text
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            trimTrailingZero(foodStats.calories),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'kcal',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '/ ${AppSettings.atLeastCalories}-${AppSettings.atMaxCalories}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.7),
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 3),
+
+                      // Status pill badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusInfo.backgroundColor,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              statusInfo.icon,
+                              size: 12,
+                              color: statusInfo.textColor,
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              'max(${AppSettings.atMaxCalories})',
+                              statusInfo.label,
                               style: TextStyle(
-                                  fontSize: 8, color: theme.colorScheme.onSurfaceVariant),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: statusInfo.textColor,
+                              ),
                             ),
                           ],
                         ),
-
-                        const SizedBox(height: 4),
-
-                        SizedBox(
-                          width: 50,
-                          child: CationLabelWidget(foodStats: foodStats),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-
-                  const SizedBox(width: 4),
-                  getText(),
-                  const SizedBox(width: 10),
-                ],
-              ),
-            ),
-
-            Positioned(
-              top: 0,
-              left: 0,
-              child: CustomPaint(
-                painter: CornerTrianglePainter(
-                  color: cardColor,
-                  isTopLeft: true,
                 ),
-                size: const Size(32, 32),
               ),
-            ),
 
-            Positioned(top: 6, right: 4, child: editDeleteOptionMenu),
-          ],
+              // Action popup menu button
+              Padding(
+                padding: const EdgeInsets.only(right: 6, top: 8),
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: editDeleteOptionMenu,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -147,16 +196,18 @@ class DayCard extends StatelessWidget {
 
   Widget _buildProgressCircle(ThemeData theme) {
     final progress = getProgressRatio(foodStats);
+    final clampedProgress = progress > 1.0 ? 1.0 : progress;
+
     return TweenAnimationBuilder<double>(
       duration: const Duration(milliseconds: 350),
-      tween: Tween(begin: 0, end: progress > 1 ? 1 : progress),
+      tween: Tween(begin: 0, end: clampedProgress),
       builder: (context, animatedValue, _) {
         return Stack(
           alignment: Alignment.center,
           children: [
             SizedBox(
-              height: 38,
-              width: 38,
+              height: 42,
+              width: 42,
               child: CircularProgressIndicator(
                 strokeWidth: 4,
                 value: 1,
@@ -164,8 +215,8 @@ class DayCard extends StatelessWidget {
               ),
             ),
             SizedBox(
-              height: 38,
-              width: 38,
+              height: 42,
+              width: 42,
               child: CircularProgressIndicator(
                 strokeWidth: 4,
                 value: animatedValue,
@@ -173,93 +224,69 @@ class DayCard extends StatelessWidget {
                 color: getProgressCircleColor(foodStats),
               ),
             ),
-            Text('${(progress * 100).toStringAsFixed(0)}%',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
-                  color: theme.colorScheme.onSurface,
-                )),
+            Text(
+              '${(progress * 100).toStringAsFixed(0)}%',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 10.5,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
           ],
         );
       },
     );
   }
 
-  Widget getText() {
-    final max = AppSettings.atMaxCalories;
-    final cal = foodStats.calories;
-    const rangeA = 1500;
-    const rangeB = 1700;
+  _DayStatusInfo _getStatusInfo(double calories) {
+    const minTarget = AppSettings.atLeastCalories;
+    const maxTarget = AppSettings.atMaxCalories;
 
-    String text = "Under Eating";
-    String stringValue = "${trimTrailingZero(rangeA - cal)} Kcal (eat more)";
-    IconData iconData = Icons.fastfood_rounded;
-    Color iconColor = Colors.grey;
-
-    if (cal >= rangeA && cal <= rangeB) {
-      text = "Perfect";
-      stringValue = "";
-      iconColor = Colors.green;
-      iconData = Icons.check_circle_rounded;
-    } else if (cal > rangeB && cal <= max) {
-      text = "Over Consumed";
-      stringValue = "${trimTrailingZero(cal - rangeB)} Kcal (reduce)";
-      iconData = Icons.warning_amber_rounded;
-      iconColor = Colors.orange;
-    } else if (cal > max) {
-      text = "Exceeded";
-      stringValue = "+${trimTrailingZero(cal - max)} Kcal (risk)";
-      iconColor = Colors.red;
-      iconData = Icons.error_rounded;
+    if (calories < minTarget) {
+      final diff = (minTarget - calories).round();
+      return _DayStatusInfo(
+        label: diff > 0 ? 'Under Target (-$diff kcal)' : 'Under Target',
+        icon: Icons.south_rounded,
+        textColor: Colors.blue.shade700,
+        backgroundColor: Colors.blue.withValues(alpha: 0.12),
+      );
+    } else if (calories <= 1700) {
+      return _DayStatusInfo(
+        label: 'Optimal',
+        icon: Icons.check_circle_rounded,
+        textColor: Colors.green.shade700,
+        backgroundColor: Colors.green.withValues(alpha: 0.15),
+      );
+    } else if (calories <= maxTarget) {
+      final diff = (calories - 1700).round();
+      return _DayStatusInfo(
+        label: 'Moderate (+${diff} kcal)',
+        icon: Icons.info_rounded,
+        textColor: Colors.amber.shade900,
+        backgroundColor: Colors.amber.withValues(alpha: 0.18),
+      );
+    } else {
+      final diff = (calories - maxTarget).round();
+      return _DayStatusInfo(
+        label: 'Exceeded (+${diff} kcal)',
+        icon: Icons.warning_rounded,
+        textColor: Colors.red.shade700,
+        backgroundColor: Colors.red.withValues(alpha: 0.15),
+      );
     }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Row(
-          children: [
-            Icon(iconData, size: 20, color: iconColor),
-            const SizedBox(width: 4),
-            Text(text, style: TextStyle(color: iconColor, fontWeight: FontWeight.w600, fontSize: 12)),
-          ],
-        ),
-        if (stringValue.isNotEmpty)
-          Text(
-            stringValue,
-            style: TextStyle(color: iconColor, fontSize: 11),
-            textAlign: TextAlign.right,
-          ),
-      ],
-    );
   }
 }
 
-class CornerTrianglePainter extends CustomPainter {
-  final Color color;
-  final bool isTopLeft;
+class _DayStatusInfo {
+  final String label;
+  final IconData icon;
+  final Color textColor;
+  final Color backgroundColor;
 
-  CornerTrianglePainter({required this.color, required this.isTopLeft});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    Path path = Path();
-
-    if (isTopLeft) {
-      path.moveTo(0, 0);
-      path.lineTo(size.width, 0);
-      path.lineTo(0, size.height);
-    } else {
-      path.moveTo(size.width, size.height);
-      path.lineTo(size.width, 0);
-      path.lineTo(0, size.height);
-    }
-
-    path.close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(CornerTrianglePainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.isTopLeft != isTopLeft;
+  _DayStatusInfo({
+    required this.label,
+    required this.icon,
+    required this.textColor,
+    required this.backgroundColor,
+  });
 }
