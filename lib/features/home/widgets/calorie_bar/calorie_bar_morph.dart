@@ -54,7 +54,7 @@ class CalorieBarMorphWidget extends StatelessWidget {
         final effectiveR = targetArcWidth / 2;
 
         final arcHeight = 48.0 + effectiveR + (effectiveConfig.strokeWidth / 2) + (isWide ? 30.0 : 26.0);
-        final totalHeight = lerpDouble(76.0, arcHeight, m)!;
+        final totalHeight = lerpDouble(88.0, arcHeight, m)!;
 
         return StreamBuilder<CalorieBarData>(
           stream: effectiveConfig.watchCalorieBarData(current),
@@ -216,7 +216,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     final W = s.width;
 
     final trackThickness = lerpDouble(16.0, strokeWidth, m)!;
-    final lineY = 32.0;
+    final lineY = 44.0;
     final arcTopY = 48.0;
     final yTop = lerpDouble(lineY, arcTopY, m)!;
 
@@ -374,7 +374,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     )..layout();
 
     final kcalLinX = xLeft;
-    final kcalLinY = 0.0;
+    final kcalLinY = 12.0;
     final kcalArcX = xCenter - tpKcal.width / 2;
     final kcalArcY = yTop + (barWidth / 4) + (isWideLayout ? 14 : 10) - tpKcal.height / 2;
 
@@ -400,7 +400,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     )..layout();
 
     final pctLinX = xRight - tpPct.width;
-    final pctLinY = 0.0;
+    final pctLinY = 12.0;
     final pctArcX = xCenter - tpPct.width / 2;
     final pctArcY = yTop + (barWidth / 4) + (isWideLayout ? 42 : 36) - tpPct.height / 2;
 

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../models/food_stats.dart';
@@ -22,8 +23,8 @@ class TopProgressSliver extends StatelessWidget {
           pinned: true,
           delegate: _TopProgressHeaderDelegate(
             foodStats: foodStats,
-            minExtent: 92,
-            maxExtent: 215,
+            minExtent: 100,
+            maxExtent: 217,
           ),
         );
       },
@@ -52,24 +53,23 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
     final maxScroll = maxExtent - minExtent;
     final progressRatio = (shrinkOffset / maxScroll).clamp(0.0, 1.0);
 
-    // Snap to full arc when near top, snap to line when collapsed
-    final isRounded = progressRatio < 0.45;
+    // Smooth progress-driven morphing between full arc (1.0) when top-expanded
+    // and linear bar (0.0) when collapsed.
+    final morphProgress = (1.0 - progressRatio).clamp(0.0, 1.0);
+    final horizontalPadding = lerpDouble(12.0, 24.0, morphProgress)!;
+    final verticalPadding = lerpDouble(6.0, 6.0, morphProgress)!;
 
     return SizedBox.expand(
       child: Material(
         color: theme.scaffoldBackgroundColor,
-        child: AnimatedPadding(
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOutCubic,
+        child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: isRounded ? 24.0 : 12.0,
-            vertical: 4.0,
+            horizontal: horizontalPadding,
+            vertical: verticalPadding,
           ),
-          child: CalorieBarTransition(
+          child: CalorieBarMorphWidget(
             current: foodStats.calories,
-            isRounded: isRounded,
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeInOutCubic,
+            morphProgress: morphProgress,
           ),
         ),
       ),

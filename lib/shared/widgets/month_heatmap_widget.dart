@@ -64,16 +64,8 @@ class HeatmapGrid extends StatelessWidget {
 
     const int columnsPerRow = 17;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-          width: 1,
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: LayoutBuilder(builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final totalHSpacing = (columnsPerRow - 1) * hSpacing;
@@ -110,19 +102,20 @@ class HeatmapGrid extends StatelessWidget {
                 Text(
                   '${DateTimeHelper.getMonthName(now)} ${now.year}',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 Icon(
                   Icons.grid_on_rounded,
-                  size: 14,
-                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  size: 12,
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Wrap(
               spacing: hSpacing,
               runSpacing: 0,
@@ -154,26 +147,34 @@ class HeatmapCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final emptyColor = context.heatmapColors.empty;
+    final isEmpty = color == emptyColor;
+
     return Container(
       width: size,
       height: size,
       margin: EdgeInsets.only(bottom: vSpacing),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(3),
         border: isToday
             ? Border.all(width: 1.5, color: theme.colorScheme.primary)
-            : null,
+            : (isEmpty
+                ? Border.all(
+                    width: 0.5,
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+                  )
+                : null),
       ),
       child: Center(
         child: Text(
           "$day",
           style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: 8,
-            fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-            color: color == context.heatmapColors.empty
-                ? theme.colorScheme.onSurfaceVariant
-                : Colors.black87,
+            fontSize: 7.5,
+            fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
+            color: isEmpty
+                ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
+                : (color.computeLuminance() > 0.45 ? Colors.black87 : Colors.white),
           ),
         ),
       ),
