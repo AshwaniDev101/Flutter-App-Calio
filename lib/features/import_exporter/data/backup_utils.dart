@@ -6,18 +6,22 @@ import '../../../database/drift/local_database.dart';
 class BackupPreviewResult {
   final int globalFoodsCount;
   final int historyCount;
+  final int goalRulesCount;
   final DateTime? exportedAt;
   final String? appName;
   final List<Map<String, dynamic>> rawGlobalFoodMaps;
   final List<Map<String, dynamic>> rawHistoryMaps;
+  final List<Map<String, dynamic>> rawGoalRuleMaps;
 
   BackupPreviewResult({
     required this.globalFoodsCount,
     required this.historyCount,
+    this.goalRulesCount = 0,
     this.exportedAt,
     this.appName,
     required this.rawGlobalFoodMaps,
     required this.rawHistoryMaps,
+    this.rawGoalRuleMaps = const [],
   });
 }
 
@@ -55,6 +59,7 @@ class BackupUtils {
   static BackupPreviewResult inspectBackupFile(String fileString, String fileExtension) {
     List<Map<String, dynamic>> rawGlobalFoodMaps = [];
     List<Map<String, dynamic>> rawHistoryMaps = [];
+    List<Map<String, dynamic>> rawGoalRuleMaps = [];
     DateTime? exportedAt;
     String? appName;
 
@@ -84,6 +89,12 @@ class BackupUtils {
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           }
+          if (decoded['calorieGoalHistory'] is List) {
+            rawGoalRuleMaps = (decoded['calorieGoalHistory'] as List)
+                .whereType<Map<String, dynamic>>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          }
         } else if (decoded is List) {
           rawHistoryMaps = decoded
               .whereType<Map<String, dynamic>>()
@@ -106,10 +117,12 @@ class BackupUtils {
     return BackupPreviewResult(
       globalFoodsCount: rawGlobalFoodMaps.length,
       historyCount: rawHistoryMaps.length,
+      goalRulesCount: rawGoalRuleMaps.length,
       exportedAt: exportedAt,
       appName: appName,
       rawGlobalFoodMaps: rawGlobalFoodMaps,
       rawHistoryMaps: rawHistoryMaps,
+      rawGoalRuleMaps: rawGoalRuleMaps,
     );
   }
 
@@ -339,5 +352,24 @@ class BackupUtils {
     map['cloudSyncStatus'] = map['cloudSyncStatus'] is int ? map['cloudSyncStatus'] : int.tryParse(map['cloudSyncStatus']?.toString() ?? '') ?? 1;
 
     return ConsumedFoodHistoryEntry.fromJson(map);
+  }
+
+  static CalorieGoalHistoryEntry sanitizeGoalRule(Map<String, dynamic> rawMap) {
+    final map = Map<String, dynamic>.from(rawMap);
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+
+    map['effectiveDate'] = (map['effectiveDate']?.toString().trim().isNotEmpty ?? false)
+        ? map['effectiveDate'].toString().trim()
+        : '1970-01-01';
+    map['minimumGoalCalories'] = (map['minimumGoalCalories'] as num?)?.toDouble() ?? 1500.0;
+    map['maximumGoalCalories'] = (map['maximumGoalCalories'] as num?)?.toDouble() ?? 1700.0;
+    map['exceededCalories'] = (map['exceededCalories'] as num?)?.toDouble() ?? 2500.0;
+    map['maxCalories'] = (map['maxCalories'] as num?)?.toDouble() ?? 3500.0;
+    map['updatedAt'] = parseToIso8601String(map['updatedAt']) ?? nowIso;
+    map['cloudSyncStatus'] = map['cloudSyncStatus'] is int
+        ? map['cloudSyncStatus']
+        : int.tryParse(map['cloudSyncStatus']?.toString() ?? '') ?? 1;
+
+    return CalorieGoalHistoryEntry.fromJson(map);
   }
 }

@@ -1378,6 +1378,517 @@ class ConsumedFoodHistoryCompanion
   }
 }
 
+class $CalorieGoalHistoryTable extends CalorieGoalHistory
+    with TableInfo<$CalorieGoalHistoryTable, CalorieGoalHistoryEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalorieGoalHistoryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _effectiveDateMeta = const VerificationMeta(
+    'effectiveDate',
+  );
+  @override
+  late final GeneratedColumn<String> effectiveDate = GeneratedColumn<String>(
+    'effective_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minimumGoalCaloriesMeta =
+      const VerificationMeta('minimumGoalCalories');
+  @override
+  late final GeneratedColumn<double> minimumGoalCalories =
+      GeneratedColumn<double>(
+        'minimum_goal_calories',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _maximumGoalCaloriesMeta =
+      const VerificationMeta('maximumGoalCalories');
+  @override
+  late final GeneratedColumn<double> maximumGoalCalories =
+      GeneratedColumn<double>(
+        'maximum_goal_calories',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _exceededCaloriesMeta = const VerificationMeta(
+    'exceededCalories',
+  );
+  @override
+  late final GeneratedColumn<double> exceededCalories = GeneratedColumn<double>(
+    'exceeded_calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _maxCaloriesMeta = const VerificationMeta(
+    'maxCalories',
+  );
+  @override
+  late final GeneratedColumn<double> maxCalories = GeneratedColumn<double>(
+    'max_calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _cloudSyncStatusMeta = const VerificationMeta(
+    'cloudSyncStatus',
+  );
+  @override
+  late final GeneratedColumn<int> cloudSyncStatus = GeneratedColumn<int>(
+    'cloud_sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    effectiveDate,
+    minimumGoalCalories,
+    maximumGoalCalories,
+    exceededCalories,
+    maxCalories,
+    updatedAt,
+    cloudSyncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calorie_goal_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalorieGoalHistoryEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('effective_date')) {
+      context.handle(
+        _effectiveDateMeta,
+        effectiveDate.isAcceptableOrUnknown(
+          data['effective_date']!,
+          _effectiveDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveDateMeta);
+    }
+    if (data.containsKey('minimum_goal_calories')) {
+      context.handle(
+        _minimumGoalCaloriesMeta,
+        minimumGoalCalories.isAcceptableOrUnknown(
+          data['minimum_goal_calories']!,
+          _minimumGoalCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_minimumGoalCaloriesMeta);
+    }
+    if (data.containsKey('maximum_goal_calories')) {
+      context.handle(
+        _maximumGoalCaloriesMeta,
+        maximumGoalCalories.isAcceptableOrUnknown(
+          data['maximum_goal_calories']!,
+          _maximumGoalCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_maximumGoalCaloriesMeta);
+    }
+    if (data.containsKey('exceeded_calories')) {
+      context.handle(
+        _exceededCaloriesMeta,
+        exceededCalories.isAcceptableOrUnknown(
+          data['exceeded_calories']!,
+          _exceededCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_exceededCaloriesMeta);
+    }
+    if (data.containsKey('max_calories')) {
+      context.handle(
+        _maxCaloriesMeta,
+        maxCalories.isAcceptableOrUnknown(
+          data['max_calories']!,
+          _maxCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_maxCaloriesMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('cloud_sync_status')) {
+      context.handle(
+        _cloudSyncStatusMeta,
+        cloudSyncStatus.isAcceptableOrUnknown(
+          data['cloud_sync_status']!,
+          _cloudSyncStatusMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {effectiveDate};
+  @override
+  CalorieGoalHistoryEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalorieGoalHistoryEntry(
+      effectiveDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_date'],
+      )!,
+      minimumGoalCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}minimum_goal_calories'],
+      )!,
+      maximumGoalCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}maximum_goal_calories'],
+      )!,
+      exceededCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}exceeded_calories'],
+      )!,
+      maxCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_calories'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      cloudSyncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cloud_sync_status'],
+      )!,
+    );
+  }
+
+  @override
+  $CalorieGoalHistoryTable createAlias(String alias) {
+    return $CalorieGoalHistoryTable(attachedDatabase, alias);
+  }
+}
+
+class CalorieGoalHistoryEntry extends DataClass
+    implements Insertable<CalorieGoalHistoryEntry> {
+  /// ISO date key ('YYYY-MM-DD') from which this rule takes effect.
+  final String effectiveDate;
+  final double minimumGoalCalories;
+  final double maximumGoalCalories;
+  final double exceededCalories;
+  final double maxCalories;
+  final DateTime updatedAt;
+  final int cloudSyncStatus;
+  const CalorieGoalHistoryEntry({
+    required this.effectiveDate,
+    required this.minimumGoalCalories,
+    required this.maximumGoalCalories,
+    required this.exceededCalories,
+    required this.maxCalories,
+    required this.updatedAt,
+    required this.cloudSyncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['effective_date'] = Variable<String>(effectiveDate);
+    map['minimum_goal_calories'] = Variable<double>(minimumGoalCalories);
+    map['maximum_goal_calories'] = Variable<double>(maximumGoalCalories);
+    map['exceeded_calories'] = Variable<double>(exceededCalories);
+    map['max_calories'] = Variable<double>(maxCalories);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['cloud_sync_status'] = Variable<int>(cloudSyncStatus);
+    return map;
+  }
+
+  CalorieGoalHistoryCompanion toCompanion(bool nullToAbsent) {
+    return CalorieGoalHistoryCompanion(
+      effectiveDate: Value(effectiveDate),
+      minimumGoalCalories: Value(minimumGoalCalories),
+      maximumGoalCalories: Value(maximumGoalCalories),
+      exceededCalories: Value(exceededCalories),
+      maxCalories: Value(maxCalories),
+      updatedAt: Value(updatedAt),
+      cloudSyncStatus: Value(cloudSyncStatus),
+    );
+  }
+
+  factory CalorieGoalHistoryEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalorieGoalHistoryEntry(
+      effectiveDate: serializer.fromJson<String>(json['effectiveDate']),
+      minimumGoalCalories: serializer.fromJson<double>(
+        json['minimumGoalCalories'],
+      ),
+      maximumGoalCalories: serializer.fromJson<double>(
+        json['maximumGoalCalories'],
+      ),
+      exceededCalories: serializer.fromJson<double>(json['exceededCalories']),
+      maxCalories: serializer.fromJson<double>(json['maxCalories']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      cloudSyncStatus: serializer.fromJson<int>(json['cloudSyncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'effectiveDate': serializer.toJson<String>(effectiveDate),
+      'minimumGoalCalories': serializer.toJson<double>(minimumGoalCalories),
+      'maximumGoalCalories': serializer.toJson<double>(maximumGoalCalories),
+      'exceededCalories': serializer.toJson<double>(exceededCalories),
+      'maxCalories': serializer.toJson<double>(maxCalories),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'cloudSyncStatus': serializer.toJson<int>(cloudSyncStatus),
+    };
+  }
+
+  CalorieGoalHistoryEntry copyWith({
+    String? effectiveDate,
+    double? minimumGoalCalories,
+    double? maximumGoalCalories,
+    double? exceededCalories,
+    double? maxCalories,
+    DateTime? updatedAt,
+    int? cloudSyncStatus,
+  }) => CalorieGoalHistoryEntry(
+    effectiveDate: effectiveDate ?? this.effectiveDate,
+    minimumGoalCalories: minimumGoalCalories ?? this.minimumGoalCalories,
+    maximumGoalCalories: maximumGoalCalories ?? this.maximumGoalCalories,
+    exceededCalories: exceededCalories ?? this.exceededCalories,
+    maxCalories: maxCalories ?? this.maxCalories,
+    updatedAt: updatedAt ?? this.updatedAt,
+    cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
+  );
+  CalorieGoalHistoryEntry copyWithCompanion(CalorieGoalHistoryCompanion data) {
+    return CalorieGoalHistoryEntry(
+      effectiveDate: data.effectiveDate.present
+          ? data.effectiveDate.value
+          : this.effectiveDate,
+      minimumGoalCalories: data.minimumGoalCalories.present
+          ? data.minimumGoalCalories.value
+          : this.minimumGoalCalories,
+      maximumGoalCalories: data.maximumGoalCalories.present
+          ? data.maximumGoalCalories.value
+          : this.maximumGoalCalories,
+      exceededCalories: data.exceededCalories.present
+          ? data.exceededCalories.value
+          : this.exceededCalories,
+      maxCalories: data.maxCalories.present
+          ? data.maxCalories.value
+          : this.maxCalories,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      cloudSyncStatus: data.cloudSyncStatus.present
+          ? data.cloudSyncStatus.value
+          : this.cloudSyncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalorieGoalHistoryEntry(')
+          ..write('effectiveDate: $effectiveDate, ')
+          ..write('minimumGoalCalories: $minimumGoalCalories, ')
+          ..write('maximumGoalCalories: $maximumGoalCalories, ')
+          ..write('exceededCalories: $exceededCalories, ')
+          ..write('maxCalories: $maxCalories, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('cloudSyncStatus: $cloudSyncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    effectiveDate,
+    minimumGoalCalories,
+    maximumGoalCalories,
+    exceededCalories,
+    maxCalories,
+    updatedAt,
+    cloudSyncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalorieGoalHistoryEntry &&
+          other.effectiveDate == this.effectiveDate &&
+          other.minimumGoalCalories == this.minimumGoalCalories &&
+          other.maximumGoalCalories == this.maximumGoalCalories &&
+          other.exceededCalories == this.exceededCalories &&
+          other.maxCalories == this.maxCalories &&
+          other.updatedAt == this.updatedAt &&
+          other.cloudSyncStatus == this.cloudSyncStatus);
+}
+
+class CalorieGoalHistoryCompanion
+    extends UpdateCompanion<CalorieGoalHistoryEntry> {
+  final Value<String> effectiveDate;
+  final Value<double> minimumGoalCalories;
+  final Value<double> maximumGoalCalories;
+  final Value<double> exceededCalories;
+  final Value<double> maxCalories;
+  final Value<DateTime> updatedAt;
+  final Value<int> cloudSyncStatus;
+  final Value<int> rowid;
+  const CalorieGoalHistoryCompanion({
+    this.effectiveDate = const Value.absent(),
+    this.minimumGoalCalories = const Value.absent(),
+    this.maximumGoalCalories = const Value.absent(),
+    this.exceededCalories = const Value.absent(),
+    this.maxCalories = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.cloudSyncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalorieGoalHistoryCompanion.insert({
+    required String effectiveDate,
+    required double minimumGoalCalories,
+    required double maximumGoalCalories,
+    required double exceededCalories,
+    required double maxCalories,
+    this.updatedAt = const Value.absent(),
+    this.cloudSyncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : effectiveDate = Value(effectiveDate),
+       minimumGoalCalories = Value(minimumGoalCalories),
+       maximumGoalCalories = Value(maximumGoalCalories),
+       exceededCalories = Value(exceededCalories),
+       maxCalories = Value(maxCalories);
+  static Insertable<CalorieGoalHistoryEntry> custom({
+    Expression<String>? effectiveDate,
+    Expression<double>? minimumGoalCalories,
+    Expression<double>? maximumGoalCalories,
+    Expression<double>? exceededCalories,
+    Expression<double>? maxCalories,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? cloudSyncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (effectiveDate != null) 'effective_date': effectiveDate,
+      if (minimumGoalCalories != null)
+        'minimum_goal_calories': minimumGoalCalories,
+      if (maximumGoalCalories != null)
+        'maximum_goal_calories': maximumGoalCalories,
+      if (exceededCalories != null) 'exceeded_calories': exceededCalories,
+      if (maxCalories != null) 'max_calories': maxCalories,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (cloudSyncStatus != null) 'cloud_sync_status': cloudSyncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalorieGoalHistoryCompanion copyWith({
+    Value<String>? effectiveDate,
+    Value<double>? minimumGoalCalories,
+    Value<double>? maximumGoalCalories,
+    Value<double>? exceededCalories,
+    Value<double>? maxCalories,
+    Value<DateTime>? updatedAt,
+    Value<int>? cloudSyncStatus,
+    Value<int>? rowid,
+  }) {
+    return CalorieGoalHistoryCompanion(
+      effectiveDate: effectiveDate ?? this.effectiveDate,
+      minimumGoalCalories: minimumGoalCalories ?? this.minimumGoalCalories,
+      maximumGoalCalories: maximumGoalCalories ?? this.maximumGoalCalories,
+      exceededCalories: exceededCalories ?? this.exceededCalories,
+      maxCalories: maxCalories ?? this.maxCalories,
+      updatedAt: updatedAt ?? this.updatedAt,
+      cloudSyncStatus: cloudSyncStatus ?? this.cloudSyncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (effectiveDate.present) {
+      map['effective_date'] = Variable<String>(effectiveDate.value);
+    }
+    if (minimumGoalCalories.present) {
+      map['minimum_goal_calories'] = Variable<double>(
+        minimumGoalCalories.value,
+      );
+    }
+    if (maximumGoalCalories.present) {
+      map['maximum_goal_calories'] = Variable<double>(
+        maximumGoalCalories.value,
+      );
+    }
+    if (exceededCalories.present) {
+      map['exceeded_calories'] = Variable<double>(exceededCalories.value);
+    }
+    if (maxCalories.present) {
+      map['max_calories'] = Variable<double>(maxCalories.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (cloudSyncStatus.present) {
+      map['cloud_sync_status'] = Variable<int>(cloudSyncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalorieGoalHistoryCompanion(')
+          ..write('effectiveDate: $effectiveDate, ')
+          ..write('minimumGoalCalories: $minimumGoalCalories, ')
+          ..write('maximumGoalCalories: $maximumGoalCalories, ')
+          ..write('exceededCalories: $exceededCalories, ')
+          ..write('maxCalories: $maxCalories, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('cloudSyncStatus: $cloudSyncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -1386,6 +1897,8 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   );
   late final $ConsumedFoodHistoryTable consumedFoodHistory =
       $ConsumedFoodHistoryTable(this);
+  late final $CalorieGoalHistoryTable calorieGoalHistory =
+      $CalorieGoalHistoryTable(this);
   late final Index idxDepositoryFoodsUpdatedAt = Index(
     'idx_depository_foods_updated_at',
     'CREATE INDEX idx_depository_foods_updated_at ON depository_foods (updated_at)',
@@ -1423,6 +1936,8 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   );
   late final ConsumedFoodHistoryDao consumedFoodHistoryDao =
       ConsumedFoodHistoryDao(this as LocalDatabase);
+  late final CalorieGoalHistoryDao calorieGoalHistoryDao =
+      CalorieGoalHistoryDao(this as LocalDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1430,6 +1945,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     depositoryFoods,
     consumedFoodHistory,
+    calorieGoalHistory,
     idxDepositoryFoodsUpdatedAt,
     idxDepositoryFoodsActive,
     idxDepositoryFoodsName,
@@ -2143,6 +2659,281 @@ typedef $$ConsumedFoodHistoryTableProcessedTableManager =
       ConsumedFoodHistoryEntry,
       PrefetchHooks Function()
     >;
+typedef $$CalorieGoalHistoryTableCreateCompanionBuilder =
+    CalorieGoalHistoryCompanion Function({
+      required String effectiveDate,
+      required double minimumGoalCalories,
+      required double maximumGoalCalories,
+      required double exceededCalories,
+      required double maxCalories,
+      Value<DateTime> updatedAt,
+      Value<int> cloudSyncStatus,
+      Value<int> rowid,
+    });
+typedef $$CalorieGoalHistoryTableUpdateCompanionBuilder =
+    CalorieGoalHistoryCompanion Function({
+      Value<String> effectiveDate,
+      Value<double> minimumGoalCalories,
+      Value<double> maximumGoalCalories,
+      Value<double> exceededCalories,
+      Value<double> maxCalories,
+      Value<DateTime> updatedAt,
+      Value<int> cloudSyncStatus,
+      Value<int> rowid,
+    });
+
+class $$CalorieGoalHistoryTableFilterComposer
+    extends Composer<_$LocalDatabase, $CalorieGoalHistoryTable> {
+  $$CalorieGoalHistoryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get effectiveDate => $composableBuilder(
+    column: $table.effectiveDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get minimumGoalCalories => $composableBuilder(
+    column: $table.minimumGoalCalories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maximumGoalCalories => $composableBuilder(
+    column: $table.maximumGoalCalories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get exceededCalories => $composableBuilder(
+    column: $table.exceededCalories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxCalories => $composableBuilder(
+    column: $table.maxCalories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalorieGoalHistoryTableOrderingComposer
+    extends Composer<_$LocalDatabase, $CalorieGoalHistoryTable> {
+  $$CalorieGoalHistoryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get effectiveDate => $composableBuilder(
+    column: $table.effectiveDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get minimumGoalCalories => $composableBuilder(
+    column: $table.minimumGoalCalories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maximumGoalCalories => $composableBuilder(
+    column: $table.maximumGoalCalories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get exceededCalories => $composableBuilder(
+    column: $table.exceededCalories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxCalories => $composableBuilder(
+    column: $table.maxCalories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalorieGoalHistoryTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $CalorieGoalHistoryTable> {
+  $$CalorieGoalHistoryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get effectiveDate => $composableBuilder(
+    column: $table.effectiveDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get minimumGoalCalories => $composableBuilder(
+    column: $table.minimumGoalCalories,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get maximumGoalCalories => $composableBuilder(
+    column: $table.maximumGoalCalories,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get exceededCalories => $composableBuilder(
+    column: $table.exceededCalories,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get maxCalories => $composableBuilder(
+    column: $table.maxCalories,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get cloudSyncStatus => $composableBuilder(
+    column: $table.cloudSyncStatus,
+    builder: (column) => column,
+  );
+}
+
+class $$CalorieGoalHistoryTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $CalorieGoalHistoryTable,
+          CalorieGoalHistoryEntry,
+          $$CalorieGoalHistoryTableFilterComposer,
+          $$CalorieGoalHistoryTableOrderingComposer,
+          $$CalorieGoalHistoryTableAnnotationComposer,
+          $$CalorieGoalHistoryTableCreateCompanionBuilder,
+          $$CalorieGoalHistoryTableUpdateCompanionBuilder,
+          (
+            CalorieGoalHistoryEntry,
+            BaseReferences<
+              _$LocalDatabase,
+              $CalorieGoalHistoryTable,
+              CalorieGoalHistoryEntry
+            >,
+          ),
+          CalorieGoalHistoryEntry,
+          PrefetchHooks Function()
+        > {
+  $$CalorieGoalHistoryTableTableManager(
+    _$LocalDatabase db,
+    $CalorieGoalHistoryTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalorieGoalHistoryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalorieGoalHistoryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalorieGoalHistoryTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> effectiveDate = const Value.absent(),
+                Value<double> minimumGoalCalories = const Value.absent(),
+                Value<double> maximumGoalCalories = const Value.absent(),
+                Value<double> exceededCalories = const Value.absent(),
+                Value<double> maxCalories = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> cloudSyncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalorieGoalHistoryCompanion(
+                effectiveDate: effectiveDate,
+                minimumGoalCalories: minimumGoalCalories,
+                maximumGoalCalories: maximumGoalCalories,
+                exceededCalories: exceededCalories,
+                maxCalories: maxCalories,
+                updatedAt: updatedAt,
+                cloudSyncStatus: cloudSyncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String effectiveDate,
+                required double minimumGoalCalories,
+                required double maximumGoalCalories,
+                required double exceededCalories,
+                required double maxCalories,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> cloudSyncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalorieGoalHistoryCompanion.insert(
+                effectiveDate: effectiveDate,
+                minimumGoalCalories: minimumGoalCalories,
+                maximumGoalCalories: maximumGoalCalories,
+                exceededCalories: exceededCalories,
+                maxCalories: maxCalories,
+                updatedAt: updatedAt,
+                cloudSyncStatus: cloudSyncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $CalorieGoalHistoryTable,
+                    CalorieGoalHistoryEntry
+                  >(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $CalorieGoalHistoryTable,
+                    CalorieGoalHistoryEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalorieGoalHistoryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $CalorieGoalHistoryTable,
+      CalorieGoalHistoryEntry,
+      $$CalorieGoalHistoryTableFilterComposer,
+      $$CalorieGoalHistoryTableOrderingComposer,
+      $$CalorieGoalHistoryTableAnnotationComposer,
+      $$CalorieGoalHistoryTableCreateCompanionBuilder,
+      $$CalorieGoalHistoryTableUpdateCompanionBuilder,
+      (
+        CalorieGoalHistoryEntry,
+        BaseReferences<
+          _$LocalDatabase,
+          $CalorieGoalHistoryTable,
+          CalorieGoalHistoryEntry
+        >,
+      ),
+      CalorieGoalHistoryEntry,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -2151,4 +2942,6 @@ class $LocalDatabaseManager {
       $$DepositoryFoodsTableTableManager(_db, _db.depositoryFoods);
   $$ConsumedFoodHistoryTableTableManager get consumedFoodHistory =>
       $$ConsumedFoodHistoryTableTableManager(_db, _db.consumedFoodHistory);
+  $$CalorieGoalHistoryTableTableManager get calorieGoalHistory =>
+      $$CalorieGoalHistoryTableTableManager(_db, _db.calorieGoalHistory);
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/calorie_config.dart';
+import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/google_sign_in_card.dart';
 import '../../import_exporter/view/import_exporter_page.dart';
 import '../../themes/view/theme_page.dart';
 import '../../trash/view/trash_page.dart';
+import 'calorie_configure_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -13,6 +16,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTheme = ref.watch(themeProvider);
+    final calorieConfig = ref.watch(calorieConfigProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -72,6 +76,46 @@ class SettingsPage extends ConsumerWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const ThemesPage()),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'Goals & Thresholds',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  elevation: 0,
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    leading: CircleAvatar(
+                      backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      child: Icon(Icons.tune_rounded, color: theme.colorScheme.primary),
+                    ),
+                    title: Text(
+                      'Calorie Configure',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      'Goal: ${trimTrailingZero(calorieConfig.minimumGoalCalories)}–${trimTrailingZero(calorieConfig.maximumGoalCalories)} kcal · Exceeded: ${trimTrailingZero(calorieConfig.exceededCalories)} kcal',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CalorieConfigurePage()),
                       );
                     },
                   ),

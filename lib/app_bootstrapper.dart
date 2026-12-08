@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'core/config/calorie_config.dart';
 import 'core/helpers/desktop_window_handler.dart';
 import 'core/helpers/platform_helper.dart';
 import 'core/sync/sync_orchestrator.dart';
 import 'core/utils/logger.dart';
+import 'database/drift/calorie_goal_history/calorie_goal_history_dao.dart';
 import 'database/drift/consumed_food_history/consumed_food_history_dao.dart';
 import 'database/drift/depository_foods/depository_foods_dao.dart';
 import 'database/repository/consumed_food_history_repository.dart';
@@ -30,10 +32,16 @@ class AppBootstrapper {
 
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
 
     final depositoryDao = container.read(depositoryFoodsDaoProvider);
     final consumedDao = container.read(consumedFoodHistoryDaoProvider);
+    final goalRules = await container.read(calorieGoalHistoryDaoProvider).getAllRules();
+    container.read(calorieGoalTimelineProvider.notifier).hydrateFromEntries(goalRules);
 
     DepositoryFoodRepository.instance.attachDao(depositoryDao);
     ConsumedFoodHistoryRepository.instance.attachDao(consumedDao);

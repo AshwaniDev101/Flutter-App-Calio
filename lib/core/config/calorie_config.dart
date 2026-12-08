@@ -1,6 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../database/drift/calorie_goal_history/calorie_goal_history_dao.dart';
+import '../../database/drift/local_database.dart';
+import '../../database/shared_preference/calorie_preferences.dart';
+import '../helpers/date_time_helper.dart';
 import '../helpers/progress_visuals_helper.dart';
 import '../theme/app_theme.dart';
 import '../theme/calorie_bar_colors.dart';
@@ -72,6 +78,10 @@ class CalorieConfig {
   });
 
   /// Semantic threshold aliases replacing legacy AppSettings constants.
+  double get minimumGoalCalories => tick1;
+  double get maximumGoalCalories => tick2;
+  double get exceededCalories => tick3;
+
   double get minCalories => tick1;
   double get idealCalories => tick2;
   double get maxTargetCalories => tick3;
@@ -294,36 +304,234 @@ class CalorieConfig {
       );
 }
 
+@immutable
+class CalorieGoalRule {
+  final String effectiveDate;
+  final CalorieConfig config;
+
+  const CalorieGoalRule({
+    required this.effectiveDate,
+    required this.config,
+  });
+
+  factory CalorieGoalRule.fromEntry(CalorieGoalHistoryEntry entry) {
+    return CalorieGoalRule(
+      effectiveDate: entry.effectiveDate,
+      config: CalorieConfig(
+        tick1: entry.minimumGoalCalories,
+        tick2: entry.maximumGoalCalories,
+        tick3: entry.exceededCalories,
+        maxCalories: entry.maxCalories,
+      ),
+    );
+  }
+
+  CalorieGoalRule withColors(CalorieBarColors colors) {
+    return CalorieGoalRule(
+      effectiveDate: effectiveDate,
+      config: config.withColors(colors),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CalorieGoalRule &&
+        other.effectiveDate == effectiveDate &&
+        other.config == config;
+  }
+
+  @override
+  int get hashCode => Object.hash(effectiveDate, config);
+}
+
+@immutable
+class CalorieGoalTimeline {
+  final List<CalorieGoalRule> rules;
+
+  const CalorieGoalTimeline(this.rules);
+
+  CalorieConfig configForDate(DateTime date) {
+    return configForDateKey(DateTimeHelper.toIsoDateString(date));
+  }
+
+  CalorieConfig configForDateKey(String dateKey) {
+    if (rules.isEmpty) return const CalorieConfig();
+    CalorieConfig matched = rules.first.config;
+    for (final rule in rules) {
+      if (rule.effectiveDate.compareTo(dateKey) <= 0) {
+        matched = rule.config;
+      } else {
+        break;
+      }
+    }
+    return matched;
+  }
+
+  CalorieGoalTimeline withColors(CalorieBarColors colors) {
+    return CalorieGoalTimeline(
+      rules.map((r) => r.withColors(colors)).toList(growable: false),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CalorieGoalTimeline && listEquals(other.rules, rules);
+  }
+
+  @override
+  int get hashCode => Object.hashAll(rules);
+}
+
+final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) => null);
+
+final calorieGoalTimelineProvider =
+    NotifierProvider<CalorieGoalTimelineNotifier, CalorieGoalTimeline>(
+  CalorieGoalTimelineNotifier.new,
+);
+
+final calorieConfigForDateKeyProvider =
+    Provider.family<CalorieConfig, String>((ref, dateKey) {
+  return ref.watch(calorieGoalTimelineProvider).configForDateKey(dateKey);
+});
+
 final calorieConfigProvider =
     NotifierProvider<CalorieConfigNotifier, CalorieConfig>(
   CalorieConfigNotifier.new,
 );
 
-class CalorieConfigNotifier extends Notifier<CalorieConfig> {
-  CalorieConfig _baseConfig = const CalorieConfig();
+class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
+  List<CalorieGoalRule>? _cachedRules;
 
   @override
-  CalorieConfig build() {
+  CalorieGoalTimeline build() {
     final activeTheme = ref.watch(themeProvider);
+    final prefs = ref.watch(sharedPreferencesProvider);
+
+    if (_cachedRules == null) {
+      final baselineConfig = prefs != null
+          ? CaloriePreferences(prefs).loadInto(const CalorieConfig())
+          : const CalorieConfig();
+      _cachedRules = [
+        CalorieGoalRule(
+          effectiveDate: CalorieGoalHistoryDao.baselineEffectiveDate,
+          config: baselineConfig,
+        ),
+      ];
+    }
+
     final themeData = Themes.getThemeData(activeTheme);
     final barColors =
         themeData.extension<CalorieBarColors>() ?? CalorieBarColors.light();
 
-    return _baseConfig.withColors(barColors);
+    return CalorieGoalTimeline(_cachedRules!).withColors(barColors);
   }
 
-  void updateTargets({
+  void hydrateFromEntries(List<CalorieGoalHistoryEntry> entries) {
+    if (entries.isEmpty) return;
+    _cachedRules = entries.map(CalorieGoalRule.fromEntry).toList()
+      ..sort((a, b) => a.effectiveDate.compareTo(b.effectiveDate));
+    ref.invalidateSelf();
+  }
+
+  Future<void> reloadFromDatabase() async {
+    final entries = await ref.read(calorieGoalHistoryDaoProvider).getAllRules();
+    if (entries.isNotEmpty) {
+      hydrateFromEntries(entries);
+    }
+  }
+
+  Future<void> saveFromToday(
+    CalorieConfig next, {
+    DateTime? effectiveDateTime,
+  }) async {
+    final dateKey = DateTimeHelper.toIsoDateString(
+      effectiveDateTime ?? DateTime.now(),
+    );
+
+    await ref.read(calorieGoalHistoryDaoProvider).upsertRule(
+          effectiveDate: dateKey,
+          config: next,
+        );
+    await _syncPreferences(next);
+
+    final updated = List<CalorieGoalRule>.from(_cachedRules ?? const []);
+    final idx = updated.indexWhere((r) => r.effectiveDate == dateKey);
+    final newRule = CalorieGoalRule(effectiveDate: dateKey, config: next);
+    if (idx >= 0) {
+      updated[idx] = newRule;
+    } else {
+      updated.add(newRule);
+      updated.sort((a, b) => a.effectiveDate.compareTo(b.effectiveDate));
+    }
+
+    _cachedRules = updated;
+    ref.invalidateSelf();
+  }
+
+  Future<void> applyToAllHistory(CalorieConfig next) async {
+    await ref.read(calorieGoalHistoryDaoProvider).replaceAllWithRule(next);
+    await _syncPreferences(next);
+
+    _cachedRules = [
+      CalorieGoalRule(
+        effectiveDate: CalorieGoalHistoryDao.baselineEffectiveDate,
+        config: next,
+      ),
+    ];
+    ref.invalidateSelf();
+  }
+
+  Future<void> _syncPreferences(CalorieConfig next) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs == null) return;
+    await CaloriePreferences(prefs).setTargets(
+      minimumGoalCalories: next.minimumGoalCalories,
+      maximumGoalCalories: next.maximumGoalCalories,
+      exceededCalories: next.exceededCalories,
+      maxCalories: next.maxCalories,
+    );
+  }
+}
+
+class CalorieConfigNotifier extends Notifier<CalorieConfig> {
+  @override
+  CalorieConfig build() {
+    final timeline = ref.watch(calorieGoalTimelineProvider);
+    return timeline.configForDate(DateTime.now());
+  }
+
+  Future<void> updateTargets({
     double? tick1,
     double? tick2,
     double? tick3,
     double? maxCalories,
-  }) {
-    _baseConfig = _baseConfig.copyWith(
-      tick1: tick1,
-      tick2: tick2,
-      tick3: tick3,
-      maxCalories: maxCalories,
+    bool applyToAllHistory = false,
+  }) async {
+    final current = state;
+    final next = CalorieConfig(
+      tick1: tick1 ?? current.tick1,
+      tick2: tick2 ?? current.tick2,
+      tick3: tick3 ?? current.tick3,
+      maxCalories: maxCalories ?? current.maxCalories,
     );
-    ref.invalidateSelf();
+
+    final timelineNotifier = ref.read(calorieGoalTimelineProvider.notifier);
+    if (applyToAllHistory) {
+      await timelineNotifier.applyToAllHistory(next);
+    } else {
+      await timelineNotifier.saveFromToday(next);
+    }
+  }
+
+  Future<void> resetToDefaults({bool applyToAllHistory = false}) async {
+    await updateTargets(
+      tick1: const CalorieConfig().tick1,
+      tick2: const CalorieConfig().tick2,
+      tick3: const CalorieConfig().tick3,
+      maxCalories: const CalorieConfig().maxCalories,
+      applyToAllHistory: applyToAllHistory,
+    );
   }
 }

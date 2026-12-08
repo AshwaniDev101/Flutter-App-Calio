@@ -16,9 +16,7 @@ class WeeklyListWidget extends ConsumerWidget {
     if (weekStatsList.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final config = ref.watch(calorieConfigProvider);
-    final minWeeklyTarget = (config.minCalories * 7).round();
-    final maxWeeklyTarget = (config.maxTargetCalories * 7).round();
+    final timeline = ref.watch(calorieGoalTimelineProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,6 +63,17 @@ class WeeklyListWidget extends ConsumerWidget {
               final totalCal = weekStats.foodStats.calories.round();
               final avgDaily = (totalCal / 7).round();
               final formatter = NumberFormat('#,###');
+
+              final weekDays = WeekStats.datesForWeek(weekStats.year, weekStats.weekNumber);
+              double minTargetSum = 0;
+              double maxTargetSum = 0;
+              for (final day in weekDays) {
+                final dayConfig = timeline.configForDate(day);
+                minTargetSum += dayConfig.minCalories;
+                maxTargetSum += dayConfig.maxTargetCalories;
+              }
+              final minWeeklyTarget = minTargetSum.round();
+              final maxWeeklyTarget = maxTargetSum.round();
 
               final bool isOnTarget =
                   totalCal >= minWeeklyTarget && totalCal <= maxWeeklyTarget;

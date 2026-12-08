@@ -1,11 +1,14 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/calorie_config.dart';
+import '../../../core/helpers/date_time_helper.dart';
 import '../models/food_stats.dart';
 import '../viewmodel/home_view_model.dart';
 import 'calorie_bar/calorie_bar_morph.dart';
 
-class TopProgressSliver extends StatelessWidget {
+class TopProgressSliver extends ConsumerWidget {
   final CalorieCounterViewModel viewModel;
 
   const TopProgressSliver({
@@ -14,7 +17,10 @@ class TopProgressSliver extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dateKey = DateTimeHelper.toIsoDateString(viewModel.pageDateTime);
+    final config = ref.watch(calorieConfigForDateKeyProvider(dateKey));
+
     return StreamBuilder<FoodStats?>(
       stream: viewModel.watchCurrentDayDashboardFoodStats,
       builder: (context, snapshot) {
@@ -23,6 +29,7 @@ class TopProgressSliver extends StatelessWidget {
           pinned: true,
           delegate: _TopProgressHeaderDelegate(
             foodStats: foodStats,
+            config: config,
             minExtent: 100,
             maxExtent: 217,
           ),
@@ -34,6 +41,7 @@ class TopProgressSliver extends StatelessWidget {
 
 class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
   final FoodStats foodStats;
+  final CalorieConfig config;
 
   @override
   final double minExtent;
@@ -43,6 +51,7 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   _TopProgressHeaderDelegate({
     required this.foodStats,
+    required this.config,
     required this.minExtent,
     required this.maxExtent,
   });
@@ -70,6 +79,7 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
           child: CalorieBarMorphWidget(
             current: foodStats.calories,
             morphProgress: morphProgress,
+            config: config,
           ),
         ),
       ),
@@ -79,6 +89,7 @@ class _TopProgressHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _TopProgressHeaderDelegate oldDelegate) {
     return oldDelegate.foodStats.calories != foodStats.calories ||
+        oldDelegate.config != config ||
         oldDelegate.minExtent != minExtent ||
         oldDelegate.maxExtent != maxExtent;
   }

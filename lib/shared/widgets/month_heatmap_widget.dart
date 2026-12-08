@@ -43,7 +43,7 @@ class HeatmapGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final heatmapColors = context.heatmapColors;
-    final config = ref.watch(calorieConfigProvider);
+    final timeline = ref.watch(calorieGoalTimelineProvider);
     final now = currentDateTime;
     final daysInMonth = _daysInMonth(now);
 
@@ -64,6 +64,7 @@ class HeatmapGrid extends ConsumerWidget {
 
           final stats = heatmapData[key];
           final calories = stats?.calories ?? 0.0;
+          final dayConfig = timeline.configForDate(date);
 
           final isToday = (now.day == dayNumber &&
               DateTime.now().month == now.month &&
@@ -71,7 +72,7 @@ class HeatmapGrid extends ConsumerWidget {
 
           return HeatmapCell(
             day: dayNumber,
-            color: config.heatmapColorFor(calories, heatmapColors),
+            color: dayConfig.heatmapColorFor(calories, heatmapColors),
             isToday: isToday,
             size: boxSize,
             vSpacing: vSpacing,

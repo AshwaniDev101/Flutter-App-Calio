@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/calorie_config.dart';
+import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../home/models/food_stats.dart';
@@ -22,7 +23,9 @@ class DayCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final config = ref.watch(calorieConfigProvider);
+    final config = ref.watch(
+      calorieConfigForDateKeyProvider(DateTimeHelper.toIsoDateString(dateTime)),
+    );
     final weekdayName = DateFormat('EEE').format(dateTime);
     final formattedDate = DateFormat('d MMM, y').format(dateTime);
 

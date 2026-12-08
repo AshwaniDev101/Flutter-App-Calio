@@ -98,6 +98,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
 
       List<Map<String, dynamic>> rawFoodMaps = [];
       List<Map<String, dynamic>> rawHistoryMaps = [];
+      List<Map<String, dynamic>> rawGoalRuleMaps = [];
 
       if (fileExt == 'json') {
         final decoded = jsonDecode(fileString);
@@ -115,6 +116,12 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                 .toList();
           } else if (decoded['data'] is List) {
             rawHistoryMaps = (decoded['data'] as List)
+                .whereType<Map<String, dynamic>>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          }
+          if (decoded['calorieGoalHistory'] is List) {
+            rawGoalRuleMaps = (decoded['calorieGoalHistory'] as List)
                 .whereType<Map<String, dynamic>>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
@@ -139,7 +146,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         throw Exception("Unsupported file format. Please choose a .json or .csv file.");
       }
 
-      if (rawFoodMaps.isEmpty && rawHistoryMaps.isEmpty) {
+      if (rawFoodMaps.isEmpty && rawHistoryMaps.isEmpty && rawGoalRuleMaps.isEmpty) {
         throw Exception("The selected file contains no foods or history records to restore.");
       }
 
@@ -150,6 +157,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       final result = await ref.read(backupServiceProvider).executeImport(
         rawGlobalFoodMaps: rawFoodMaps,
         rawHistoryMaps: rawHistoryMaps,
+        rawGoalRuleMaps: rawGoalRuleMaps,
         useFreshTimestamp: _useFreshTimestamp,
         importAsDuplicates: _importAsDuplicates,
       );

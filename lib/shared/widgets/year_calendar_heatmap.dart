@@ -151,7 +151,8 @@ class _YearCalendarHeatmapState extends ConsumerState<YearCalendarHeatmap> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final config = ref.watch(calorieConfigProvider);
+    final timeline = ref.watch(calorieGoalTimelineProvider);
+    final activeConfig = ref.watch(calorieConfigProvider);
     final numberFormatter = NumberFormat('#,###');
 
     // Calculate annual stats
@@ -289,7 +290,7 @@ class _YearCalendarHeatmapState extends ConsumerState<YearCalendarHeatmap> {
                             monthNames: _monthNames,
                             caloriesMap: caloriesMap,
                             colors: context.heatmapColors,
-                            config: config,
+                            timeline: timeline,
                             surfaceColor: theme.colorScheme.surface,
                             onSurfaceColor: theme.colorScheme.onSurface,
                             onSurfaceVariantColor: theme.colorScheme.onSurfaceVariant,
@@ -342,7 +343,7 @@ class _YearCalendarHeatmapState extends ConsumerState<YearCalendarHeatmap> {
           const SizedBox(height: 12),
 
           // Heatmap Legend
-          _buildLegend(theme, context.heatmapColors, config),
+          _buildLegend(theme, context.heatmapColors, activeConfig),
         ],
       ),
     );
@@ -396,7 +397,7 @@ class YearHeatmapPainter extends CustomPainter {
   final List<String> monthNames;
   final Map<String, double> caloriesMap;
   final CalorieBarColors colors;
-  final CalorieConfig config;
+  final CalorieGoalTimeline timeline;
   final Color surfaceColor;
   final Color onSurfaceColor;
   final Color onSurfaceVariantColor;
@@ -411,7 +412,7 @@ class YearHeatmapPainter extends CustomPainter {
     required this.monthNames,
     required this.caloriesMap,
     required this.colors,
-    required this.config,
+    required this.timeline,
     required this.surfaceColor,
     required this.onSurfaceColor,
     required this.onSurfaceVariantColor,
@@ -422,7 +423,8 @@ class YearHeatmapPainter extends CustomPainter {
     required this.now,
   });
 
-  Color _getColor(double calories) => config.heatmapColorFor(calories, colors);
+  Color _getColor(DateTime date, double calories) =>
+      timeline.configForDate(date).heatmapColorFor(calories, colors);
 
   Color _getContrastTextColor(Color bgColor) {
     if (bgColor == colors.empty || bgColor.a < 0.15) {
@@ -546,7 +548,7 @@ class YearHeatmapPainter extends CustomPainter {
           const Radius.circular(4),
         );
 
-        final Color cellColor = _getColor(calories);
+        final Color cellColor = _getColor(date, calories);
         final Paint cellBgPaint = Paint()
           ..color = cellColor
           ..style = PaintingStyle.fill;
@@ -590,7 +592,7 @@ class YearHeatmapPainter extends CustomPainter {
         oldDelegate.caloriesMap != caloriesMap ||
         oldDelegate.hoveredDate != hoveredDate ||
         oldDelegate.colors != colors ||
-        oldDelegate.config != config ||
+        oldDelegate.timeline != timeline ||
         oldDelegate.surfaceColor != surfaceColor ||
         oldDelegate.crossAxisCount != crossAxisCount;
   }

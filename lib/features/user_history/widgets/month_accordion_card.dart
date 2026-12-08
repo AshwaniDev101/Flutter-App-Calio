@@ -28,7 +28,7 @@ class MonthAccordionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final config = ref.watch(calorieConfigProvider);
+    final timeline = ref.watch(calorieGoalTimelineProvider);
     final numberFormatter = NumberFormat('#,###');
 
     final totalCal = monthStats.foodStats.calories.round();
@@ -36,8 +36,18 @@ class MonthAccordionCard extends ConsumerWidget {
     final daysTracked = monthStats.daysTracked;
     final daysInMonth = monthStats.daysInMonth;
 
-    final maxMonthlyCal = (daysInMonth * config.maxTargetCalories).round();
-    final minMonthlyCal = (daysInMonth * config.minCalories).round();
+    double minTargetSum = 0;
+    double maxTargetSum = 0;
+    for (int day = 1; day <= daysInMonth; day++) {
+      final dayConfig = timeline.configForDate(
+        DateTime(monthStats.year, monthStats.month, day),
+      );
+      minTargetSum += dayConfig.minCalories;
+      maxTargetSum += dayConfig.maxTargetCalories;
+    }
+
+    final maxMonthlyCal = maxTargetSum.round();
+    final minMonthlyCal = minTargetSum.round();
     final progressRatio =
         maxMonthlyCal > 0 ? (totalCal / maxMonthlyCal).clamp(0.0, 1.0) : 0.0;
 

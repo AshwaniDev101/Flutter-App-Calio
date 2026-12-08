@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/calorie_config.dart';
 import '../../../core/sync/sync_orchestrator.dart';
 import '../../../core/utils/logger.dart';
+import '../../../database/drift/calorie_goal_history/calorie_goal_history_dao.dart';
 import '../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
 import '../../../database/drift/depository_foods/depository_foods_dao.dart';
 import '../../../database/drift/local_database.dart';
@@ -22,6 +24,7 @@ class BackupService {
 
   DepositoryFoodsDao get depositoryFoodsDao => ref.read(depositoryFoodsDaoProvider);
   ConsumedFoodHistoryDao get consumedFoodHistoryDao => ref.read(consumedFoodHistoryDaoProvider);
+  CalorieGoalHistoryDao get calorieGoalHistoryDao => ref.read(calorieGoalHistoryDaoProvider);
 
   /// Generates backup file content string and file extension based on scope and format
   Future<({String content, String extension, int foodsCount, int historyCount})> generateBackup({
@@ -30,6 +33,9 @@ class BackupService {
   }) async {
     final allFoods = await depositoryFoodsDao.getAllDepositoryFoods();
     final allHistory = await consumedFoodHistoryDao.getAllConsumedFoods();
+    final allGoalRules = scope == ExportScope.foodsOnly
+        ? <CalorieGoalHistoryEntry>[]
+        : await calorieGoalHistoryDao.getAllRules();
 
     final foodsToExport = scope == ExportScope.historyOnly
         ? <DepositoryFood>[]
@@ -39,7 +45,7 @@ class BackupService {
         ? <ConsumedFoodHistoryEntry>[]
         : allHistory.where((h) => h.deletedAt == null && !h.isHardDeleted).toList();
 
-    if (foodsToExport.isEmpty && historyToExport.isEmpty) {
+    if (foodsToExport.isEmpty && historyToExport.isEmpty && allGoalRules.isEmpty) {
       return (content: '', extension: '', foodsCount: 0, historyCount: 0);
     }
 
@@ -53,6 +59,8 @@ class BackupService {
         'exportedAt': DateTime.now().toUtc().toIso8601String(),
         'globalFoods': foodsToExport.map((f) => f.toJson()).toList(),
         'consumedFoodHistory': historyToExport.map((h) => h.toJson()).toList(),
+        if (allGoalRules.isNotEmpty)
+          'calorieGoalHistory': allGoalRules.map((g) => g.toJson()).toList(),
       };
 
       fileContent = const JsonEncoder.withIndent('  ').convert(exportPayload);
@@ -104,6 +112,7 @@ class BackupService {
   Future<({int importedFoods, int importedHistory})> executeImport({
     required List<Map<String, dynamic>> rawGlobalFoodMaps,
     required List<Map<String, dynamic>> rawHistoryMaps,
+    List<Map<String, dynamic>> rawGoalRuleMaps = const [],
     required bool useFreshTimestamp,
     required bool importAsDuplicates,
   }) async {
@@ -126,6 +135,8 @@ class BackupService {
 
     final sanitizedFoods = foodMaps.map(BackupUtils.sanitizeDepositoryFood).toList();
     final sanitizedHistory = historyMaps.map(BackupUtils.sanitizeConsumedHistory).toList();
+    final sanitizedGoalRules =
+        rawGoalRuleMaps.map(BackupUtils.sanitizeGoalRule).toList();
 
     if (sanitizedFoods.isNotEmpty) {
       await depositoryFoodsDao.importDepositoryFoods(sanitizedFoods);
@@ -135,7 +146,12 @@ class BackupService {
       await consumedFoodHistoryDao.importConsumedFoods(sanitizedHistory);
     }
 
-    AppLogger.d("BackupService: Successfully imported ${sanitizedFoods.length} foods & ${sanitizedHistory.length} history entries (duplicates: $importAsDuplicates). Triggering sync...");
+    if (sanitizedGoalRules.isNotEmpty) {
+      await calorieGoalHistoryDao.importRules(sanitizedGoalRules);
+      await ref.read(calorieGoalTimelineProvider.notifier).reloadFromDatabase();
+    }
+
+    AppLogger.d("BackupService: Successfully imported ${sanitizedFoods.length} foods, ${sanitizedHistory.length} history entries, & ${sanitizedGoalRules.length} goal rules (duplicates: $importAsDuplicates). Triggering sync...");
 
     ref.read(syncOrchestratorProvider).triggerSync();
 

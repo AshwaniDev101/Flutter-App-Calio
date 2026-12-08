@@ -261,7 +261,8 @@ class DesktopHomeLayout extends StatelessWidget {
   Widget _buildCalorieSummaryCard(BuildContext context, ThemeData theme) {
     return riverpod.Consumer(
       builder: (context, ref, _) {
-        final config = ref.watch(calorieConfigProvider);
+        final dateKey = DateTimeHelper.toIsoDateString(vm.pageDateTime);
+        final config = ref.watch(calorieConfigForDateKeyProvider(dateKey));
 
         return StreamBuilder<FoodStats?>(
           stream: vm.watchCurrentDayDashboardFoodStats,

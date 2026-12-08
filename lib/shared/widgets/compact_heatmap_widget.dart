@@ -70,7 +70,8 @@ class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final config = ref.watch(calorieConfigProvider);
+    final timeline = ref.watch(calorieGoalTimelineProvider);
+    final activeConfig = ref.watch(calorieConfigProvider);
     final monthDays = _buildMonthDays();
     final now = DateTime.now();
 
@@ -98,7 +99,8 @@ class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
             children: monthDays.map((date) {
               final dateKey = DateTimeHelper.toHeatmapKey(date);
               final calories = widget.heatmapData[dateKey]?.calories ?? 0.0;
-              final cellColor = config.heatmapColorFor(calories, context.heatmapColors);
+              final dayConfig = timeline.configForDate(date);
+              final cellColor = dayConfig.heatmapColorFor(calories, context.heatmapColors);
               final isToday = DateTimeHelper.isSameDate(date, now);
               final isSelected = DateTimeHelper.isSameDate(date, widget.currentDateTime);
 
@@ -109,7 +111,7 @@ class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
                 color: cellColor,
                 isToday: isToday,
                 isSelected: isSelected,
-                categoryName: config.categoryLabelFor(calories),
+                categoryName: dayConfig.categoryLabelFor(calories),
                 onTap: () => widget.onDateSelected?.call(date),
               );
             }).toList(),
@@ -118,7 +120,7 @@ class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
             const SizedBox(height: 10),
             Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3)),
             const SizedBox(height: 8),
-            _buildLegend(theme, context.heatmapColors, config),
+            _buildLegend(theme, context.heatmapColors, activeConfig),
           ],
         ],
       ),

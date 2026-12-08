@@ -134,7 +134,8 @@ class _LargeMonthHeatmapWidgetState extends ConsumerState<LargeMonthHeatmapWidge
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final config = ref.watch(calorieConfigProvider);
+    final timeline = ref.watch(calorieGoalTimelineProvider);
+    final activeConfig = ref.watch(calorieConfigProvider);
     final calendarDays = _buildCalendarDays();
     final now = DateTime.now();
 
@@ -172,7 +173,8 @@ class _LargeMonthHeatmapWidgetState extends ConsumerState<LargeMonthHeatmapWidge
               final dateKey = DateTimeHelper.toHeatmapKey(dayData.date);
               final stats = widget.heatmapData[dateKey];
               final calories = stats?.calories ?? 0.0;
-              final cellColor = config.heatmapColorFor(calories, context.heatmapColors);
+              final dayConfig = timeline.configForDate(dayData.date);
+              final cellColor = dayConfig.heatmapColorFor(calories, context.heatmapColors);
 
               final isToday = DateTimeHelper.isSameDate(dayData.date, now);
               final isSelected = DateTimeHelper.isSameDate(dayData.date, widget.currentDateTime);
@@ -183,7 +185,7 @@ class _LargeMonthHeatmapWidgetState extends ConsumerState<LargeMonthHeatmapWidge
                 color: cellColor,
                 isToday: isToday,
                 isSelected: isSelected,
-                categoryName: config.categoryLabelFor(calories),
+                categoryName: dayConfig.categoryLabelFor(calories),
                 onTap: () {
                   if (widget.onDateSelected != null) {
                     widget.onDateSelected!(dayData.date);
@@ -202,7 +204,7 @@ class _LargeMonthHeatmapWidgetState extends ConsumerState<LargeMonthHeatmapWidge
             const SizedBox(height: 12),
             Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3)),
             const SizedBox(height: 10),
-            _buildLegend(theme, context.heatmapColors, config),
+            _buildLegend(theme, context.heatmapColors, activeConfig),
           ],
         ],
       ),
