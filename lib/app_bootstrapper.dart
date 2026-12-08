@@ -22,11 +22,13 @@ class AppBootstrapper {
   static Future<UncontrolledProviderScope> initApp() async {
     WidgetsFlutterBinding.ensureInitialized();
 
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    final prefs = await SharedPreferences.getInstance();
 
     if (PlatformHelper.isNativeDesktop) {
-      await _initDesktopWindow();
+      await _initDesktopWindow(prefs);
     }
+
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
     final container = ProviderContainer();
 
@@ -52,8 +54,7 @@ class AppBootstrapper {
     );
   }
 
-  static Future<void> _initDesktopWindow() async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> _initDesktopWindow(SharedPreferences prefs) async {
     await DesktopWindowHandler.instance.init(prefs);
 
     await windowManager.ensureInitialized();

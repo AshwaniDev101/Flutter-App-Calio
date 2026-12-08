@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/helpers/date_navigation_helper.dart';
+import '../../../../core/helpers/date_time_helper.dart';
 import '../../../../core/helpers/progress_visuals_helper.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/compact_heatmap_widget.dart';
 import '../../../../shared/widgets/large_month_heatmap_widget.dart';
 import '../../../../shared/widgets/month_heatmap_widget.dart';
@@ -79,7 +82,7 @@ class DesktopHomeLayout extends StatelessWidget {
               children: [
                 _buildCalorieSummaryCard(context, theme),
                 const SizedBox(height: 16),
-                _buildHeatmapSection(theme, isCompact: false),
+                _buildHeatmapSection(context, theme, isCompact: false),
               ],
             ),
           ),
@@ -100,7 +103,7 @@ class DesktopHomeLayout extends StatelessWidget {
         children: [
           _buildCalorieSummaryCard(context, theme),
           const SizedBox(height: 16),
-          _buildHeatmapSection(theme, isCompact: true),
+          _buildHeatmapSection(context, theme, isCompact: true),
           const SizedBox(height: 20),
           SizedBox(
             height: HomeLayoutConfig.compactFoodLogPaneHeight,
@@ -112,58 +115,146 @@ class DesktopHomeLayout extends StatelessWidget {
   }
 
   Widget _buildTopBar(BuildContext context, ThemeData theme) {
+    final isToday = DateTimeHelper.isSameDate(vm.pageDateTime, DateTime.now());
+    final isHistorical = !isToday || vm.isOldPage;
+
+    if (isHistorical) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.colorScheme.tertiary.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  tooltip: 'Back',
+                  style: IconButton.styleFrom(
+                    backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.7),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                CalorieAppBarTitle(
+                  date: vm.pageDateTime,
+                  onDateSelected: (date) => navigateToDateLog(context, date),
+                ),
+              ],
+            ),
+            // Row(
+            //   children: [
+            //     // Container(
+            //     //   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            //     //   decoration: BoxDecoration(
+            //     //     color: theme.colorScheme.tertiaryContainer,
+            //     //     borderRadius: BorderRadius.circular(20),
+            //     //     border: Border.all(
+            //     //       color: theme.colorScheme.tertiary.withValues(alpha: 0.5),
+            //     //     ),
+            //     //   ),
+            //     //   child: Row(
+            //     //     mainAxisSize: MainAxisSize.min,
+            //     //     children: [
+            //     //       Icon(
+            //     //         Icons.history_rounded,
+            //     //         size: 16,
+            //     //         color: theme.colorScheme.onTertiaryContainer,
+            //     //       ),
+            //     //       const SizedBox(width: 6),
+            //     //       Text(
+            //     //         'Historical Log',
+            //     //         style: TextStyle(
+            //     //           fontSize: 12,
+            //     //           fontWeight: FontWeight.bold,
+            //     //           color: theme.colorScheme.onTertiaryContainer,
+            //     //         ),
+            //     //       ),
+            //     //     ],
+            //     //   ),
+            //     // ),
+            //     // const SizedBox(width: 12),
+            //     // FilledButton.tonalIcon(
+            //     //   onPressed: () => Navigator.maybePop(context),
+            //     //   icon: const Icon(Icons.check_rounded, size: 18),
+            //     //   label: const Text('Done'),
+            //     //   style: FilledButton.styleFrom(
+            //     //     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            //     //     shape: RoundedRectangleBorder(
+            //     //       borderRadius: BorderRadius.circular(12),
+            //     //     ),
+            //     //   ),
+            //     // ),
+            //   ],
+            // ),
+          ],
+        ),
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         CalorieAppBarTitle(
           date: vm.pageDateTime,
-          onDateSelected: vm.updatePageDateTime,
+          onDateSelected: (date) => navigateToDateLog(context, date),
         ),
-        if (!vm.isOldPage)
-          Row(
-            children: [
-              FilledButton.tonalIcon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ChangeNotifierProvider(
-                        create: (_) => CalorieHistoryViewModel(
-                          pageDateTime: vm.pageDateTime,
-                        ),
-                        child: const CalorieHistoryPage(),
+        Row(
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: () {
+                AppLogger.d('DesktopHomeLayout: Navigating to CalorieHistoryPage');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'CalorieHistoryPage'),
+                    builder: (_) => ChangeNotifierProvider(
+                      create: (_) => CalorieHistoryViewModel(
+                        pageDateTime: vm.pageDateTime,
                       ),
+                      child: const CalorieHistoryPage(),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                label: const Text('History'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
                   ),
+                );
+              },
+              icon: const Icon(Icons.calendar_month_rounded, size: 18),
+              label: const Text('History'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              const SizedBox(width: 10),
-              IconButton.filledTonal(
-                icon: const Icon(Icons.settings_rounded, size: 20),
-                tooltip: 'Settings',
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(42, 42),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+            ),
+            const SizedBox(width: 10),
+            IconButton.filledTonal(
+              icon: const Icon(Icons.settings_rounded, size: 20),
+              tooltip: 'Settings',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(42, 42),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsPage()),
-                  );
-                },
               ),
-            ],
-          ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SettingsPage()),
+                );
+              },
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -238,7 +329,7 @@ class DesktopHomeLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildHeatmapSection(ThemeData theme, {bool isCompact = false}) {
+  Widget _buildHeatmapSection(BuildContext context, ThemeData theme, {bool isCompact = false}) {
 
 
     // return MonthHeatmapWidget(
@@ -246,27 +337,17 @@ class DesktopHomeLayout extends StatelessWidget {
     //   heatmapData: heatmapData,
     // );
     if (isCompact) {
-
       return CompactMonthHeatmap(
         currentDateTime: vm.pageDateTime,
         heatmapData: heatmapData,
-        onDateSelected: vm.updatePageDateTime,
+        onDateSelected: (date) => navigateToDateLog(context, date),
       );
-      // return MonthHeatmapWidget(
-      //   currentDateTime: vm.pageDateTime,
-      //   heatmapData: heatmapData,
-      // );
     }
 
     return CompactMonthHeatmap(
       currentDateTime: vm.pageDateTime,
       heatmapData: heatmapData,
-      onDateSelected: vm.updatePageDateTime,
-    );
-    return LargeMonthHeatmapWidget(
-      currentDateTime: vm.pageDateTime,
-      heatmapData: heatmapData,
-      onDateSelected: vm.updatePageDateTime,
+      onDateSelected: (date) => navigateToDateLog(context, date),
     );
 
 

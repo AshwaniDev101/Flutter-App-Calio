@@ -4,10 +4,9 @@ import 'package:provider/provider.dart' as provider;
 
 import 'app_bootstrapper.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/nav_observer.dart';
 import 'features/home/view/home_page.dart';
 import 'features/user_history/viewmodel/user_history_view_model.dart';
-
-
 
 // Deploy firebase rules 'firebase deploy --only firestore:rules --project calio-counter '
 // Database location 'C:\Users\Ashwin\AppData\Roaming\com.ashwani.yadav.dev\calio'
@@ -48,6 +47,7 @@ class MyApp extends ConsumerWidget {
       title: 'Calio Counter',
       debugShowCheckedModeBanner: false,
       theme: Themes.getThemeData(activeTheme),
+      navigatorObservers: [AppNavigatorObserver.instance],
       home: HomePanel(pageDateTime: DateTime.now()),
     );
   }

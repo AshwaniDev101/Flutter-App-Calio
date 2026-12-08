@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/helpers/date_navigation_helper.dart';
 import '../../../core/utils/logger.dart';
 import '../../../shared/widgets/heatmap_skeleton_widget.dart';
 import '../../../shared/widgets/year_calendar_heatmap.dart';
-import '../../home/view/home_page.dart';
 import '../../settings/view/settings_page.dart';
 import '../viewmodel/user_history_view_model.dart';
 import '../widgets/month_accordion_card.dart';
@@ -265,17 +265,7 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
                               : YearCalendarHeatmap(
                                   initialYear: vm.pageDateTime.year,
                                   heatmapData: vm.heatmap,
-                                  onDateSelected: (date) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => HomePanel(
-                                          pageDateTime: date,
-                                          isOldPage: true,
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  onDateSelected: (date) => _navigateToDateLog(context, date),
                                 ),
                         )
                       : vm.monthlyStatsList.isEmpty
@@ -323,17 +313,7 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
                                   onToggleExpansion: () {
                                     vm.toggleMonthExpansion(monthStats.year, monthStats.month);
                                   },
-                                  onEdit: (DateTime cardDateTime) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => HomePanel(
-                                          pageDateTime: cardDateTime,
-                                          isOldPage: true,
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  onEdit: (DateTime cardDateTime) => _navigateToDateLog(context, cardDateTime),
                                   onDelete: (DateTime cardDateTime) {
                                     vm.onDelete(cardDateTime);
                                   },
@@ -347,6 +327,10 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
         ),
       ),
     );
+  }
+
+  void _navigateToDateLog(BuildContext context, DateTime date) {
+    navigateToDateLog(context, date);
   }
 
   void _showMonthlyStatsBottomSheet(
