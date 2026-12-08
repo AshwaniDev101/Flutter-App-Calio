@@ -83,7 +83,8 @@ class CalorieHistoryViewModel extends ChangeNotifier {
         final dateTimeFromId = DateTimeHelper.fromIsoDateString(entry.date);
         final entryStats = FoodStats(calories: entry.totalCalories);
 
-        newHeatmap[DateTimeHelper.toHeatmapKey(dateTimeFromId)] = entryStats;
+        // Map heatmap using ISO date key directly
+        newHeatmap[entry.date] = entryStats;
 
         final monthKey = '${dateTimeFromId.year}-${dateTimeFromId.month}';
         monthGroupMap.putIfAbsent(monthKey, () => []).add(entry);

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/logger.dart';
+import '../../../shared/widgets/heatmap_skeleton_widget.dart';
 import '../../../shared/widgets/year_calendar_heatmap.dart';
 import '../../home/view/home_page.dart';
 import '../../settings/view/settings_page.dart';
@@ -32,19 +33,31 @@ class _CalorieHistoryPageBody extends StatefulWidget {
 
 class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
   HistoryViewMode _viewMode = HistoryViewMode.list;
-  bool _isTransitionReady = false;
+  bool _isHeatmapSwitching = false;
 
-  @override
-  void initState() {
-    super.initState();
-    // Defer heavy widget tree layout until navigation route transition completes (150ms)
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() {
-          _isTransitionReady = true;
-        });
-      }
-    });
+  void _selectViewMode(HistoryViewMode mode) {
+    if (_viewMode == mode) return;
+
+    if (mode == HistoryViewMode.heatmap) {
+      setState(() {
+        _viewMode = mode;
+        _isHeatmapSwitching = true;
+      });
+
+      // Micro-delay allowing tab button ripple animation to finish at 60 FPS
+      Future.delayed(const Duration(milliseconds: 50), () {
+        if (mounted) {
+          setState(() {
+            _isHeatmapSwitching = false;
+          });
+        }
+      });
+    } else {
+      setState(() {
+        _viewMode = mode;
+        _isHeatmapSwitching = false;
+      });
+    }
   }
 
   @override
@@ -138,7 +151,7 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
                       children: [
                         Expanded(
                           child: InkWell(
-                            onTap: () => setState(() => _viewMode = HistoryViewMode.list),
+                            onTap: () => _selectViewMode(HistoryViewMode.list),
                             borderRadius: BorderRadius.circular(10),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 150),
@@ -188,7 +201,7 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
                         ),
                         Expanded(
                           child: InkWell(
-                            onTap: () => setState(() => _viewMode = HistoryViewMode.heatmap),
+                            onTap: () => _selectViewMode(HistoryViewMode.heatmap),
                             borderRadius: BorderRadius.circular(10),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 150),
@@ -243,96 +256,90 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
 
                 // Main Content Body based on selected view mode
                 Expanded(
-                  child: !_isTransitionReady
-                      ? const Center(
-                          child: SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          ),
-                        )
-                      : _viewMode == HistoryViewMode.heatmap
-                          ? SingleChildScrollView(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              physics: const BouncingScrollPhysics(),
-                              child: YearCalendarHeatmap(
-                                initialYear: vm.pageDateTime.year,
-                                heatmapData: vm.heatmap,
-                                onDateSelected: (date) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => HomePanel(
-                                        pageDateTime: date,
-                                        isOldPage: true,
+                  child: _viewMode == HistoryViewMode.heatmap
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          physics: const BouncingScrollPhysics(),
+                          child: _isHeatmapSwitching
+                              ? const HeatmapShimmerSkeleton()
+                              : YearCalendarHeatmap(
+                                  initialYear: vm.pageDateTime.year,
+                                  heatmapData: vm.heatmap,
+                                  onDateSelected: (date) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => HomePanel(
+                                          pageDateTime: date,
+                                          isOldPage: true,
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            )
-                          : vm.monthlyStatsList.isEmpty
-                              ? Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(32.0),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.history_rounded,
-                                          size: 48,
-                                          color: theme.colorScheme.primary.withValues(alpha: 0.6),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          'No History Entries Found',
-                                          style: theme.textTheme.titleMedium?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: theme.colorScheme.onSurface,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          'Start logging daily meals to view your monthly history.',
-                                          style: theme.textTheme.bodyMedium?.copyWith(
-                                            color: theme.colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  physics: const BouncingScrollPhysics(),
-                                  padding: const EdgeInsets.only(top: 4, bottom: 20),
-                                  itemCount: vm.monthlyStatsList.length,
-                                  itemBuilder: (context, index) {
-                                    final monthStats = vm.monthlyStatsList[index];
-                                    final isExpanded = vm.isMonthExpanded(monthStats.year, monthStats.month);
-
-                                    return MonthAccordionCard(
-                                      monthStats: monthStats,
-                                      isExpanded: isExpanded,
-                                      onToggleExpansion: () {
-                                        vm.toggleMonthExpansion(monthStats.year, monthStats.month);
-                                      },
-                                      onEdit: (DateTime cardDateTime) {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => HomePanel(
-                                              pageDateTime: cardDateTime,
-                                              isOldPage: true,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                      onDelete: (DateTime cardDateTime) {
-                                        vm.onDelete(cardDateTime);
-                                      },
                                     );
                                   },
                                 ),
+                        )
+                      : vm.monthlyStatsList.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(32.0),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.history_rounded,
+                                      size: 48,
+                                      color: theme.colorScheme.primary.withValues(alpha: 0.6),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'No History Entries Found',
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Start logging daily meals to view your monthly history.',
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.only(top: 4, bottom: 20),
+                              itemCount: vm.monthlyStatsList.length,
+                              itemBuilder: (context, index) {
+                                final monthStats = vm.monthlyStatsList[index];
+                                final isExpanded = vm.isMonthExpanded(monthStats.year, monthStats.month);
+
+                                return MonthAccordionCard(
+                                  monthStats: monthStats,
+                                  isExpanded: isExpanded,
+                                  onToggleExpansion: () {
+                                    vm.toggleMonthExpansion(monthStats.year, monthStats.month);
+                                  },
+                                  onEdit: (DateTime cardDateTime) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => HomePanel(
+                                          pageDateTime: cardDateTime,
+                                          isOldPage: true,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  onDelete: (DateTime cardDateTime) {
+                                    vm.onDelete(cardDateTime);
+                                  },
+                                );
+                              },
+                            ),
                 ),
               ],
             ),
