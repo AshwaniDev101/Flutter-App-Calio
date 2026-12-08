@@ -5,12 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/logger.dart';
-import '../../../shared/widgets/compact_heatmap_widget.dart';
+import '../../../shared/widgets/year_calendar_heatmap.dart';
 import '../../home/view/home_page.dart';
 import '../../settings/view/settings_page.dart';
 import '../viewmodel/user_history_view_model.dart';
-import '../widgets/history_listview.dart';
-import '../widgets/weekly_list_widget.dart';
+import '../widgets/month_accordion_card.dart';
 
 enum HistoryViewMode { list, heatmap }
 
@@ -19,10 +18,8 @@ class CalorieHistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => CalorieHistoryViewModel(pageDateTime: DateTime.now()),
-      child: const _CalorieHistoryPageBody(),
-    );
+    // Reuses the root CalorieHistoryViewModel initialized at app startup in main.dart
+    return const _CalorieHistoryPageBody();
   }
 }
 
@@ -35,6 +32,20 @@ class _CalorieHistoryPageBody extends StatefulWidget {
 
 class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
   HistoryViewMode _viewMode = HistoryViewMode.list;
+  bool _isTransitionReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Defer heavy widget tree layout until navigation route transition completes (150ms)
+    Future.delayed(const Duration(milliseconds: 150), () {
+      if (mounted) {
+        setState(() {
+          _isTransitionReady = true;
+        });
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +59,6 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
     final maxCalories = totalDays > 0
         ? vm.yearStatsList.map((e) => e.totalCalories).reduce(max).round()
         : 0;
-    final numberFormatter = NumberFormat('#,###');
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -114,282 +124,221 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
             constraints: const BoxConstraints(maxWidth: 1000),
             child: Column(
               children: [
-                // Summary Header Bar & View Switcher
+                // View Mode Switcher (Timeline View vs Heatmap View)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Column(
-                    children: [
-                      // Overview stat cards row
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Container(
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _viewMode = HistoryViewMode.list),
+                            borderRadius: BorderRadius.circular(10),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              decoration: BoxDecoration(
+                                color: _viewMode == HistoryViewMode.list
+                                    ? theme.colorScheme.surface
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: _viewMode == HistoryViewMode.list
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        )
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.view_list_rounded,
+                                    size: 18,
+                                    color: _viewMode == HistoryViewMode.list
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Timeline View',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: _viewMode == HistoryViewMode.list
+                                          ? FontWeight.bold
+                                          : FontWeight.w500,
+                                      color: _viewMode == HistoryViewMode.list
+                                          ? theme.colorScheme.onSurface
+                                          : theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildOverviewMetric(
-                              theme,
-                              label: 'Total Logs',
-                              value: '$totalDays',
-                              unit: 'days',
-                              icon: Icons.calendar_month_rounded,
-                              iconColor: theme.colorScheme.primary,
-                            ),
-                            Container(
-                              height: 30,
-                              width: 1,
-                              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-                            ),
-                            _buildOverviewMetric(
-                              theme,
-                              label: 'Daily Avg',
-                              value: numberFormatter.format(avgCalories),
-                              unit: 'kcal',
-                              icon: Icons.local_fire_department_rounded,
-                              iconColor: Colors.orange,
-                            ),
-                            Container(
-                              height: 30,
-                              width: 1,
-                              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-                            ),
-                            _buildOverviewMetric(
-                              theme,
-                              label: 'Peak Intake',
-                              value: numberFormatter.format(maxCalories),
-                              unit: 'kcal',
-                              icon: Icons.trending_up_rounded,
-                              iconColor: Colors.redAccent,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Segmented View Mode Switcher
-                      Container(
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.all(3),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _viewMode = HistoryViewMode.list),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: _viewMode == HistoryViewMode.list
-                                        ? theme.colorScheme.surface
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
-                                    boxShadow: _viewMode == HistoryViewMode.list
-                                        ? [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(alpha: 0.05),
-                                              blurRadius: 4,
-                                            )
-                                          ]
-                                        : null,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.view_list_rounded,
-                                        size: 16,
-                                        color: _viewMode == HistoryViewMode.list
-                                            ? theme.colorScheme.primary
-                                            : theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Timeline View',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: _viewMode == HistoryViewMode.list
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                          color: _viewMode == HistoryViewMode.list
-                                              ? theme.colorScheme.onSurface
-                                              : theme.colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _viewMode = HistoryViewMode.heatmap),
+                            borderRadius: BorderRadius.circular(10),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              decoration: BoxDecoration(
+                                color: _viewMode == HistoryViewMode.heatmap
+                                    ? theme.colorScheme.surface
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: _viewMode == HistoryViewMode.heatmap
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        )
+                                      ]
+                                    : null,
                               ),
-                            ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _viewMode = HistoryViewMode.heatmap),
-                                child: Container(
-                                  decoration: BoxDecoration(
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.grid_on_rounded,
+                                    size: 18,
                                     color: _viewMode == HistoryViewMode.heatmap
-                                        ? theme.colorScheme.surface
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
-                                    boxShadow: _viewMode == HistoryViewMode.heatmap
-                                        ? [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(alpha: 0.05),
-                                              blurRadius: 4,
-                                            )
-                                          ]
-                                        : null,
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurfaceVariant,
                                   ),
-                                  alignment: Alignment.center,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.grid_on_rounded,
-                                        size: 16,
-                                        color: _viewMode == HistoryViewMode.heatmap
-                                            ? theme.colorScheme.primary
-                                            : theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Heatmap View',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: _viewMode == HistoryViewMode.heatmap
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                          color: _viewMode == HistoryViewMode.heatmap
-                                              ? theme.colorScheme.onSurface
-                                              : theme.colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Heatmap View',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: _viewMode == HistoryViewMode.heatmap
+                                          ? FontWeight.bold
+                                          : FontWeight.w500,
+                                      color: _viewMode == HistoryViewMode.heatmap
+                                          ? theme.colorScheme.onSurface
+                                          : theme.colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
 
                 // Main Content Body based on selected view mode
                 Expanded(
-                  child: _viewMode == HistoryViewMode.heatmap
-                      ? SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          physics: const BouncingScrollPhysics(),
-                          child: CompactMonthHeatmap(
-                            currentDateTime: vm.pageDateTime,
-                            heatmapData: vm.heatmap,
-                            onDateSelected: (date) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => HomePanel(
-                                    pageDateTime: date,
-                                    isOldPage: true,
-                                  ),
-                                ),
-                              );
-                            },
+                  child: !_isTransitionReady
+                      ? const Center(
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
                           ),
                         )
-                      : Column(
-                          children: [
-                            WeeklyListWidget(
-                              weekStatsList: vm.weeklyStatsList,
-                            ),
-                            Expanded(
-                              child: CalorieHistoryListview(
-                                pageDateTime: vm.pageDateTime,
-                                monthStats: vm.yearStatsList,
-                                onEdit: (DateTime cardDateTime) {
+                      : _viewMode == HistoryViewMode.heatmap
+                          ? SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              physics: const BouncingScrollPhysics(),
+                              child: YearCalendarHeatmap(
+                                initialYear: vm.pageDateTime.year,
+                                heatmapData: vm.heatmap,
+                                onDateSelected: (date) {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) => HomePanel(
-                                        pageDateTime: cardDateTime,
+                                        pageDateTime: date,
                                         isOldPage: true,
                                       ),
                                     ),
                                   );
                                 },
-                                onDelete: (DateTime cardDateTime) {
-                                  vm.onDelete(cardDateTime);
-                                },
                               ),
-                            ),
-                          ],
-                        ),
+                            )
+                          : vm.monthlyStatsList.isEmpty
+                              ? Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(32.0),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.history_rounded,
+                                          size: 48,
+                                          color: theme.colorScheme.primary.withValues(alpha: 0.6),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'No History Entries Found',
+                                          style: theme.textTheme.titleMedium?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Start logging daily meals to view your monthly history.',
+                                          style: theme.textTheme.bodyMedium?.copyWith(
+                                            color: theme.colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  physics: const BouncingScrollPhysics(),
+                                  padding: const EdgeInsets.only(top: 4, bottom: 20),
+                                  itemCount: vm.monthlyStatsList.length,
+                                  itemBuilder: (context, index) {
+                                    final monthStats = vm.monthlyStatsList[index];
+                                    final isExpanded = vm.isMonthExpanded(monthStats.year, monthStats.month);
+
+                                    return MonthAccordionCard(
+                                      monthStats: monthStats,
+                                      isExpanded: isExpanded,
+                                      onToggleExpansion: () {
+                                        vm.toggleMonthExpansion(monthStats.year, monthStats.month);
+                                      },
+                                      onEdit: (DateTime cardDateTime) {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => HomePanel(
+                                              pageDateTime: cardDateTime,
+                                              isOldPage: true,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      onDelete: (DateTime cardDateTime) {
+                                        vm.onDelete(cardDateTime);
+                                      },
+                                    );
+                                  },
+                                ),
                 ),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildOverviewMetric(
-    ThemeData theme, {
-    required String label,
-    required String value,
-    required String unit,
-    required IconData icon,
-    required Color iconColor,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: iconColor),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 10.5,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              value,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Text(
-              unit,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 9.5,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 

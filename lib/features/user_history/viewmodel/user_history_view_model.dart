@@ -3,9 +3,9 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/utils/logger.dart';
-import '../../../database/drift/local_database.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
 import '../../home/models/food_stats.dart';
+import '../models/month_stats.dart';
 import '../models/week_stats.dart';
 
 class CalorieHistoryViewModel extends ChangeNotifier {
@@ -17,10 +17,28 @@ class CalorieHistoryViewModel extends ChangeNotifier {
 
   List<DailyFoodStat> yearStatsList = [];
   List<WeekStats> weeklyStatsList = [];
+  List<MonthStats> monthlyStatsList = [];
   Map<String, FoodStats> heatmap = {};
+
+  final Set<String> _expandedMonthKeys = {};
 
   CalorieHistoryViewModel({required this.pageDateTime}) {
     _listenToStats();
+  }
+
+  bool isMonthExpanded(int year, int month) {
+    final key = '$year-$month';
+    return _expandedMonthKeys.contains(key);
+  }
+
+  void toggleMonthExpansion(int year, int month) {
+    final key = '$year-$month';
+    if (_expandedMonthKeys.contains(key)) {
+      _expandedMonthKeys.remove(key);
+    } else {
+      _expandedMonthKeys.add(key);
+    }
+    notifyListeners();
   }
 
   void _listenToStats() {
@@ -49,6 +67,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
   void _buildDerivedStats(List<DailyFoodStat> allStatsList) {
     final Map<String, FoodStats> newHeatmap = {};
     final List<WeekStats> newWeeklyStatsList = [];
+    final List<MonthStats> newMonthlyStatsList = [];
 
     if (allStatsList.isNotEmpty) {
       final List<DailyFoodStat> sortedList = List.from(allStatsList);
@@ -57,11 +76,17 @@ class CalorieHistoryViewModel extends ChangeNotifier {
       int? currentWeekNumber;
       FoodStats weeklyTotal = FoodStats.empty();
 
+      // Group daily stats by month: Key = 'year-month' -> List<DailyFoodStat>
+      final Map<String, List<DailyFoodStat>> monthGroupMap = {};
+
       for (final entry in sortedList) {
         final dateTimeFromId = DateTimeHelper.fromIsoDateString(entry.date);
         final entryStats = FoodStats(calories: entry.totalCalories);
 
         newHeatmap[DateTimeHelper.toHeatmapKey(dateTimeFromId)] = entryStats;
+
+        final monthKey = '${dateTimeFromId.year}-${dateTimeFromId.month}';
+        monthGroupMap.putIfAbsent(monthKey, () => []).add(entry);
 
         final entryWeek = WeekStats.getWeekInTheYear(dateTimeFromId);
 
@@ -88,12 +113,57 @@ class CalorieHistoryViewModel extends ChangeNotifier {
           foodStats: weeklyTotal,
         ));
       }
+
+      // Build MonthlyStats
+      monthGroupMap.forEach((monthKey, dailyList) {
+        final parts = monthKey.split('-');
+        final year = int.parse(parts[0]);
+        final month = int.parse(parts[1]);
+
+        double monthCal = 0;
+        for (final item in dailyList) {
+          monthCal += item.totalCalories;
+        }
+
+        // Sub-weeks for this month
+        final monthWeeks = newWeeklyStatsList.where((w) {
+          return dailyList.any((d) {
+            final dt = DateTimeHelper.fromIsoDateString(d.date);
+            return WeekStats.getWeekInTheYear(dt) == w.weekNumber;
+          });
+        }).toList();
+
+        // Sort daily list descending for display
+        final sortedDailyList = List<DailyFoodStat>.from(dailyList)
+          ..sort((a, b) => b.date.compareTo(a.date));
+
+        newMonthlyStatsList.add(MonthStats(
+          year: year,
+          month: month,
+          foodStats: FoodStats(calories: monthCal),
+          dailyStatsList: sortedDailyList,
+          weeklyStatsList: monthWeeks,
+        ));
+      });
+
+      // Sort monthly list descending (latest month first)
+      newMonthlyStatsList.sort((a, b) {
+        if (a.year != b.year) return b.year.compareTo(a.year);
+        return b.month.compareTo(a.month);
+      });
+
+      // Expand the latest month by default if empty
+      if (_expandedMonthKeys.isEmpty && newMonthlyStatsList.isNotEmpty) {
+        final topMonth = newMonthlyStatsList.first;
+        _expandedMonthKeys.add('${topMonth.year}-${topMonth.month}');
+      }
     }
 
     heatmap = newHeatmap;
     weeklyStatsList = newWeeklyStatsList;
+    monthlyStatsList = newMonthlyStatsList;
 
-    AppLogger.t("CalorieHistoryViewModel: Rebuilt derived stats - ${allStatsList.length} daily entries, ${newWeeklyStatsList.length} weekly aggregates, ${newHeatmap.length} heatmap days for year ${pageDateTime.year}");
+    AppLogger.t("CalorieHistoryViewModel: Rebuilt derived stats - ${allStatsList.length} daily entries, ${newWeeklyStatsList.length} weekly aggregates, ${newMonthlyStatsList.length} monthly aggregates, ${newHeatmap.length} heatmap days for year ${pageDateTime.year}");
   }
 
   Future<void> onDelete(DateTime cardDateTime) async {

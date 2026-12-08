@@ -3,10 +3,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/config/app_settings.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
-import '../../../core/theme/dynamic_palette_colors.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../home/models/food_stats.dart';
-import '../models/week_stats.dart';
 
 class DayCard extends StatelessWidget {
   final DateTime dateTime;
@@ -25,8 +23,6 @@ class DayCard extends StatelessWidget {
     final theme = Theme.of(context);
     final weekdayName = DateFormat('EEE').format(dateTime);
     final formattedDate = DateFormat('d MMM, y').format(dateTime);
-    final weekNum = WeekStats.getWeekInTheYear(dateTime);
-    final Color cardAccentColor = context.dynamicPaletteColors.colorOnWeek(dateTime);
 
     final statusInfo = _getStatusInfo(foodStats.calories);
 
@@ -51,10 +47,10 @@ class DayCard extends StatelessWidget {
         child: IntrinsicHeight(
           child: Row(
             children: [
-              // Left color accent bar corresponding to the week palette
+              // Left color accent bar corresponding to status
               Container(
                 width: 5,
-                color: cardAccentColor,
+                color: statusInfo.textColor,
               ),
 
               const SizedBox(width: 12),
@@ -75,36 +71,13 @@ class DayCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Date and week badge row
-                      Row(
-                        children: [
-                          Text(
-                            '$formattedDate ($weekdayName)',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: cardAccentColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'Wk $weekNum',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
-                                color: cardAccentColor,
-                              ),
-                            ),
-                          ),
-                        ],
+                      // Date display
+                      Text(
+                        '$formattedDate ($weekdayName)',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
 
                       const SizedBox(height: 3),
@@ -260,7 +233,7 @@ class DayCard extends StatelessWidget {
     } else if (calories <= maxTarget) {
       final diff = (calories - 1700).round();
       return _DayStatusInfo(
-        label: 'Moderate (+${diff} kcal)',
+        label: 'Moderate (+$diff kcal)',
         icon: Icons.info_rounded,
         textColor: Colors.amber.shade900,
         backgroundColor: Colors.amber.withValues(alpha: 0.18),
@@ -268,7 +241,7 @@ class DayCard extends StatelessWidget {
     } else {
       final diff = (calories - maxTarget).round();
       return _DayStatusInfo(
-        label: 'Exceeded (+${diff} kcal)',
+        label: 'Exceeded (+$diff kcal)',
         icon: Icons.warning_rounded,
         textColor: Colors.red.shade700,
         backgroundColor: Colors.red.withValues(alpha: 0.15),
