@@ -8,6 +8,7 @@ import '../../database/drift/local_database.dart';
 import '../../database/shared_preference/calorie_preferences.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/progress_visuals_helper.dart';
+import '../sync/sync_orchestrator.dart';
 import '../theme/app_theme.dart';
 import '../theme/calorie_bar_colors.dart';
 
@@ -439,6 +440,10 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
     final entries = await ref.read(calorieGoalHistoryDaoProvider).getAllRules();
     if (entries.isNotEmpty) {
       hydrateFromEntries(entries);
+      final timeline = CalorieGoalTimeline(
+        entries.map(CalorieGoalRule.fromEntry).toList(growable: false),
+      );
+      await _syncPreferences(timeline.configForDate(DateTime.now()));
     }
   }
 
@@ -468,10 +473,15 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
 
     _cachedRules = updated;
     ref.invalidateSelf();
+    _triggerSync();
   }
 
   Future<void> applyToAllHistory(CalorieConfig next) async {
     await ref.read(calorieGoalHistoryDaoProvider).replaceAllWithRule(next);
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs != null) {
+      await CaloriePreferences(prefs).setPendingReplaceAllGoalHistory(true);
+    }
     await _syncPreferences(next);
 
     _cachedRules = [
@@ -481,6 +491,15 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
       ),
     ];
     ref.invalidateSelf();
+    _triggerSync();
+  }
+
+  void _triggerSync() {
+    try {
+      ref.read(syncOrchestratorProvider).triggerSync();
+    } catch (_) {
+      // Safe no-op in headless test containers without WidgetsBinding
+    }
   }
 
   Future<void> _syncPreferences(CalorieConfig next) async {

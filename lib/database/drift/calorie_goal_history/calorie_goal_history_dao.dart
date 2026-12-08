@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/calorie_config.dart';
+import '../../../core/helpers/timestamp_helper.dart';
+import '../../../core/utils/logger.dart';
 import '../local_database.dart';
 import 'calorie_goal_history_table.dart';
 
@@ -28,6 +30,19 @@ class CalorieGoalHistoryDao extends DatabaseAccessor<LocalDatabase>
     return (select(calorieGoalHistory)
           ..orderBy([(t) => OrderingTerm.asc(t.effectiveDate)]))
         .get();
+  }
+
+  Future<List<CalorieGoalHistoryEntry>> getPendingCloudRules() {
+    return (select(calorieGoalHistory)
+          ..where((t) => t.cloudSyncStatus.equals(1)))
+        .get();
+  }
+
+  Future<void> markAsCloudSynced(Iterable<String> effectiveDates) async {
+    if (effectiveDates.isEmpty) return;
+    await (update(calorieGoalHistory)
+          ..where((t) => t.effectiveDate.isIn(effectiveDates)))
+        .write(const CalorieGoalHistoryCompanion(cloudSyncStatus: Value(0)));
   }
 
   Future<void> upsertRule({
@@ -69,5 +84,108 @@ class CalorieGoalHistoryDao extends DatabaseAccessor<LocalDatabase>
     await batch((b) {
       b.insertAllOnConflictUpdate(calorieGoalHistory, entries);
     });
+  }
+
+  Future<bool> upsertRuleFromCloud(Map<String, dynamic> data) async {
+    final effectiveDate =
+        (data['effectiveDate'] as String? ?? data['id'] as String?)?.trim();
+    if (effectiveDate == null || effectiveDate.isEmpty) return false;
+
+    final existing = await (select(calorieGoalHistory)
+          ..where((t) => t.effectiveDate.equals(effectiveDate)))
+        .getSingleOrNull();
+
+    // Protect local pending changes (cloudSyncStatus == 1) from stale cloud overwrites
+    if (existing != null && existing.cloudSyncStatus == 1) {
+      AppLogger.d(
+        "CalorieGoalHistoryDao: Skipped remote cloud pull for '$effectiveDate' - local rule has pending unsynced changes",
+      );
+      return false;
+    }
+
+    final isDeleted =
+        data['_isDeleted'] == true || data['isHardDeleted'] == true;
+    if (isDeleted) {
+      if (effectiveDate == baselineEffectiveDate || existing == null) {
+        return false;
+      }
+      AppLogger.d(
+        "CalorieGoalHistoryDao: Removing rule '$effectiveDate' due to remote deletion",
+      );
+      final deleted = await (delete(calorieGoalHistory)
+            ..where((t) => t.effectiveDate.equals(effectiveDate)))
+          .go();
+      return deleted > 0;
+    }
+
+    final minGoal = (data['minimumGoalCalories'] as num?)?.toDouble();
+    final maxGoal = (data['maximumGoalCalories'] as num?)?.toDouble();
+    final exceeded = (data['exceededCalories'] as num?)?.toDouble();
+    final maxCal = (data['maxCalories'] as num?)?.toDouble();
+
+    if (minGoal == null ||
+        maxGoal == null ||
+        exceeded == null ||
+        maxCal == null) {
+      return false;
+    }
+    if (minGoal <= 0 ||
+        minGoal >= maxGoal ||
+        maxGoal >= exceeded ||
+        exceeded >= maxCal) {
+      AppLogger.w(
+        "CalorieGoalHistoryDao: Ignored invalid remote rule for '$effectiveDate' ($minGoal, $maxGoal, $exceeded, $maxCal)",
+      );
+      return false;
+    }
+
+    if (existing != null &&
+        existing.cloudSyncStatus == 0 &&
+        existing.minimumGoalCalories == minGoal &&
+        existing.maximumGoalCalories == maxGoal &&
+        existing.exceededCalories == exceeded &&
+        existing.maxCalories == maxCal) {
+      return false;
+    }
+
+    final updatedAt = TimestampHelper.parseToDateTime(
+          data['updatedAt'] ?? data['lastUpdatedAt'],
+        ) ??
+        DateTime.now();
+
+    AppLogger.d(
+      "CalorieGoalHistoryDao: Upserting calorie goal rule '$effectiveDate' from cloud ($minGoal/$maxGoal/$exceeded/$maxCal)",
+    );
+
+    await into(calorieGoalHistory).insertOnConflictUpdate(
+      CalorieGoalHistoryCompanion(
+        effectiveDate: Value(effectiveDate),
+        minimumGoalCalories: Value(minGoal),
+        maximumGoalCalories: Value(maxGoal),
+        exceededCalories: Value(exceeded),
+        maxCalories: Value(maxCal),
+        updatedAt: Value(updatedAt),
+        cloudSyncStatus: const Value(0),
+      ),
+    );
+    return true;
+  }
+
+  Future<bool> pruneSyncedRulesNotIn(Set<String> remoteDates) async {
+    if (remoteDates.isEmpty) return false;
+    final deletedCount = await (delete(calorieGoalHistory)
+          ..where(
+            (t) =>
+                t.cloudSyncStatus.equals(0) &
+                t.effectiveDate.isNotValue(baselineEffectiveDate) &
+                t.effectiveDate.isNotIn(remoteDates),
+          ))
+        .go();
+    if (deletedCount > 0) {
+      AppLogger.d(
+        "CalorieGoalHistoryDao: Pruned $deletedCount local goal rule(s) no longer present in cloud",
+      );
+    }
+    return deletedCount > 0;
   }
 }

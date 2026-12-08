@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../../database/firebase/auth/firebase_provider.dart';
+import '../../../../database/services/firebase/firestore_calorie_goal_history_service.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
 import '../../../../database/services/firebase/firestore_depository_diet_food_service.dart';
+import 'processors/cloud_calorie_goal_processor.dart';
 import 'processors/cloud_consumed_food_processor.dart';
 import 'processors/cloud_depository_food_processor.dart';
 import 'processors/cloud_entity_processor.dart';
@@ -21,12 +23,14 @@ class CloudSyncService {
 
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _depositoryFoodSubscription;
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
+  StreamSubscription<List<Map<String, dynamic>>>? _calorieGoalSubscription;
 
   bool get isRunning => _isRunning;
 
   List<CloudEntityProcessor> get _processors => [
         ref.read(cloudDepositoryFoodProcessorProvider),
         ref.read(cloudConsumedFoodProcessorProvider),
+        ref.read(cloudCalorieGoalProcessorProvider),
       ];
 
   CloudSyncService(this.ref);
@@ -61,6 +65,8 @@ class CloudSyncService {
     _depositoryFoodSubscription = null;
     _consumedFoodSubscription?.cancel();
     _consumedFoodSubscription = null;
+    _calorieGoalSubscription?.cancel();
+    _calorieGoalSubscription = null;
   }
 
   void _subscribeToRemoteChanges(int sessionStartTime) {
@@ -70,9 +76,11 @@ class CloudSyncService {
 
     final depositoryProcessor = ref.read(cloudDepositoryFoodProcessorProvider);
     final consumedProcessor = ref.read(cloudConsumedFoodProcessorProvider);
+    final calorieGoalProcessor = ref.read(cloudCalorieGoalProcessorProvider);
 
     final depositoryService = FirestoreDepositoryDietFoodService.instance;
     final consumedService = FirestoreConsumedDietFoodService.instance;
+    final calorieGoalService = FirestoreCalorieGoalHistoryService.instance;
 
     _depositoryFoodSubscription = depositoryService.watchRemoteChanges(sessionStartTime).listen(
       (docSnapshots) async {
@@ -105,6 +113,19 @@ class CloudSyncService {
       },
       onError: (e, st) {
         AppLogger.e("CloudSyncService: Error in consumed food realtime stream", error: e, stack: st);
+      },
+    );
+
+    _calorieGoalSubscription = calorieGoalService.watchRemoteChanges(sessionStartTime).listen(
+      (items) async {
+        if (items.isEmpty) return;
+        AppLogger.d("CloudSyncService: Realtime update received for calorie goal rules (${items.length} items)");
+        for (final item in items) {
+          await calorieGoalProcessor.processIncomingCloudItem(item);
+        }
+      },
+      onError: (e, st) {
+        AppLogger.e("CloudSyncService: Error in calorie goal history realtime stream", error: e, stack: st);
       },
     );
   }

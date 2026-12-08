@@ -7,6 +7,8 @@ class CaloriePreferences {
   static const String _keyMaximumGoalCalories = 'maximum_goal_calories';
   static const String _keyExceededCalories = 'exceeded_calories';
   static const String _keyMaxCalories = 'max_calories';
+  static const String _keyPendingReplaceAllGoalHistory =
+      'pending_replace_all_goal_history';
 
   final SharedPreferences _prefs;
 
@@ -16,6 +18,8 @@ class CaloriePreferences {
   double? get maximumGoalCalories => _prefs.getDouble(_keyMaximumGoalCalories);
   double? get exceededCalories => _prefs.getDouble(_keyExceededCalories);
   double? get maxCalories => _prefs.getDouble(_keyMaxCalories);
+  bool get pendingReplaceAllGoalHistory =>
+      _prefs.getBool(_keyPendingReplaceAllGoalHistory) ?? false;
 
   CalorieConfig loadInto(CalorieConfig base) {
     final t1 = minimumGoalCalories ?? base.tick1;
@@ -46,6 +50,13 @@ class CaloriePreferences {
     final r3 = await _prefs.setDouble(_keyExceededCalories, exceededCalories);
     final r4 = await _prefs.setDouble(_keyMaxCalories, maxCalories);
     return r1 && r2 && r3 && r4;
+  }
+
+  Future<bool> setPendingReplaceAllGoalHistory(bool value) async {
+    if (!value) {
+      return _prefs.remove(_keyPendingReplaceAllGoalHistory);
+    }
+    return _prefs.setBool(_keyPendingReplaceAllGoalHistory, true);
   }
 
   Future<bool> clearTargets() async {
