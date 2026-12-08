@@ -1,15 +1,17 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../core/config/calorie_config.dart';
 import '../../core/helpers/date_time_helper.dart';
 import '../../core/theme/calorie_bar_colors.dart';
 import '../../features/home/models/food_stats.dart';
 
 /// Industry-standard GPU hardware-accelerated 12-month calendar heatmap using CustomPaint.
 /// Renders 365+ days in a single draw pass (< 0.5ms render time) with 0ms tab switching responsiveness.
-class YearCalendarHeatmap extends StatefulWidget {
+class YearCalendarHeatmap extends ConsumerStatefulWidget {
   final int initialYear;
   final Map<String, FoodStats> heatmapData;
   final ValueChanged<DateTime>? onDateSelected;
@@ -24,10 +26,10 @@ class YearCalendarHeatmap extends StatefulWidget {
   });
 
   @override
-  State<YearCalendarHeatmap> createState() => _YearCalendarHeatmapState();
+  ConsumerState<YearCalendarHeatmap> createState() => _YearCalendarHeatmapState();
 }
 
-class _YearCalendarHeatmapState extends State<YearCalendarHeatmap> {
+class _YearCalendarHeatmapState extends ConsumerState<YearCalendarHeatmap> {
   late int _selectedYear;
 
   DateTime? _hoveredDate;
@@ -149,6 +151,7 @@ class _YearCalendarHeatmapState extends State<YearCalendarHeatmap> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final config = ref.watch(calorieConfigProvider);
     final numberFormatter = NumberFormat('#,###');
 
     // Calculate annual stats
@@ -286,6 +289,7 @@ class _YearCalendarHeatmapState extends State<YearCalendarHeatmap> {
                             monthNames: _monthNames,
                             caloriesMap: caloriesMap,
                             colors: context.heatmapColors,
+                            config: config,
                             surfaceColor: theme.colorScheme.surface,
                             onSurfaceColor: theme.colorScheme.onSurface,
                             onSurfaceVariantColor: theme.colorScheme.onSurfaceVariant,
@@ -338,20 +342,18 @@ class _YearCalendarHeatmapState extends State<YearCalendarHeatmap> {
           const SizedBox(height: 12),
 
           // Heatmap Legend
-          _buildLegend(theme, context.heatmapColors),
+          _buildLegend(theme, context.heatmapColors, config),
         ],
       ),
     );
   }
 
-  Widget _buildLegend(ThemeData theme, CalorieBarColors colors) {
-    final legendItems = [
-      (label: '0', color: colors.empty, isBordered: true),
-      (label: '≤1.5k', color: colors.neutral, isBordered: false),
-      (label: '1.5-1.7k', color: colors.transition, isBordered: false),
-      (label: '1.7-2.5k', color: colors.optimal, isBordered: false),
-      (label: '>2.5k', color: colors.over, isBordered: false),
-    ];
+  Widget _buildLegend(
+    ThemeData theme,
+    CalorieBarColors colors,
+    CalorieConfig config,
+  ) {
+    final legendItems = config.legendBuckets(colors);
 
     return Wrap(
       alignment: WrapAlignment.center,
@@ -394,6 +396,7 @@ class YearHeatmapPainter extends CustomPainter {
   final List<String> monthNames;
   final Map<String, double> caloriesMap;
   final CalorieBarColors colors;
+  final CalorieConfig config;
   final Color surfaceColor;
   final Color onSurfaceColor;
   final Color onSurfaceVariantColor;
@@ -408,6 +411,7 @@ class YearHeatmapPainter extends CustomPainter {
     required this.monthNames,
     required this.caloriesMap,
     required this.colors,
+    required this.config,
     required this.surfaceColor,
     required this.onSurfaceColor,
     required this.onSurfaceVariantColor,
@@ -418,22 +422,7 @@ class YearHeatmapPainter extends CustomPainter {
     required this.now,
   });
 
-  Color _getColor(double calories) {
-    if (calories <= 0) return colors.empty;
-    if (calories <= 1500) {
-      final double alpha = (calories / 1500).clamp(0.2, 1.0);
-      return colors.neutral.withValues(alpha: alpha);
-    } else if (calories <= 1700) {
-      final double alpha = (0.6 + ((calories - 1500) / 200) * 0.4).clamp(0.6, 1.0);
-      return colors.transition.withValues(alpha: alpha);
-    } else if (calories <= 2500) {
-      final double alpha = (0.4 + ((calories - 1700) / 800) * 0.6).clamp(0.4, 1.0);
-      return colors.optimal.withValues(alpha: alpha);
-    } else {
-      final double alpha = (0.6 + ((calories - 2500) / 1000) * 0.4).clamp(0.6, 1.0);
-      return colors.over.withValues(alpha: alpha);
-    }
-  }
+  Color _getColor(double calories) => config.heatmapColorFor(calories, colors);
 
   Color _getContrastTextColor(Color bgColor) {
     if (bgColor == colors.empty || bgColor.a < 0.15) {
@@ -601,6 +590,7 @@ class YearHeatmapPainter extends CustomPainter {
         oldDelegate.caloriesMap != caloriesMap ||
         oldDelegate.hoveredDate != hoveredDate ||
         oldDelegate.colors != colors ||
+        oldDelegate.config != config ||
         oldDelegate.surfaceColor != surfaceColor ||
         oldDelegate.crossAxisCount != crossAxisCount;
   }

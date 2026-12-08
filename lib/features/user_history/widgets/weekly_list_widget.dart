@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/config/app_settings.dart';
+import '../../../core/config/calorie_config.dart';
 import '../../../core/theme/dynamic_palette_colors.dart';
 import '../models/week_stats.dart';
 
-class WeeklyListWidget extends StatelessWidget {
+class WeeklyListWidget extends ConsumerWidget {
   final List<WeekStats> weekStatsList;
 
   const WeeklyListWidget({super.key, required this.weekStatsList});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (weekStatsList.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final minWeeklyTarget = AppSettings.atLeastCalories * 7;
-    final maxWeeklyTarget = AppSettings.atMaxCalories * 7;
+    final config = ref.watch(calorieConfigProvider);
+    final minWeeklyTarget = (config.minCalories * 7).round();
+    final maxWeeklyTarget = (config.maxTargetCalories * 7).round();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

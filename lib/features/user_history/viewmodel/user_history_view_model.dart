@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 
+import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
@@ -181,11 +182,12 @@ class CalorieHistoryViewModel extends ChangeNotifier {
     return '${kg}kg${g}g';
   }
 
-  double sumFirstSevenCalories() {
+  double sumFirstSevenCalories({double? targetCalories}) {
+    final target = targetCalories ?? const CalorieConfig().idealCalories;
     final int limit = yearStatsList.length < 7 ? yearStatsList.length : 7;
     double total = 0;
     for (int i = 0; i < limit; i++) {
-      total += yearStatsList[i].totalCalories - 1700;
+      total += yearStatsList[i].totalCalories - target;
     }
     return total;
   }

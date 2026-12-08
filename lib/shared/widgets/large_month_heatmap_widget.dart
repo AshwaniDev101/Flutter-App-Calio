@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/config/calorie_config.dart';
 import '../../core/helpers/date_time_helper.dart';
 import '../../core/theme/calorie_bar_colors.dart';
 import '../../features/home/models/food_stats.dart';
@@ -8,7 +10,7 @@ import '../../features/home/models/food_stats.dart';
 /// Displays a standard 7-column calendar matrix (Monday–Sunday or Sunday–Saturday)
 /// with perfect square day cells, month navigation controls, heatmap calorie data per day,
 /// hover tooltips, day selection callbacks, and an intensity legend.
-class LargeMonthHeatmapWidget extends StatefulWidget {
+class LargeMonthHeatmapWidget extends ConsumerStatefulWidget {
   final DateTime currentDateTime;
   final Map<String, FoodStats> heatmapData;
   final ValueChanged<DateTime>? onDateSelected;
@@ -33,10 +35,10 @@ class LargeMonthHeatmapWidget extends StatefulWidget {
   });
 
   @override
-  State<LargeMonthHeatmapWidget> createState() => _LargeMonthHeatmapWidgetState();
+  ConsumerState<LargeMonthHeatmapWidget> createState() => _LargeMonthHeatmapWidgetState();
 }
 
-class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
+class _LargeMonthHeatmapWidgetState extends ConsumerState<LargeMonthHeatmapWidget> {
   late DateTime _displayedMonth;
 
   @override
@@ -70,32 +72,6 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
     });
     widget.onMonthChanged?.call(_displayedMonth);
     widget.onDateSelected?.call(now);
-  }
-
-  Color _getColor(double calories, CalorieBarColors colors) {
-    if (calories > 0 && calories <= 1500) {
-      final double alpha = (calories / 1500).clamp(0.2, 1.0);
-      return colors.neutral.withValues(alpha: alpha);
-    } else if (calories > 1500 && calories <= 1700) {
-      final double alpha = (0.6 + ((calories - 1500) / 200) * 0.4).clamp(0.6, 1.0);
-      return colors.transition.withValues(alpha: alpha);
-    } else if (calories > 1700 && calories <= 2500) {
-      final double alpha = (0.4 + ((calories - 1700) / 800) * 0.6).clamp(0.4, 1.0);
-      return colors.optimal.withValues(alpha: alpha);
-    } else if (calories > 2500) {
-      final double alpha = (0.6 + ((calories - 2500) / 1000) * 0.4).clamp(0.6, 1.0);
-      return colors.over.withValues(alpha: alpha);
-    } else {
-      return colors.empty;
-    }
-  }
-
-  String _getCategoryName(double calories) {
-    if (calories <= 0) return 'No entries';
-    if (calories <= 1500) return 'Under (≤1500 kcal)';
-    if (calories <= 1700) return 'Transition (1501-1700 kcal)';
-    if (calories <= 2500) return 'Optimal (1701-2500 kcal)';
-    return 'Over Target (>2500 kcal)';
   }
 
   List<_CalendarDayData> _buildCalendarDays() {
@@ -158,6 +134,7 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final config = ref.watch(calorieConfigProvider);
     final calendarDays = _buildCalendarDays();
     final now = DateTime.now();
 
@@ -195,7 +172,7 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
               final dateKey = DateTimeHelper.toHeatmapKey(dayData.date);
               final stats = widget.heatmapData[dateKey];
               final calories = stats?.calories ?? 0.0;
-              final cellColor = _getColor(calories, context.heatmapColors);
+              final cellColor = config.heatmapColorFor(calories, context.heatmapColors);
 
               final isToday = DateTimeHelper.isSameDate(dayData.date, now);
               final isSelected = DateTimeHelper.isSameDate(dayData.date, widget.currentDateTime);
@@ -206,7 +183,7 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
                 color: cellColor,
                 isToday: isToday,
                 isSelected: isSelected,
-                categoryName: _getCategoryName(calories),
+                categoryName: config.categoryLabelFor(calories),
                 onTap: () {
                   if (widget.onDateSelected != null) {
                     widget.onDateSelected!(dayData.date);
@@ -225,7 +202,7 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
             const SizedBox(height: 12),
             Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3)),
             const SizedBox(height: 10),
-            _buildLegend(theme, context.heatmapColors),
+            _buildLegend(theme, context.heatmapColors, config),
           ],
         ],
       ),
@@ -343,14 +320,15 @@ class _LargeMonthHeatmapWidgetState extends State<LargeMonthHeatmapWidget> {
     );
   }
 
-  Widget _buildLegend(ThemeData theme, CalorieBarColors colors) {
-    final legendItems = [
-      _LegendItem(label: '0', color: colors.empty, isBordered: true),
-      _LegendItem(label: '≤1.5k', color: colors.neutral),
-      _LegendItem(label: '1.5-1.7k', color: colors.transition),
-      _LegendItem(label: '1.7-2.5k', color: colors.optimal),
-      _LegendItem(label: '>2.5k', color: colors.over),
-    ];
+  Widget _buildLegend(
+    ThemeData theme,
+    CalorieBarColors colors,
+    CalorieConfig config,
+  ) {
+    final legendItems = config
+        .legendBuckets(colors)
+        .map((b) => _LegendItem(label: b.label, color: b.color, isBordered: b.isBordered))
+        .toList();
 
     return Wrap(
       alignment: WrapAlignment.center,

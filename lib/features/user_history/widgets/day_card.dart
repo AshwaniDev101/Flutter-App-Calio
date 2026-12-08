@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/config/app_settings.dart';
+import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../home/models/food_stats.dart';
 
-class DayCard extends StatelessWidget {
+class DayCard extends ConsumerWidget {
   final DateTime dateTime;
   final FoodStats foodStats;
   final EditDeleteOptionMenuWidget editDeleteOptionMenu;
@@ -19,12 +20,13 @@ class DayCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final config = ref.watch(calorieConfigProvider);
     final weekdayName = DateFormat('EEE').format(dateTime);
     final formattedDate = DateFormat('d MMM, y').format(dateTime);
 
-    final statusInfo = _getStatusInfo(foodStats.calories);
+    final statusInfo = _getStatusInfo(foodStats.calories, config);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -48,17 +50,17 @@ class DayCard extends StatelessWidget {
           child: Row(
             children: [
               // Left color accent bar corresponding to status
-              Container(
-                width: 5,
-                color: statusInfo.textColor,
-              ),
+              // Container(
+              //   width: 5,
+              //   color: statusInfo.textColor,
+              // ),
 
               const SizedBox(width: 12),
 
               // Circular progress indicator
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: _buildProgressCircle(theme),
+                child: _buildProgressCircle(theme, config),
               ),
 
               const SizedBox(width: 12),
@@ -105,7 +107,7 @@ class DayCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            '/ ${AppSettings.atLeastCalories}-${AppSettings.atMaxCalories}',
+                            '/ ${trimTrailingZero(config.minCalories)}-${trimTrailingZero(config.maxTargetCalories)}',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant
                                   .withValues(alpha: 0.7),
@@ -167,8 +169,8 @@ class DayCard extends StatelessWidget {
     );
   }
 
-  Widget _buildProgressCircle(ThemeData theme) {
-    final progress = getProgressRatio(foodStats);
+  Widget _buildProgressCircle(ThemeData theme, CalorieConfig config) {
+    final progress = getProgressRatio(foodStats, config: config);
     final clampedProgress = progress > 1.0 ? 1.0 : progress;
 
     return TweenAnimationBuilder<double>(
@@ -194,7 +196,7 @@ class DayCard extends StatelessWidget {
                 strokeWidth: 4,
                 value: animatedValue,
                 strokeCap: StrokeCap.round,
-                color: getProgressCircleColor(foodStats),
+                color: getProgressCircleColor(foodStats, config: config),
               ),
             ),
             Text(
@@ -211,40 +213,41 @@ class DayCard extends StatelessWidget {
     );
   }
 
-  _DayStatusInfo _getStatusInfo(double calories) {
-    const minTarget = AppSettings.atLeastCalories;
-    const maxTarget = AppSettings.atMaxCalories;
+  _DayStatusInfo _getStatusInfo(double calories, CalorieConfig config) {
+    final minTarget = config.minCalories;
+    final idealTarget = config.idealCalories;
+    final maxTarget = config.maxTargetCalories;
 
     if (calories < minTarget) {
       final diff = (minTarget - calories).round();
       return _DayStatusInfo(
-        label: diff > 0 ? 'Under Target (-$diff kcal)' : 'Under Target',
+        label: diff > 0 ? 'Unhealthy (-$diff kcal)' : 'Unhealthy',
         icon: Icons.south_rounded,
-        textColor: Colors.blue.shade700,
-        backgroundColor: Colors.blue.withValues(alpha: 0.12),
+        textColor: config.color0,
+        backgroundColor: config.color0.withValues(alpha: 0.14),
       );
-    } else if (calories <= 1700) {
+    } else if (calories <= idealTarget) {
       return _DayStatusInfo(
-        label: 'Optimal',
+        label: 'On Track',
         icon: Icons.check_circle_rounded,
-        textColor: Colors.green.shade700,
-        backgroundColor: Colors.green.withValues(alpha: 0.15),
+        textColor: config.color1,
+        backgroundColor: config.color1.withValues(alpha: 0.15),
       );
     } else if (calories <= maxTarget) {
-      final diff = (calories - 1700).round();
+      final diff = (calories - idealTarget).round();
       return _DayStatusInfo(
-        label: 'Moderate (+$diff kcal)',
+        label: 'Over (+$diff kcal)',
         icon: Icons.info_rounded,
-        textColor: Colors.amber.shade900,
-        backgroundColor: Colors.amber.withValues(alpha: 0.18),
+        textColor: config.color2,
+        backgroundColor: config.color2.withValues(alpha: 0.16),
       );
     } else {
       final diff = (calories - maxTarget).round();
       return _DayStatusInfo(
-        label: 'Exceeded (+$diff kcal)',
+        label: 'Weigh Gained (+$diff kcal)',
         icon: Icons.warning_rounded,
-        textColor: Colors.red.shade700,
-        backgroundColor: Colors.red.withValues(alpha: 0.15),
+        textColor: config.color3,
+        backgroundColor: config.color3.withValues(alpha: 0.15),
       );
     }
   }

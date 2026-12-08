@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/config/calorie_config.dart';
 import '../../core/helpers/date_time_helper.dart';
 import '../../core/theme/calorie_bar_colors.dart';
 import '../../features/home/models/food_stats.dart';
 
 /// A compact month heatmap widget with wrapping day cells and no weekday headers.
-class CompactMonthHeatmap extends StatefulWidget {
+class CompactMonthHeatmap extends ConsumerStatefulWidget {
   final DateTime currentDateTime;
   final Map<String, FoodStats> heatmapData;
   final ValueChanged<DateTime>? onDateSelected;
@@ -27,10 +29,10 @@ class CompactMonthHeatmap extends StatefulWidget {
   });
 
   @override
-  State<CompactMonthHeatmap> createState() => _CompactMonthHeatmapState();
+  ConsumerState<CompactMonthHeatmap> createState() => _CompactMonthHeatmapState();
 }
 
-class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
+class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
   late DateTime _displayedMonth;
 
   @override
@@ -57,32 +59,6 @@ class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
     widget.onMonthChanged?.call(_displayedMonth);
   }
 
-  Color _getColor(double calories, CalorieBarColors colors) {
-    if (calories > 0 && calories <= 1500) {
-      final double alpha = (calories / 1500).clamp(0.2, 1.0);
-      return colors.neutral.withValues(alpha: alpha);
-    } else if (calories > 1500 && calories <= 1700) {
-      final double alpha = (0.6 + ((calories - 1500) / 200) * 0.4).clamp(0.6, 1.0);
-      return colors.transition.withValues(alpha: alpha);
-    } else if (calories > 1700 && calories <= 2500) {
-      final double alpha = (0.4 + ((calories - 1700) / 800) * 0.6).clamp(0.4, 1.0);
-      return colors.optimal.withValues(alpha: alpha);
-    } else if (calories > 2500) {
-      final double alpha = (0.6 + ((calories - 2500) / 1000) * 0.4).clamp(0.6, 1.0);
-      return colors.over.withValues(alpha: alpha);
-    } else {
-      return colors.empty;
-    }
-  }
-
-  String _getCategoryName(double calories) {
-    if (calories <= 0) return 'No entries';
-    if (calories <= 1500) return 'Under (≤1500 kcal)';
-    if (calories <= 1700) return 'Transition (1501-1700 kcal)';
-    if (calories <= 2500) return 'Optimal (1701-2500 kcal)';
-    return 'Over Target (>2500 kcal)';
-  }
-
   List<DateTime> _buildMonthDays() {
     final daysInMonth = DateTime(_displayedMonth.year, _displayedMonth.month + 1, 0).day;
     return List.generate(
@@ -94,6 +70,7 @@ class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final config = ref.watch(calorieConfigProvider);
     final monthDays = _buildMonthDays();
     final now = DateTime.now();
 
@@ -121,7 +98,7 @@ class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
             children: monthDays.map((date) {
               final dateKey = DateTimeHelper.toHeatmapKey(date);
               final calories = widget.heatmapData[dateKey]?.calories ?? 0.0;
-              final cellColor = _getColor(calories, context.heatmapColors);
+              final cellColor = config.heatmapColorFor(calories, context.heatmapColors);
               final isToday = DateTimeHelper.isSameDate(date, now);
               final isSelected = DateTimeHelper.isSameDate(date, widget.currentDateTime);
 
@@ -132,7 +109,7 @@ class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
                 color: cellColor,
                 isToday: isToday,
                 isSelected: isSelected,
-                categoryName: _getCategoryName(calories),
+                categoryName: config.categoryLabelFor(calories),
                 onTap: () => widget.onDateSelected?.call(date),
               );
             }).toList(),
@@ -141,7 +118,7 @@ class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
             const SizedBox(height: 10),
             Divider(height: 1, color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3)),
             const SizedBox(height: 8),
-            _buildLegend(theme, context.heatmapColors),
+            _buildLegend(theme, context.heatmapColors, config),
           ],
         ],
       ),
@@ -189,14 +166,12 @@ class _CompactMonthHeatmapState extends State<CompactMonthHeatmap> {
     );
   }
 
-  Widget _buildLegend(ThemeData theme, CalorieBarColors colors) {
-    final legendItems = [
-      (label: '0', color: colors.empty, isBordered: true),
-      (label: '≤1.5k', color: colors.neutral, isBordered: false),
-      (label: '1.5-1.7k', color: colors.transition, isBordered: false),
-      (label: '1.7-2.5k', color: colors.optimal, isBordered: false),
-      (label: '>2.5k', color: colors.over, isBordered: false),
-    ];
+  Widget _buildLegend(
+    ThemeData theme,
+    CalorieBarColors colors,
+    CalorieConfig config,
+  ) {
+    final legendItems = config.legendBuckets(colors);
 
     return Wrap(
       alignment: WrapAlignment.center,

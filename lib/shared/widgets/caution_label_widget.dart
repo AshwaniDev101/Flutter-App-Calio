@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../core/config/app_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/config/calorie_config.dart';
 import '../../features/home/models/food_stats.dart';
 
-class CationLabelWidget extends StatelessWidget {
+class CationLabelWidget extends ConsumerWidget {
   final FoodStats foodStats;
 
   const CationLabelWidget({
@@ -11,16 +13,14 @@ class CationLabelWidget extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final double maxCalories = AppSettings.atMaxCalories.toDouble();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(calorieConfigProvider);
 
-    final isExceeded = foodStats.calories > maxCalories;
-
-    if (isExceeded) {
+    if (config.isExceeded(foodStats.calories)) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
         decoration: BoxDecoration(
-          color: Colors.red,
+          color: config.color3,
           borderRadius: BorderRadius.circular(4),
         ),
         child: const Center(

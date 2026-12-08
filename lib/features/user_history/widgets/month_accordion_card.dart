@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/config/app_settings.dart';
+import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../home/models/food_stats.dart';
 import '../models/month_stats.dart';
 import 'day_card.dart';
 
-class MonthAccordionCard extends StatelessWidget {
+class MonthAccordionCard extends ConsumerWidget {
   final MonthStats monthStats;
   final bool isExpanded;
   final VoidCallback onToggleExpansion;
@@ -25,8 +26,9 @@ class MonthAccordionCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final config = ref.watch(calorieConfigProvider);
     final numberFormatter = NumberFormat('#,###');
 
     final totalCal = monthStats.foodStats.calories.round();
@@ -34,9 +36,10 @@ class MonthAccordionCard extends StatelessWidget {
     final daysTracked = monthStats.daysTracked;
     final daysInMonth = monthStats.daysInMonth;
 
-    final maxMonthlyCal = daysInMonth * AppSettings.atMaxCalories;
-    final minMonthlyCal = daysInMonth * AppSettings.atLeastCalories;
-    final progressRatio = (totalCal / maxMonthlyCal).clamp(0.0, 1.0);
+    final maxMonthlyCal = (daysInMonth * config.maxTargetCalories).round();
+    final minMonthlyCal = (daysInMonth * config.minCalories).round();
+    final progressRatio =
+        maxMonthlyCal > 0 ? (totalCal / maxMonthlyCal).clamp(0.0, 1.0) : 0.0;
 
     final bool isOnTarget = totalCal >= minMonthlyCal && totalCal <= maxMonthlyCal;
     final bool isOver = totalCal > maxMonthlyCal;

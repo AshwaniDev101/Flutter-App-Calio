@@ -1,42 +1,45 @@
 import 'package:flutter/material.dart';
 
 import '../../features/home/models/food_stats.dart';
-import '../config/app_settings.dart';
+import '../config/calorie_config.dart';
 
-double getProgressRatio(FoodStats foodStats) {
-  return (foodStats.calories / AppSettings.atLeastCalories).clamp(0, 1.0);
+double getProgressRatio(
+  FoodStats foodStats, {
+  CalorieConfig config = const CalorieConfig(),
+}) {
+  return config.progressRatio(foodStats.calories);
 }
 
-double getProgressRatioDetailed(FoodStats foodStats) {
+double getProgressRatioDetailed(
+  FoodStats foodStats, {
+  CalorieConfig config = const CalorieConfig(),
+}) {
   final calories = foodStats.calories;
-  const minCalories = AppSettings.atLeastCalories;
-  const maxCalories = AppSettings.atMaxCalories;
+  final minCalories = config.minCalories;
+  final maxCalories = config.maxTargetCalories;
 
   if (calories <= minCalories) {
-    return (calories / minCalories) * 0.5;
+    return minCalories > 0 ? (calories / minCalories) * 0.5 : 0.0;
   } else if (calories <= maxCalories) {
-    return 0.5 + ((calories - minCalories) / (maxCalories - minCalories)) * 0.5;
+    final range = maxCalories - minCalories;
+    return range > 0 ? 0.5 + ((calories - minCalories) / range) * 0.5 : 1.0;
   } else {
     return 1.0;
   }
 }
 
-Color getProgressCircleColor(FoodStats foodStats) {
-  final calories = foodStats.calories;
-  const rangeA = AppSettings.atLeastCalories;
-  const rangeB = AppSettings.atMaxCalories;
-
-  if (calories < rangeA) {
-    return Colors.amber;
-  } else if (calories <= rangeB) {
-    return Colors.green;
-  } else {
-    return Colors.red;
-  }
+Color getProgressCircleColor(
+  FoodStats foodStats, {
+  CalorieConfig config = const CalorieConfig(),
+}) {
+  return config.colorForValue(foodStats.calories);
 }
 
-Color getProgressColor(FoodStats foodStats) {
-  return getProgressCircleColor(foodStats);
+Color getProgressColor(
+  FoodStats foodStats, {
+  CalorieConfig config = const CalorieConfig(),
+}) {
+  return getProgressCircleColor(foodStats, config: config);
 }
 
 String trimTrailingZero(num value) {

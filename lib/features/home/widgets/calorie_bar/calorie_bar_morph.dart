@@ -1,16 +1,17 @@
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/calorie_config.dart';
 import '../../../../core/helpers/platform_helper.dart';
 import '../../../../core/helpers/progress_visuals_helper.dart';
-import 'calorie_config.dart';
 
 enum CalorieBarMode { linear, rounded }
 
 /// A widget that morphs smoothly between a linear calorie bar (morphProgress = 0.0)
 /// and a semicircle arc calorie bar (morphProgress = 1.0).
-class CalorieBarMorphWidget extends StatelessWidget {
+class CalorieBarMorphWidget extends ConsumerWidget {
   final double current;
   final double morphProgress; // 0.0 = linear, 1.0 = rounded arc
   final CalorieConfig? config;
@@ -33,12 +34,16 @@ class CalorieBarMorphWidget extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isWide = isWideLayout ?? PlatformHelper.isWideLayout(context);
     final effectiveSize = size ?? (isWide ? 280.0 : 240.0);
+    final watchedConfig = ref.watch(calorieConfigProvider);
+    final baseConfig = config ?? watchedConfig;
     final effectiveStrokeWidth = strokeWidth ?? config?.strokeWidth ?? (isWide ? 26.0 : 22.0);
 
-    final effectiveConfig = (config ?? CalorieConfig(strokeWidth: effectiveStrokeWidth)).withTheme(context);
+    final effectiveConfig = baseConfig
+        .copyWith(strokeWidth: effectiveStrokeWidth)
+        .withTheme(context);
     final seg = effectiveConfig.segments();
     final targetFrac = effectiveConfig.numToFrac(current);
     final theme = Theme.of(context);
@@ -56,53 +61,48 @@ class CalorieBarMorphWidget extends StatelessWidget {
         final arcHeight = 48.0 + effectiveR + (effectiveConfig.strokeWidth / 2) + (isWide ? 30.0 : 26.0);
         final totalHeight = lerpDouble(88.0, arcHeight, m)!;
 
-        return StreamBuilder<CalorieBarData>(
-          stream: effectiveConfig.watchCalorieBarData(current),
-          builder: (context, snapshot) {
-            return SizedBox(
-              width: double.infinity,
-              height: totalHeight,
-              child: ClipRect(
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0.0, end: targetFrac),
-                  duration: effectiveConfig.animationDuration,
-                  curve: Curves.easeOutCubic,
-                  builder: (context, animFrac, _) {
-                    return CustomPaint(
-                      painter: _CalorieBarMorphPainter(
-                        animFrac: animFrac,
-                        morphProgress: m,
-                        current: current,
-                        size: effectiveSize,
-                        strokeWidth: effectiveConfig.strokeWidth,
-                        isWideLayout: isWide,
-                        bgColor: effectiveConfig.bgColor,
-                        segFrac0: seg.segFrac0,
-                        segFrac1: seg.segFrac1,
-                        segFrac2: seg.segFrac2,
-                        segFrac3: seg.segFrac3,
-                        segColor0: effectiveConfig.color0,
-                        segColor1: effectiveConfig.color1,
-                        segColor2: effectiveConfig.color2,
-                        segColor3: effectiveConfig.color3,
-                        tick1Frac: seg.tick1Frac,
-                        tick2Frac: seg.tick2Frac,
-                        tick3Frac: seg.tick3Frac,
-                        tick1Value: effectiveConfig.tick1,
-                        tick2Value: effectiveConfig.tick2,
-                        tick3Value: effectiveConfig.tick3,
-                        showTicks: showTicks,
-                        showCenterPercent: showCenterPercent,
-                        activeColor: activeColor,
-                        textColor: theme.colorScheme.onSurface,
-                        subTextColor: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
+        return SizedBox(
+          width: double.infinity,
+          height: totalHeight,
+          child: ClipRect(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0.0, end: targetFrac),
+              duration: effectiveConfig.animationDuration,
+              curve: Curves.easeOutCubic,
+              builder: (context, animFrac, _) {
+                return CustomPaint(
+                  painter: _CalorieBarMorphPainter(
+                    animFrac: animFrac,
+                    morphProgress: m,
+                    current: current,
+                    size: effectiveSize,
+                    strokeWidth: effectiveConfig.strokeWidth,
+                    isWideLayout: isWide,
+                    bgColor: effectiveConfig.bgColor,
+                    segFrac0: seg.segFrac0,
+                    segFrac1: seg.segFrac1,
+                    segFrac2: seg.segFrac2,
+                    segFrac3: seg.segFrac3,
+                    segColor0: effectiveConfig.color0,
+                    segColor1: effectiveConfig.color1,
+                    segColor2: effectiveConfig.color2,
+                    segColor3: effectiveConfig.color3,
+                    tick1Frac: seg.tick1Frac,
+                    tick2Frac: seg.tick2Frac,
+                    tick3Frac: seg.tick3Frac,
+                    tick1Value: effectiveConfig.tick1,
+                    tick2Value: effectiveConfig.tick2,
+                    tick3Value: effectiveConfig.tick3,
+                    showTicks: showTicks,
+                    showCenterPercent: showCenterPercent,
+                    activeColor: activeColor,
+                    textColor: theme.colorScheme.onSurface,
+                    subTextColor: theme.colorScheme.onSurfaceVariant,
+                  ),
+                );
+              },
+            ),
+          ),
         );
       },
     );
