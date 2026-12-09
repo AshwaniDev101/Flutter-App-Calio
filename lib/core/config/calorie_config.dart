@@ -59,6 +59,7 @@ class CalorieConfig {
 
   final double strokeWidth;
   final Duration animationDuration;
+  final bool useRelativeTickSpacing;
 
   const CalorieConfig({
     this.tick1 = 1500,
@@ -76,6 +77,7 @@ class CalorieConfig {
     this.bgColor = defaultBgColor,
     this.strokeWidth = 22.0,
     this.animationDuration = const Duration(milliseconds: 600),
+    this.useRelativeTickSpacing = true,
   });
 
   /// Semantic threshold aliases replacing legacy AppSettings constants.
@@ -103,6 +105,7 @@ class CalorieConfig {
     Color? bgColor,
     double? strokeWidth,
     Duration? animationDuration,
+    bool? useRelativeTickSpacing,
   }) {
     return CalorieConfig(
       tick1: tick1 ?? this.tick1,
@@ -120,6 +123,8 @@ class CalorieConfig {
       bgColor: bgColor ?? this.bgColor,
       strokeWidth: strokeWidth ?? this.strokeWidth,
       animationDuration: animationDuration ?? this.animationDuration,
+      useRelativeTickSpacing:
+          useRelativeTickSpacing ?? this.useRelativeTickSpacing,
     );
   }
 
@@ -144,11 +149,40 @@ class CalorieConfig {
       targetWeight0 + targetWeight1 + targetWeight2 + targetWeight3;
 
   SegmentBreakdown segments() {
-    final t = totalTargetWeight;
-    final f0 = targetWeight0 / t;
-    final f1 = targetWeight1 / t;
-    final f2 = targetWeight2 / t;
-    final f3 = targetWeight3 / t;
+    final double w0;
+    final double w1;
+    final double w2;
+    final double w3;
+
+    if (useRelativeTickSpacing) {
+      w0 = tick1.clamp(0.0, maxCalories);
+      w1 = (tick2 - tick1).clamp(0.0, maxCalories);
+      w2 = (tick3 - tick2).clamp(0.0, maxCalories);
+      w3 = (maxCalories - tick3).clamp(0.0, maxCalories);
+    } else {
+      w0 = targetWeight0;
+      w1 = targetWeight1;
+      w2 = targetWeight2;
+      w3 = targetWeight3;
+    }
+
+    final t = w0 + w1 + w2 + w3;
+    if (t <= 0) {
+      return const SegmentBreakdown(
+        segFrac0: 0.25,
+        segFrac1: 0.25,
+        segFrac2: 0.25,
+        segFrac3: 0.25,
+        tick1Frac: 0.25,
+        tick2Frac: 0.50,
+        tick3Frac: 0.75,
+      );
+    }
+
+    final f0 = w0 / t;
+    final f1 = w1 / t;
+    final f2 = w2 / t;
+    final f3 = w3 / t;
 
     return SegmentBreakdown(
       segFrac0: f0,
@@ -282,7 +316,8 @@ class CalorieConfig {
         other.color3 == color3 &&
         other.bgColor == bgColor &&
         other.strokeWidth == strokeWidth &&
-        other.animationDuration == animationDuration;
+        other.animationDuration == animationDuration &&
+        other.useRelativeTickSpacing == useRelativeTickSpacing;
   }
 
   @override
@@ -302,6 +337,7 @@ class CalorieConfig {
         bgColor,
         strokeWidth,
         animationDuration,
+        useRelativeTickSpacing,
       );
 }
 
@@ -331,6 +367,13 @@ class CalorieGoalRule {
     return CalorieGoalRule(
       effectiveDate: effectiveDate,
       config: config.withColors(colors),
+    );
+  }
+
+  CalorieGoalRule withTickSpacing(bool useRelativeTickSpacing) {
+    return CalorieGoalRule(
+      effectiveDate: effectiveDate,
+      config: config.copyWith(useRelativeTickSpacing: useRelativeTickSpacing),
     );
   }
 
@@ -375,6 +418,14 @@ class CalorieGoalTimeline {
     );
   }
 
+  CalorieGoalTimeline withTickSpacing(bool useRelativeTickSpacing) {
+    return CalorieGoalTimeline(
+      rules
+          .map((r) => r.withTickSpacing(useRelativeTickSpacing))
+          .toList(growable: false),
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -386,6 +437,30 @@ class CalorieGoalTimeline {
 }
 
 final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) => null);
+
+final relativeTickSpacingProvider =
+    NotifierProvider<RelativeTickSpacingNotifier, bool>(
+  RelativeTickSpacingNotifier.new,
+);
+
+class RelativeTickSpacingNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs != null ? CaloriePreferences(prefs).relativeTickSpacing : true;
+  }
+
+  Future<void> setRelativeTickSpacing(bool value) async {
+    if (state == value) return;
+    state = value;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs != null) {
+      await CaloriePreferences(prefs).setRelativeTickSpacing(value);
+    }
+  }
+
+  Future<void> toggle() => setRelativeTickSpacing(!state);
+}
 
 final calorieGoalTimelineProvider =
     NotifierProvider<CalorieGoalTimelineNotifier, CalorieGoalTimeline>(
@@ -409,6 +484,7 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
   CalorieGoalTimeline build() {
     final activeTheme = ref.watch(themeProvider);
     final prefs = ref.watch(sharedPreferencesProvider);
+    final useRelativeTickSpacing = ref.watch(relativeTickSpacingProvider);
 
     if (_cachedRules == null) {
       final baselineConfig = prefs != null
@@ -426,7 +502,9 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
     final barColors =
         themeData.extension<CalorieBarColors>() ?? CalorieBarColors.light();
 
-    return CalorieGoalTimeline(_cachedRules!).withColors(barColors);
+    return CalorieGoalTimeline(_cachedRules!)
+        .withColors(barColors)
+        .withTickSpacing(useRelativeTickSpacing);
   }
 
   void hydrateFromEntries(List<CalorieGoalHistoryEntry> entries) {
@@ -534,6 +612,7 @@ class CalorieConfigNotifier extends Notifier<CalorieConfig> {
       tick2: tick2 ?? current.tick2,
       tick3: tick3 ?? current.tick3,
       maxCalories: maxCalories ?? current.maxCalories,
+      useRelativeTickSpacing: current.useRelativeTickSpacing,
     );
 
     final timelineNotifier = ref.read(calorieGoalTimelineProvider.notifier);
@@ -542,6 +621,12 @@ class CalorieConfigNotifier extends Notifier<CalorieConfig> {
     } else {
       await timelineNotifier.saveFromToday(next);
     }
+  }
+
+  Future<void> setRelativeTickSpacing(bool value) async {
+    await ref
+        .read(relativeTickSpacingProvider.notifier)
+        .setRelativeTickSpacing(value);
   }
 
   Future<void> resetToDefaults({bool applyToAllHistory = false}) async {

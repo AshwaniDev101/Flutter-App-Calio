@@ -406,6 +406,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
         tick2: _maxGoal,
         tick3: _exceeded,
         maxCalories: _maxScale,
+        useRelativeTickSpacing: ref.read(relativeTickSpacingProvider),
       );
 
   Future<void> _onUpdatePressed() async {
@@ -666,9 +667,12 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
     CalorieBarColors barColors,
     bool isWide,
   ) {
+    final relativeTickSpacing = ref.watch(relativeTickSpacingProvider);
     final maxScale = math.max(100.0, _maxScale);
     final clampedSample = _sampleIntakeKcal.clamp(0.0, maxScale);
-    final resolvedConfig = _draftConfig.withColors(barColors);
+    final resolvedConfig = _draftConfig
+        .copyWith(useRelativeTickSpacing: relativeTickSpacing)
+        .withColors(barColors);
     final activeColor = resolvedConfig.colorForValue(clampedSample);
     final statusLabel = resolvedConfig.categoryLabelFor(clampedSample);
 
@@ -692,7 +696,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
             const SizedBox(height: 8),
             CalorieSemicircleProgressBarWidget(
               current: clampedSample,
-              config: _draftConfig.copyWith(animationDuration: Duration.zero),
+              config: resolvedConfig.copyWith(animationDuration: Duration.zero),
               size: isWide ? 240 : 210,
               isWideLayout: isWide,
             ),
@@ -752,6 +756,29 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
                   unawaited(_saveCalculatorSettings());
                 },
               ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Relative Tick Spacing',
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Switch(
+                  key: const ValueKey('preview_relative_tick_spacing_switch'),
+                  value: relativeTickSpacing,
+                  onChanged: (value) {
+                    ref
+                        .read(relativeTickSpacingProvider.notifier)
+                        .setRelativeTickSpacing(value);
+                  },
+                ),
+              ],
             ),
           ],
         ),

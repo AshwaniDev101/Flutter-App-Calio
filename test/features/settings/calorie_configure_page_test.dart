@@ -31,6 +31,7 @@ class _TestCalorieConfigNotifier extends CalorieConfigNotifier {
       tick2: tick2 ?? state.tick2,
       tick3: tick3 ?? state.tick3,
       maxCalories: maxCalories ?? state.maxCalories,
+      useRelativeTickSpacing: state.useRelativeTickSpacing,
     );
     state = lastSavedConfig!;
   }
@@ -241,5 +242,36 @@ void main() {
     );
     expect(previewWidget.config?.tick1, 1833);
     expect(previewWidget.config?.tick2, 2033);
+  });
+
+  testWidgets('Relative Tick Spacing toggle in preview updates config and persists', (tester) async {
+    tester.view.physicalSize = const Size(1100, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final notifier = _TestCalorieConfigNotifier();
+
+    await tester.pumpWidget(_buildTestApp(notifier: notifier, prefs: prefs));
+    await tester.pumpAndSettle();
+
+    var previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.config?.useRelativeTickSpacing, isTrue);
+
+    final spacingSwitch = find.byKey(
+      const ValueKey('preview_relative_tick_spacing_switch'),
+    );
+    await tester.ensureVisible(spacingSwitch);
+    await tester.tap(spacingSwitch);
+    await tester.pumpAndSettle();
+
+    previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.config?.useRelativeTickSpacing, isFalse);
+    expect(CaloriePreferences(prefs).relativeTickSpacing, isFalse);
   });
 }

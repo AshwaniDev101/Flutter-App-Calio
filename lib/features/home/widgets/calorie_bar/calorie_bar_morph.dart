@@ -303,6 +303,32 @@ class _CalorieBarMorphPainter extends CustomPainter {
       return xCenter + R * cos(angle);
     }
 
+    final fontSize0Inf = isWideLayout ? 13.0 : 11.0;
+
+    final tpZero = TextPainter(
+      text: TextSpan(
+        text: '0 kcal',
+        style: TextStyle(
+          fontSize: fontSize0Inf,
+          color: subTextColor,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final tpInf = TextPainter(
+      text: TextSpan(
+        text: '\u221E kcal',
+        style: TextStyle(
+          fontSize: fontSize0Inf,
+          color: subTextColor,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
     if (showTicks) {
       final ticks = [
         (tick1Frac, segColor1, tick1Value),
@@ -314,13 +340,17 @@ class _CalorieBarMorphPainter extends CustomPainter {
         ..strokeWidth = lerpDouble(1.5, isWideLayout ? 3.5 : 3.0, m)!
         ..strokeCap = StrokeCap.butt;
 
+      final labelPainters = <TextPainter>[];
+      final xLins = <double>[];
+      final arcAngles = <double>[];
+
       for (final (frac, color, value) in ticks) {
         final tx = trackPointXAt(frac);
         final ty = trackPointYAt(frac);
 
         final angle = startAngle + frac * sweepAngle;
         final arcNormal = Offset(cos(angle), sin(angle));
-        final linearNormal = const Offset(0, 1);
+        const linearNormal = Offset(0, 1);
         final normal = Offset(
           lerpDouble(linearNormal.dx, arcNormal.dx, m)!,
           lerpDouble(linearNormal.dy, arcNormal.dy, m)!,
@@ -335,14 +365,6 @@ class _CalorieBarMorphPainter extends CustomPainter {
         tickPaint.color = color;
         c.drawLine(p1, p2, tickPaint);
 
-        final xLin = xLeft + frac * barWidth;
-        final yLin = lineY + trackThickness / 2 + 14;
-        final xArc = xCenter + (R + trackThickness / 2 + 20) * cos(angle);
-        final yArc = yCenter + (R + trackThickness / 2 + 20) * sin(angle);
-
-        final labelX = lerpDouble(xLin, xArc, m)!;
-        final labelY = lerpDouble(yLin, yArc, m)!;
-
         final tp = TextPainter(
           text: TextSpan(
             text: trimTrailingZero(value),
@@ -353,6 +375,83 @@ class _CalorieBarMorphPainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
+
+        labelPainters.add(tp);
+        xLins.add(xLeft + frac * barWidth);
+        arcAngles.add(angle);
+      }
+
+      // Resolve linear label overlaps against 0/∞ labels and adjacent ticks.
+      const labelGap = 6.0;
+      for (int pass = 0; pass < 4; pass++) {
+        for (int i = 0; i < labelPainters.length; i++) {
+          final halfW = labelPainters[i].width / 2;
+          final minC = xLeft + tpZero.width + labelGap + halfW;
+          final maxC = xRight - tpInf.width - labelGap - halfW;
+          if (minC <= maxC) {
+            xLins[i] = xLins[i].clamp(minC, maxC);
+          }
+        }
+        for (int i = 0; i < labelPainters.length - 1; i++) {
+          final rightEdge = xLins[i] + labelPainters[i].width / 2;
+          final leftEdgeNext = xLins[i + 1] - labelPainters[i + 1].width / 2;
+          final gap = leftEdgeNext - rightEdge;
+          if (gap < labelGap) {
+            final shift = (labelGap - gap) / 2;
+            xLins[i] -= shift;
+            xLins[i + 1] += shift;
+          }
+        }
+      }
+      for (int i = 0; i < labelPainters.length; i++) {
+        final halfW = labelPainters[i].width / 2;
+        final minC = xLeft + tpZero.width + labelGap + halfW;
+        final maxC = xRight - tpInf.width - labelGap - halfW;
+        if (minC <= maxC) {
+          xLins[i] = xLins[i].clamp(minC, maxC);
+        }
+      }
+
+      // Resolve arc label overlaps along the outer label circumference.
+      final labelRadius = R + trackThickness / 2 + 20;
+      double tangentialExtent(TextPainter tp, double angle) {
+        return (tp.width / 2) * sin(angle).abs() +
+            (tp.height / 2) * cos(angle).abs();
+      }
+
+      final minAngle = startAngle + 0.04;
+      final maxAngle = startAngle + sweepAngle - 0.04;
+      if (labelRadius > 0 && minAngle < maxAngle) {
+        for (int pass = 0; pass < 4; pass++) {
+          for (int i = 0; i < arcAngles.length; i++) {
+            arcAngles[i] = arcAngles[i].clamp(minAngle, maxAngle);
+          }
+          for (int i = 0; i < arcAngles.length - 1; i++) {
+            final minSep = (tangentialExtent(labelPainters[i], arcAngles[i]) +
+                    tangentialExtent(labelPainters[i + 1], arcAngles[i + 1]) +
+                    4.0) /
+                labelRadius;
+            final delta = arcAngles[i + 1] - arcAngles[i];
+            if (delta < minSep) {
+              final shift = (minSep - delta) / 2;
+              arcAngles[i] -= shift;
+              arcAngles[i + 1] += shift;
+            }
+          }
+        }
+        for (int i = 0; i < arcAngles.length; i++) {
+          arcAngles[i] = arcAngles[i].clamp(minAngle, maxAngle);
+        }
+      }
+
+      final yLin = lineY + trackThickness / 2 + 14;
+      for (int i = 0; i < labelPainters.length; i++) {
+        final tp = labelPainters[i];
+        final xArc = xCenter + labelRadius * cos(arcAngles[i]);
+        final yArc = yCenter + labelRadius * sin(arcAngles[i]);
+
+        final labelX = lerpDouble(xLins[i], xArc, m)!;
+        final labelY = lerpDouble(yLin, yArc, m)!;
 
         tp.paint(c, Offset(labelX - tp.width / 2, labelY - tp.height / 2));
       }
@@ -414,20 +513,6 @@ class _CalorieBarMorphPainter extends CustomPainter {
       );
     }
 
-    final fontSize0Inf = isWideLayout ? 13.0 : 11.0;
-
-    final tpZero = TextPainter(
-      text: TextSpan(
-        text: '0 kcal',
-        style: TextStyle(
-          fontSize: fontSize0Inf,
-          color: subTextColor,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
     final zeroLinX = xLeft;
     final zeroLinY = lineY + trackThickness / 2 + 14;
     final zeroArcX = (xLeft - tpZero.width / 2).clamp(0.0, max(0.0, W - tpZero.width));
@@ -440,18 +525,6 @@ class _CalorieBarMorphPainter extends CustomPainter {
         lerpDouble(zeroLinY, zeroArcY, m)!,
       ),
     );
-
-    final tpInf = TextPainter(
-      text: TextSpan(
-        text: '\u221E kcal',
-        style: TextStyle(
-          fontSize: fontSize0Inf,
-          color: subTextColor,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
 
     final infLinX = xRight - tpInf.width;
     final infLinY = lineY + trackThickness / 2 + 14;
@@ -476,11 +549,23 @@ class _CalorieBarMorphPainter extends CustomPainter {
         old.strokeWidth != strokeWidth ||
         old.isWideLayout != isWideLayout ||
         old.bgColor != bgColor ||
+        old.segFrac0 != segFrac0 ||
+        old.segFrac1 != segFrac1 ||
+        old.segFrac2 != segFrac2 ||
+        old.segFrac3 != segFrac3 ||
         old.segColor0 != segColor0 ||
         old.segColor1 != segColor1 ||
         old.segColor2 != segColor2 ||
         old.segColor3 != segColor3 ||
+        old.tick1Frac != tick1Frac ||
+        old.tick2Frac != tick2Frac ||
+        old.tick3Frac != tick3Frac ||
+        old.tick1Value != tick1Value ||
+        old.tick2Value != tick2Value ||
+        old.tick3Value != tick3Value ||
         old.showTicks != showTicks ||
+        old.showCenterPercent != showCenterPercent ||
+        old.activeColor != activeColor ||
         old.textColor != textColor ||
         old.subTextColor != subTextColor;
   }

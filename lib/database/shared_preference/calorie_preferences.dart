@@ -29,6 +29,7 @@ class CaloriePreferences {
   static const String _keyMaximumGoalCalories = 'maximum_goal_calories';
   static const String _keyExceededCalories = 'exceeded_calories';
   static const String _keyMaxCalories = 'max_calories';
+  static const String _keyRelativeTickSpacing = 'relative_tick_spacing';
   static const String _keyPendingReplaceAllGoalHistory =
       'pending_replace_all_goal_history';
 
@@ -49,6 +50,8 @@ class CaloriePreferences {
   double? get maximumGoalCalories => _prefs.getDouble(_keyMaximumGoalCalories);
   double? get exceededCalories => _prefs.getDouble(_keyExceededCalories);
   double? get maxCalories => _prefs.getDouble(_keyMaxCalories);
+  bool get relativeTickSpacing =>
+      _prefs.getBool(_keyRelativeTickSpacing) ?? true;
   bool get pendingReplaceAllGoalHistory =>
       _prefs.getBool(_keyPendingReplaceAllGoalHistory) ?? false;
 
@@ -101,9 +104,10 @@ class CaloriePreferences {
     final t2 = maximumGoalCalories ?? base.tick2;
     final t3 = exceededCalories ?? base.tick3;
     final maxCal = maxCalories ?? base.maxCalories;
+    final useRelative = relativeTickSpacing;
 
     if (t1 <= 0 || t1 >= t2 || t2 >= t3 || t3 >= maxCal) {
-      return base;
+      return base.copyWith(useRelativeTickSpacing: useRelative);
     }
 
     return base.copyWith(
@@ -111,7 +115,12 @@ class CaloriePreferences {
       tick2: t2,
       tick3: t3,
       maxCalories: maxCal,
+      useRelativeTickSpacing: useRelative,
     );
+  }
+
+  Future<bool> setRelativeTickSpacing(bool value) async {
+    return _prefs.setBool(_keyRelativeTickSpacing, value);
   }
 
   Future<bool> setTargets({

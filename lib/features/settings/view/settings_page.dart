@@ -17,6 +17,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTheme = ref.watch(themeProvider);
     final calorieConfig = ref.watch(calorieConfigProvider);
+    final relativeTickSpacing = ref.watch(relativeTickSpacingProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -98,26 +99,54 @@ class SettingsPage extends ConsumerWidget {
                       color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
                     ),
                   ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: CircleAvatar(
-                      backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                      child: Icon(Icons.tune_rounded, color: theme.colorScheme.primary),
-                    ),
-                    title: Text(
-                      'Calorie Configure',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      'Goal: ${trimTrailingZero(calorieConfig.minimumGoalCalories)}–${trimTrailingZero(calorieConfig.maximumGoalCalories)} kcal · Exceeded: ${trimTrailingZero(calorieConfig.exceededCalories)} kcal',
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const CalorieConfigurePage()),
-                      );
-                    },
+                  child: Column(
+                    children: [
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                          child: Icon(Icons.tune_rounded, color: theme.colorScheme.primary),
+                        ),
+                        title: Text(
+                          'Calorie Configure',
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          'Goal: ${trimTrailingZero(calorieConfig.minimumGoalCalories)}–${trimTrailingZero(calorieConfig.maximumGoalCalories)} kcal · Exceeded: ${trimTrailingZero(calorieConfig.exceededCalories)} kcal',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const CalorieConfigurePage()),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      SwitchListTile(
+                        key: const ValueKey('relative_tick_spacing_switch'),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        secondary: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                          child: Icon(Icons.linear_scale_rounded, color: theme.colorScheme.primary),
+                        ),
+                        title: Text(
+                          'Relative Tick Spacing',
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          relativeTickSpacing
+                              ? 'Ticks are spaced proportionally to calorie values'
+                              : 'Ticks are spaced at equal intervals across the bar',
+                        ),
+                        value: relativeTickSpacing,
+                        onChanged: (value) {
+                          ref
+                              .read(relativeTickSpacingProvider.notifier)
+                              .setRelativeTickSpacing(value);
+                        },
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 28),
