@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/config/calorie_config.dart';
 import '../../../../core/helpers/date_navigation_helper.dart';
 import '../../../../core/helpers/date_time_helper.dart';
-import '../../../../core/helpers/progress_visuals_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/compact_heatmap_widget.dart';
 import '../../../settings/view/calorie_configure_page.dart';
@@ -19,6 +18,7 @@ import '../../widgets/active_sort_bar_sliver.dart';
 import '../../widgets/calorie_appbar_title.dart';
 import '../../widgets/calorie_bar/calorie_bar_rounded.dart';
 import '../../widgets/food_list_sliver.dart';
+import '../../widgets/lifestyle_badge.dart';
 import '../../widgets/search_bar_sliver.dart';
 import 'layout_config.dart';
 
@@ -264,14 +264,13 @@ class DesktopHomeLayout extends StatelessWidget {
       builder: (context, ref, _) {
         final dateKey = DateTimeHelper.toIsoDateString(vm.pageDateTime);
         final config = ref.watch(calorieConfigForDateKeyProvider(dateKey));
+        final lifestyleLabel = ref.watch(lifestyleLabelProvider);
 
         return StreamBuilder<FoodStats?>(
           stream: vm.watchCurrentDayDashboardFoodStats,
           builder: (context, snapshot) {
             final foodStats = snapshot.data ?? const FoodStats.empty();
             final currentCal = foodStats.calories;
-            final targetCal = config.maxTargetCalories;
-            final remainingCal = (targetCal - currentCal).clamp(0.0, 9999.0);
 
             return Container(
               padding: const EdgeInsets.all(24),
@@ -314,15 +313,16 @@ class DesktopHomeLayout extends StatelessWidget {
                     isWideLayout: true,
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    remainingCal > 0
-                        ? '${trimTrailingZero(currentCal)} / ${trimTrailingZero(targetCal)} kcal · ${trimTrailingZero(remainingCal)} kcal left'
-                        : '${trimTrailingZero(currentCal)} / ${trimTrailingZero(targetCal)} kcal · Target reached',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  LifestyleBadge(
+                    lifestyleLabel: lifestyleLabel,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CalorieConfigurePage(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

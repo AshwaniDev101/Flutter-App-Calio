@@ -467,6 +467,46 @@ class CalorieGoalTimeline {
 
 final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) => null);
 
+const List<String> calorieLifestyleLabels = [
+  'Sedentary',
+  'Lightly Active',
+  'Moderately Active',
+  'Very Active',
+  'Extra Active',
+];
+
+String lifestyleLabelForActivityIndex(int index) {
+  final clamped = index.clamp(0, calorieLifestyleLabels.length - 1);
+  return calorieLifestyleLabels[clamped];
+}
+
+final lifestyleActivityIndexProvider =
+    NotifierProvider<LifestyleActivityIndexNotifier, int>(
+  LifestyleActivityIndexNotifier.new,
+);
+
+final lifestyleLabelProvider = Provider<String>((ref) {
+  final idx = ref.watch(lifestyleActivityIndexProvider);
+  return lifestyleLabelForActivityIndex(idx);
+});
+
+class LifestyleActivityIndexNotifier extends Notifier<int> {
+  @override
+  int build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    if (prefs == null) return 0;
+    return CaloriePreferences(prefs)
+        .loadCalculatorSettings(maxActivityIndex: calorieLifestyleLabels.length - 1)
+        .activityIndex;
+  }
+
+  void setActivityIndex(int index) {
+    final clamped = index.clamp(0, calorieLifestyleLabels.length - 1);
+    if (state == clamped) return;
+    state = clamped;
+  }
+}
+
 final relativeTickSpacingProvider =
     NotifierProvider<RelativeTickSpacingNotifier, bool>(
   RelativeTickSpacingNotifier.new,

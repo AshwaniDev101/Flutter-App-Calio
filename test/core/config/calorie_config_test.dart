@@ -3,6 +3,7 @@ import 'package:calio/core/theme/app_theme.dart';
 import 'package:calio/database/shared_preference/calorie_preferences.dart';
 import 'package:calio/features/home/widgets/calorie_bar/calorie_bar_linear.dart';
 import 'package:calio/features/home/widgets/calorie_bar/calorie_bar_rounded.dart';
+import 'package:calio/features/home/widgets/lifestyle_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +139,27 @@ void main() {
       );
       expect(CaloriePreferences(prefs).relativeTickSpacing, isFalse);
     });
+
+    test('lifestyleLabelProvider reads activityIndex from SharedPreferences and updates', () async {
+      SharedPreferences.setMockInitialValues({'calc_activity_idx': 2});
+      final prefs = await SharedPreferences.getInstance();
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(lifestyleActivityIndexProvider), 2);
+      expect(container.read(lifestyleLabelProvider), 'Moderately Active');
+
+      container.read(lifestyleActivityIndexProvider.notifier).setActivityIndex(4);
+      expect(container.read(lifestyleLabelProvider), 'Extra Active');
+
+      container.read(lifestyleActivityIndexProvider.notifier).setActivityIndex(99);
+      expect(container.read(lifestyleLabelProvider), 'Extra Active');
+    });
   });
 
   group('Calorie bar widgets', () {
@@ -191,6 +213,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(relativeTickSpacingProvider), isFalse);
+    });
+
+    testWidgets('LifestyleBadge highlights lifestyle type in primary color with smaller prefix', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: const Scaffold(
+            body: Center(
+              child: LifestyleBadge(lifestyleLabel: 'Moderately Active'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final prefix = tester.widget<Text>(find.text('Lifestyle'));
+      final value = tester.widget<Text>(find.text('Moderately Active'));
+
+      expect(prefix.style?.fontSize, lessThan(value.style!.fontSize!));
+      expect(value.style?.color, AppTheme.darkTheme.colorScheme.primary);
+      expect(value.style?.fontWeight, FontWeight.w700);
     });
   });
 }

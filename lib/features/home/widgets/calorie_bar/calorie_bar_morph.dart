@@ -97,7 +97,6 @@ class CalorieBarMorphWidget extends ConsumerWidget {
                     showTicks: showTicks,
                     showCenterPercent: showCenterPercent,
                     activeColor: activeColor,
-                    textColor: theme.colorScheme.onSurface,
                     subTextColor: theme.colorScheme.onSurfaceVariant,
                   ),
                 );
@@ -180,7 +179,6 @@ class _CalorieBarMorphPainter extends CustomPainter {
   final bool showTicks;
   final bool showCenterPercent;
   final Color activeColor;
-  final Color textColor;
   final Color subTextColor;
 
   _CalorieBarMorphPainter({
@@ -209,7 +207,6 @@ class _CalorieBarMorphPainter extends CustomPainter {
     required this.showTicks,
     required this.showCenterPercent,
     required this.activeColor,
-    required this.textColor,
     required this.subTextColor,
   });
 
@@ -485,7 +482,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
         style: TextStyle(
           fontSize: lerpDouble(isWideLayout ? 18 : 16, isWideLayout ? 22 : 18, m)!,
           fontWeight: m > 0.5 ? FontWeight.w700 : FontWeight.bold,
-          color: textColor,
+          color: activeColor,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -585,7 +582,6 @@ class _CalorieBarMorphPainter extends CustomPainter {
         old.showTicks != showTicks ||
         old.showCenterPercent != showCenterPercent ||
         old.activeColor != activeColor ||
-        old.textColor != textColor ||
         old.subTextColor != subTextColor;
   }
 }

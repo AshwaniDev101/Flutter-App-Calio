@@ -188,6 +188,9 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
   }
 
   Future<void> _saveCalculatorSettings() async {
+    ref
+        .read(lifestyleActivityIndexProvider.notifier)
+        .setActivityIndex(_selectedActivityIndex);
     final prefs = ref.read(sharedPreferencesProvider);
     if (prefs == null) return;
     await CaloriePreferences(prefs).saveCalculatorSettings(
