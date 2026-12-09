@@ -221,6 +221,35 @@ class CalorieConfig {
     return color3;
   }
 
+  ({double nextThreshold, double remaining, Color nextColor})
+      nextThresholdInfo(double current) {
+    if (current < tick1) {
+      return (
+        nextThreshold: tick1,
+        remaining: (tick1 - current).clamp(0.0, double.infinity),
+        nextColor: color1,
+      );
+    } else if (current < tick2) {
+      return (
+        nextThreshold: tick2,
+        remaining: (tick2 - current).clamp(0.0, double.infinity),
+        nextColor: color2,
+      );
+    } else if (current < tick3) {
+      return (
+        nextThreshold: tick3,
+        remaining: (tick3 - current).clamp(0.0, double.infinity),
+        nextColor: color3,
+      );
+    } else {
+      return (
+        nextThreshold: maxCalories,
+        remaining: (maxCalories - current).clamp(0.0, double.infinity),
+        nextColor: color3,
+      );
+    }
+  }
+
   double progressRatio(double calories) {
     if (tick1 <= 0) return 0.0;
     return (calories / tick1).clamp(0.0, 1.0);

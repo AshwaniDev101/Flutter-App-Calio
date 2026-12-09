@@ -8,6 +8,7 @@ import '../../../../core/helpers/date_time_helper.dart';
 import '../../../../core/helpers/progress_visuals_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/compact_heatmap_widget.dart';
+import '../../../settings/view/calorie_configure_page.dart';
 import '../../../settings/view/settings_page.dart';
 import '../../../user_history/view/calorie_history_page.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
@@ -269,11 +270,8 @@ class DesktopHomeLayout extends StatelessWidget {
           builder: (context, snapshot) {
             final foodStats = snapshot.data ?? const FoodStats.empty();
             final currentCal = foodStats.calories;
-            final statusColor = config.colorForValue(currentCal);
             final targetCal = config.maxTargetCalories;
             final remainingCal = (targetCal - currentCal).clamp(0.0, 9999.0);
-            final progressPercent =
-                targetCal > 0 ? ((currentCal / targetCal) * 100).clamp(0, 999) : 0;
 
             return Container(
               padding: const EdgeInsets.all(24),
@@ -292,19 +290,19 @@ class DesktopHomeLayout extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '${progressPercent.toStringAsFixed(0)}%',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                          ),
-                        ),
+                      IconButton(
+                        key: const ValueKey('desktop_calorie_configure_button'),
+                        icon: const Icon(Icons.settings_outlined, size: 20),
+                        tooltip: 'Calorie Configure',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const CalorieConfigurePage(),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

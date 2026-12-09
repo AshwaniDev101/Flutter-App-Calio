@@ -93,6 +93,7 @@ class CalorieBarMorphWidget extends ConsumerWidget {
                     tick1Value: effectiveConfig.tick1,
                     tick2Value: effectiveConfig.tick2,
                     tick3Value: effectiveConfig.tick3,
+                    maxCalories: effectiveConfig.maxCalories,
                     showTicks: showTicks,
                     showCenterPercent: showCenterPercent,
                     activeColor: activeColor,
@@ -174,6 +175,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
 
   final double tick1Frac, tick2Frac, tick3Frac;
   final double tick1Value, tick2Value, tick3Value;
+  final double maxCalories;
 
   final bool showTicks;
   final bool showCenterPercent;
@@ -203,6 +205,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
     required this.tick1Value,
     required this.tick2Value,
     required this.tick3Value,
+    required this.maxCalories,
     required this.showTicks,
     required this.showCenterPercent,
     required this.activeColor,
@@ -458,7 +461,23 @@ class _CalorieBarMorphPainter extends CustomPainter {
     }
 
     final kcalText = '${trimTrailingZero(current)} kcal';
-    final pctText = '${(drawnFrac * 100).toStringAsFixed(0)}%';
+    final double nextThreshold;
+    final Color nextThresholdColor;
+    if (current < tick1Value) {
+      nextThreshold = tick1Value;
+      nextThresholdColor = segColor1;
+    } else if (current < tick2Value) {
+      nextThreshold = tick2Value;
+      nextThresholdColor = segColor2;
+    } else if (current < tick3Value) {
+      nextThreshold = tick3Value;
+      nextThresholdColor = segColor3;
+    } else {
+      nextThreshold = maxCalories;
+      nextThresholdColor = segColor3;
+    }
+    final remainingToNext = max(0.0, nextThreshold - current);
+    final nextText = '${trimTrailingZero(remainingToNext)} kcal';
 
     final tpKcal = TextPainter(
       text: TextSpan(
@@ -485,30 +504,29 @@ class _CalorieBarMorphPainter extends CustomPainter {
       ),
     );
 
-    final pctColor = Color.lerp(activeColor, subTextColor, m)!;
-    final tpPct = TextPainter(
+    final tpNext = TextPainter(
       text: TextSpan(
-        text: pctText,
+        text: nextText,
         style: TextStyle(
           fontSize: lerpDouble(isWideLayout ? 15 : 14, isWideLayout ? 14 : 12, m)!,
           fontWeight: FontWeight.w600,
-          color: pctColor,
+          color: nextThresholdColor,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final pctLinX = xRight - tpPct.width;
-    final pctLinY = 12.0;
-    final pctArcX = xCenter - tpPct.width / 2;
-    final pctArcY = yTop + (barWidth / 4) + (isWideLayout ? 42 : 36) - tpPct.height / 2;
+    final nextLinX = xRight - tpNext.width;
+    final nextLinY = 12.0;
+    final nextArcX = xCenter - tpNext.width / 2;
+    final nextArcY = yTop + (barWidth / 4) + (isWideLayout ? 42 : 36) - tpNext.height / 2;
 
     if (showCenterPercent || m < 0.5) {
-      tpPct.paint(
+      tpNext.paint(
         c,
         Offset(
-          lerpDouble(pctLinX, pctArcX, m)!,
-          lerpDouble(pctLinY, pctArcY, m)!,
+          lerpDouble(nextLinX, nextArcX, m)!,
+          lerpDouble(nextLinY, nextArcY, m)!,
         ),
       );
     }
@@ -563,6 +581,7 @@ class _CalorieBarMorphPainter extends CustomPainter {
         old.tick1Value != tick1Value ||
         old.tick2Value != tick2Value ||
         old.tick3Value != tick3Value ||
+        old.maxCalories != maxCalories ||
         old.showTicks != showTicks ||
         old.showCenterPercent != showCenterPercent ||
         old.activeColor != activeColor ||

@@ -60,6 +60,40 @@ void main() {
       expect(config.numToFrac(2500), closeTo(0.75, 1e-6));
       expect(config.numToFrac(3500), 1.0);
     });
+
+    test('nextThresholdInfo computes remaining kcal and next threshold color across zones', () {
+      const config = CalorieConfig(
+        tick1: 1500,
+        tick2: 1700,
+        tick3: 2500,
+        maxCalories: 3500,
+      );
+
+      final under = config.nextThresholdInfo(1200);
+      expect(under.nextThreshold, 1500);
+      expect(under.remaining, 300);
+      expect(under.nextColor, config.color1);
+
+      final atTick1 = config.nextThresholdInfo(1500);
+      expect(atTick1.nextThreshold, 1700);
+      expect(atTick1.remaining, 200);
+      expect(atTick1.nextColor, config.color2);
+
+      final atTick2 = config.nextThresholdInfo(1700);
+      expect(atTick2.nextThreshold, 2500);
+      expect(atTick2.remaining, 800);
+      expect(atTick2.nextColor, config.color3);
+
+      final atTick3 = config.nextThresholdInfo(2500);
+      expect(atTick3.nextThreshold, 3500);
+      expect(atTick3.remaining, 1000);
+      expect(atTick3.nextColor, config.color3);
+
+      final overMax = config.nextThresholdInfo(3800);
+      expect(overMax.nextThreshold, 3500);
+      expect(overMax.remaining, 0);
+      expect(overMax.nextColor, config.color3);
+    });
   });
 
   group('CaloriePreferences & Providers', () {
