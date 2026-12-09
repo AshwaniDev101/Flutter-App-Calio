@@ -1,0 +1,165 @@
+import 'package:calio/core/config/calorie_config.dart';
+import 'package:calio/core/theme/app_theme.dart';
+import 'package:calio/features/home/widgets/calorie_bar/calorie_bar_rounded.dart';
+import 'package:calio/features/settings/view/calorie_configure_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _TestCalorieConfigNotifier extends CalorieConfigNotifier {
+  CalorieConfig? lastSavedConfig;
+  bool? lastApplyToAllHistory;
+  int updateCallCount = 0;
+
+  @override
+  CalorieConfig build() => const CalorieConfig();
+
+  @override
+  Future<void> updateTargets({
+    double? tick1,
+    double? tick2,
+    double? tick3,
+    double? maxCalories,
+    bool applyToAllHistory = false,
+  }) async {
+    updateCallCount++;
+    lastApplyToAllHistory = applyToAllHistory;
+    lastSavedConfig = CalorieConfig(
+      tick1: tick1 ?? state.tick1,
+      tick2: tick2 ?? state.tick2,
+      tick3: tick3 ?? state.tick3,
+      maxCalories: maxCalories ?? state.maxCalories,
+    );
+    state = lastSavedConfig!;
+  }
+}
+
+Widget _buildTestApp({
+  required _TestCalorieConfigNotifier notifier,
+}) {
+  return ProviderScope(
+    overrides: [
+      calorieConfigProvider.overrideWith(() => notifier),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.darkTheme,
+      home: const CalorieConfigurePage(),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('renders unfilled Preview with top label and all threshold sliders', (tester) async {
+    tester.view.physicalSize = const Size(1100, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final notifier = _TestCalorieConfigNotifier();
+    await tester.pumpWidget(_buildTestApp(notifier: notifier));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preview'), findsOneWidget);
+    expect(find.byType(CalorieSemicircleProgressBarWidget), findsOneWidget);
+    expect(find.byKey(const ValueKey('goal_range_slider')), findsOneWidget);
+    expect(find.byKey(const ValueKey('exceeded_slider')), findsOneWidget);
+    expect(find.byKey(const ValueKey('max_scale_slider')), findsOneWidget);
+
+    final previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.current, 0);
+    expect(previewWidget.config?.tick1, 1500);
+    expect(previewWidget.config?.tick2, 1700);
+    expect(previewWidget.config?.tick3, 2500);
+    expect(previewWidget.config?.maxCalories, 3500);
+  });
+
+  testWidgets('sliders update live preview and Defaults restores initial targets', (tester) async {
+    tester.view.physicalSize = const Size(1100, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final notifier = _TestCalorieConfigNotifier();
+    await tester.pumpWidget(_buildTestApp(notifier: notifier));
+    await tester.pumpAndSettle();
+
+    final rangeSlider = tester.widget<RangeSlider>(
+      find.byKey(const ValueKey('goal_range_slider')),
+    );
+    rangeSlider.onChanged?.call(const RangeValues(1350, 1850));
+    await tester.pumpAndSettle();
+
+    final exceededSlider = tester.widget<Slider>(
+      find.byKey(const ValueKey('exceeded_slider')),
+    );
+    exceededSlider.onChanged?.call(2600);
+    await tester.pumpAndSettle();
+
+    final maxScaleSlider = tester.widget<Slider>(
+      find.byKey(const ValueKey('max_scale_slider')),
+    );
+    maxScaleSlider.onChanged?.call(4000);
+    await tester.pumpAndSettle();
+
+    var previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.config?.tick1, 1350);
+    expect(previewWidget.config?.tick2, 1850);
+    expect(previewWidget.config?.tick3, 2600);
+    expect(previewWidget.config?.maxCalories, 4000);
+
+    await tester.tap(find.text('Defaults'));
+    await tester.pumpAndSettle();
+
+    previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.config?.tick1, 1500);
+    expect(previewWidget.config?.tick2, 1700);
+    expect(previewWidget.config?.tick3, 2500);
+    expect(previewWidget.config?.maxCalories, 3500);
+  });
+
+  testWidgets('validates invalid threshold ordering and saves valid updates with scope', (tester) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final notifier = _TestCalorieConfigNotifier();
+    await tester.pumpWidget(_buildTestApp(notifier: notifier));
+    await tester.pumpAndSettle();
+
+    final minField = find.byKey(const ValueKey('min_goal_field'));
+    await tester.ensureVisible(minField);
+    await tester.enterText(minField, '2000');
+    await tester.pumpAndSettle();
+
+    final updateBtn = find.text('Update');
+    await tester.ensureVisible(updateBtn);
+    await tester.tap(updateBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Must be < Max Goal'), findsOneWidget);
+    expect(notifier.updateCallCount, 0);
+
+    await tester.enterText(minField, '1450');
+    await tester.pumpAndSettle();
+
+    final allHistory = find.text('All history');
+    await tester.ensureVisible(allHistory);
+    await tester.tap(allHistory);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(updateBtn);
+    await tester.tap(updateBtn);
+    await tester.pumpAndSettle();
+
+    expect(notifier.updateCallCount, 1);
+    expect(notifier.lastApplyToAllHistory, isTrue);
+    expect(notifier.lastSavedConfig?.tick1, 1450);
+    expect(notifier.lastSavedConfig?.tick2, 1700);
+    expect(notifier.lastSavedConfig?.tick3, 2500);
+    expect(notifier.lastSavedConfig?.maxCalories, 3500);
+  });
+}
