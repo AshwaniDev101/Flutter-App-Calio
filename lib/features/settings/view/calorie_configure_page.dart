@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/calorie_bar_colors.dart';
+import '../../../database/shared_preference/calorie_preferences.dart';
 import '../../home/widgets/calorie_bar/calorie_bar_rounded.dart';
 
 enum _ApplyScope { fromToday, allHistory }
@@ -36,13 +37,6 @@ class CalorieConfigurePage extends ConsumerStatefulWidget {
 
 class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
   static const double _minGap = 50.0;
-
-  static const String _prefIsMale = 'calc_is_male';
-  static const String _prefWeightKg = 'calc_weight_kg';
-  static const String _prefHeightCm = 'calc_height_cm';
-  static const String _prefAgeYears = 'calc_age_years';
-  static const String _prefActivityIdx = 'calc_activity_idx';
-  static const String _prefDeficitKcal = 'calc_deficit_kcal';
 
   static const List<_ActivityLevel> _activityLevels = [
     _ActivityLevel(
@@ -138,7 +132,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
   @override
   void initState() {
     super.initState();
-    _loadSavedMetrics();
+    final savedCalc = _loadSavedSettings();
 
     _weightController = TextEditingController(
       text: trimTrailingZero(_weightKg),
@@ -158,7 +152,6 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
     _maxGoal = config.maximumGoalCalories;
     _exceeded = config.exceededCalories;
     _maxScale = config.maxCalories;
-    _sampleIntakeKcal = ((_minGoal + _maxGoal) / 2).clamp(0.0, _maxScale);
 
     _minGoalController =
         TextEditingController(text: trimTrailingZero(_minGoal));
@@ -168,34 +161,47 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
         TextEditingController(text: trimTrailingZero(_exceeded));
     _maxScaleController =
         TextEditingController(text: trimTrailingZero(_maxScale));
+
+    _sampleIntakeKcal =
+        (savedCalc?.sampleIntakeKcal ?? ((_minGoal + _maxGoal) / 2))
+            .clamp(0.0, _maxScale);
+
+    if (_useRecommendedState) {
+      _applyRecommendedValuesIfEnabled();
+    }
   }
 
-  void _loadSavedMetrics() {
+  CalorieCalculatorSettings? _loadSavedSettings() {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs == null) return null;
+    final settings = CaloriePreferences(prefs).loadCalculatorSettings(
+      maxActivityIndex: _activityLevels.length - 1,
+    );
+    _isMale = settings.isMale;
+    _weightKg = settings.weightKg;
+    _heightCm = settings.heightCm;
+    _ageYears = settings.ageYears;
+    _selectedActivityIndex = settings.activityIndex;
+    _deficitKcal = settings.deficitKcal;
+    _useRecommendedState = settings.useRecommendedThresholds;
+    return settings;
+  }
+
+  Future<void> _saveCalculatorSettings() async {
     final prefs = ref.read(sharedPreferencesProvider);
     if (prefs == null) return;
-    _isMale = prefs.getBool(_prefIsMale) ?? _isMale;
-    _weightKg = (prefs.getDouble(_prefWeightKg) ?? _weightKg).clamp(35.0, 200.0);
-    _heightCm =
-        (prefs.getDouble(_prefHeightCm) ?? _heightCm).clamp(120.0, 230.0);
-    _ageYears = (prefs.getDouble(_prefAgeYears) ?? _ageYears).clamp(15.0, 90.0);
-    _selectedActivityIndex = (prefs.getInt(_prefActivityIdx) ??
-            _selectedActivityIndex)
-        .clamp(0, _activityLevels.length - 1);
-    _deficitKcal =
-        (prefs.getDouble(_prefDeficitKcal) ?? _deficitKcal).clamp(-500.0, 1100.0);
-  }
-
-  Future<void> _saveCalculatorMetrics() async {
-    final SharedPreferences? prefs = ref.read(sharedPreferencesProvider);
-    if (prefs == null) return;
-    await Future.wait([
-      prefs.setBool(_prefIsMale, _isMale),
-      prefs.setDouble(_prefWeightKg, _weightKg),
-      prefs.setDouble(_prefHeightCm, _heightCm),
-      prefs.setDouble(_prefAgeYears, _ageYears),
-      prefs.setInt(_prefActivityIdx, _selectedActivityIndex),
-      prefs.setDouble(_prefDeficitKcal, _deficitKcal),
-    ]);
+    await CaloriePreferences(prefs).saveCalculatorSettings(
+      CalorieCalculatorSettings(
+        isMale: _isMale,
+        weightKg: _weightKg,
+        heightCm: _heightCm,
+        ageYears: _ageYears,
+        activityIndex: _selectedActivityIndex,
+        deficitKcal: _deficitKcal,
+        useRecommendedThresholds: _useRecommendedState,
+        sampleIntakeKcal: _sampleIntakeKcal,
+      ),
+    );
   }
 
   @override
@@ -268,6 +274,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
         _applyRecommendedValuesIfEnabled();
       }
     });
+    unawaited(_saveCalculatorSettings());
   }
 
   void _resetCalculatorMetrics() {
@@ -284,6 +291,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
       _deficitController.text = '500';
       _applyRecommendedValuesIfEnabled();
     });
+    unawaited(_saveCalculatorSettings());
   }
 
   void _updateNumericField({
@@ -300,6 +308,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
         onValid(parsed);
         _applyRecommendedValuesIfEnabled();
       });
+      unawaited(_saveCalculatorSettings());
     }
   }
 
@@ -314,6 +323,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
       controller.text = value.toStringAsFixed(decimals);
       _applyRecommendedValuesIfEnabled();
     });
+    unawaited(_saveCalculatorSettings());
   }
 
   double? _parsePositive(String raw) {
@@ -388,6 +398,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
       _syncConfigControllers();
     });
     _configFormKey.currentState?.validate();
+    unawaited(_saveCalculatorSettings());
   }
 
   CalorieConfig get _draftConfig => CalorieConfig(
@@ -408,7 +419,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
 
     setState(() => _isSaving = true);
     try {
-      await _saveCalculatorMetrics();
+      await _saveCalculatorSettings();
       await ref.read(calorieConfigProvider.notifier).updateTargets(
             tick1: minGoal,
             tick2: maxGoal,
@@ -736,8 +747,10 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
                 value: clampedSample,
                 min: 0,
                 max: maxScale,
-                onChanged: (v) =>
-                    setState(() => _sampleIntakeKcal = v.roundToDouble()),
+                onChanged: (v) {
+                  setState(() => _sampleIntakeKcal = v.roundToDouble());
+                  unawaited(_saveCalculatorSettings());
+                },
               ),
             ),
           ],
@@ -1477,6 +1490,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
                   _isMale = selection.first;
                   _applyRecommendedValuesIfEnabled();
                 });
+                unawaited(_saveCalculatorSettings());
               },
             ),
             const SizedBox(height: 18),
@@ -1583,6 +1597,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
                     _selectedActivityIndex = val;
                     _applyRecommendedValuesIfEnabled();
                   });
+                  unawaited(_saveCalculatorSettings());
                 }
               },
             ),
@@ -1701,6 +1716,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
           _deficitController.text = value.toStringAsFixed(0);
           _applyRecommendedValuesIfEnabled();
         });
+        unawaited(_saveCalculatorSettings());
       },
     );
   }

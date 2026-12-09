@@ -1,10 +1,12 @@
 import 'package:calio/core/config/calorie_config.dart';
 import 'package:calio/core/theme/app_theme.dart';
+import 'package:calio/database/shared_preference/calorie_preferences.dart';
 import 'package:calio/features/home/widgets/calorie_bar/calorie_bar_rounded.dart';
 import 'package:calio/features/settings/view/calorie_configure_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _TestCalorieConfigNotifier extends CalorieConfigNotifier {
   CalorieConfig? lastSavedConfig;
@@ -36,10 +38,12 @@ class _TestCalorieConfigNotifier extends CalorieConfigNotifier {
 
 Widget _buildTestApp({
   required _TestCalorieConfigNotifier notifier,
+  SharedPreferences? prefs,
 }) {
   return ProviderScope(
     overrides: [
       calorieConfigProvider.overrideWith(() => notifier),
+      if (prefs != null) sharedPreferencesProvider.overrideWithValue(prefs),
     ],
     child: MaterialApp(
       theme: AppTheme.darkTheme,
@@ -189,5 +193,53 @@ void main() {
     expect(notifier.lastSavedConfig?.tick2, 1700);
     expect(notifier.lastSavedConfig?.tick3, 2500);
     expect(notifier.lastSavedConfig?.maxCalories, 3500);
+  });
+
+  testWidgets('persists calculator settings and recommended toggle in SharedPreferences', (tester) async {
+    tester.view.physicalSize = const Size(1100, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final notifier = _TestCalorieConfigNotifier();
+
+    await tester.pumpWidget(_buildTestApp(notifier: notifier, prefs: prefs));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Female (-161)'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mild (-250)'));
+    await tester.pumpAndSettle();
+
+    final toggle = find.text('Use recommended thresholds');
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    final saved = CaloriePreferences(prefs).loadCalculatorSettings();
+    expect(saved.isMale, isFalse);
+    expect(saved.deficitKcal, 250);
+    expect(saved.useRecommendedThresholds, isTrue);
+
+    // Recreate page to simulate reopening from Settings
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      _buildTestApp(notifier: _TestCalorieConfigNotifier(), prefs: prefs),
+    );
+    await tester.pumpAndSettle();
+
+    final switchTile = tester.widget<SwitchListTile>(
+      find.byType(SwitchListTile),
+    );
+    expect(switchTile.value, isTrue);
+
+    // Female, 100kg, 180cm, 29y -> BMR=1819, TDEE=2182.8, deficit=250 -> center=1932.8 -> range 1833..2033
+    final previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.config?.tick1, 1833);
+    expect(previewWidget.config?.tick2, 2033);
   });
 }

@@ -2,6 +2,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/calorie_config.dart';
 
+class CalorieCalculatorSettings {
+  final bool isMale;
+  final double weightKg;
+  final double heightCm;
+  final double ageYears;
+  final int activityIndex;
+  final double deficitKcal;
+  final bool useRecommendedThresholds;
+  final double? sampleIntakeKcal;
+
+  const CalorieCalculatorSettings({
+    this.isMale = true,
+    this.weightKg = 100.0,
+    this.heightCm = 180.0,
+    this.ageYears = 29.0,
+    this.activityIndex = 0,
+    this.deficitKcal = 500.0,
+    this.useRecommendedThresholds = false,
+    this.sampleIntakeKcal,
+  });
+}
+
 class CaloriePreferences {
   static const String _keyMinimumGoalCalories = 'minimum_goal_calories';
   static const String _keyMaximumGoalCalories = 'maximum_goal_calories';
@@ -9,6 +31,15 @@ class CaloriePreferences {
   static const String _keyMaxCalories = 'max_calories';
   static const String _keyPendingReplaceAllGoalHistory =
       'pending_replace_all_goal_history';
+
+  static const String _keyCalcIsMale = 'calc_is_male';
+  static const String _keyCalcWeightKg = 'calc_weight_kg';
+  static const String _keyCalcHeightCm = 'calc_height_cm';
+  static const String _keyCalcAgeYears = 'calc_age_years';
+  static const String _keyCalcActivityIdx = 'calc_activity_idx';
+  static const String _keyCalcDeficitKcal = 'calc_deficit_kcal';
+  static const String _keyCalcUseRecommended = 'calc_use_recommended';
+  static const String _keyCalcSampleIntakeKcal = 'calc_sample_intake_kcal';
 
   final SharedPreferences _prefs;
 
@@ -20,6 +51,50 @@ class CaloriePreferences {
   double? get maxCalories => _prefs.getDouble(_keyMaxCalories);
   bool get pendingReplaceAllGoalHistory =>
       _prefs.getBool(_keyPendingReplaceAllGoalHistory) ?? false;
+
+  CalorieCalculatorSettings loadCalculatorSettings({
+    int maxActivityIndex = 4,
+  }) {
+    const defaults = CalorieCalculatorSettings();
+    return CalorieCalculatorSettings(
+      isMale: _prefs.getBool(_keyCalcIsMale) ?? defaults.isMale,
+      weightKg:
+          (_prefs.getDouble(_keyCalcWeightKg) ?? defaults.weightKg).clamp(35.0, 200.0),
+      heightCm:
+          (_prefs.getDouble(_keyCalcHeightCm) ?? defaults.heightCm).clamp(120.0, 230.0),
+      ageYears:
+          (_prefs.getDouble(_keyCalcAgeYears) ?? defaults.ageYears).clamp(15.0, 90.0),
+      activityIndex:
+          (_prefs.getInt(_keyCalcActivityIdx) ?? defaults.activityIndex)
+              .clamp(0, maxActivityIndex),
+      deficitKcal:
+          (_prefs.getDouble(_keyCalcDeficitKcal) ?? defaults.deficitKcal)
+              .clamp(-500.0, 1100.0),
+      useRecommendedThresholds:
+          _prefs.getBool(_keyCalcUseRecommended) ??
+              defaults.useRecommendedThresholds,
+      sampleIntakeKcal: _prefs.getDouble(_keyCalcSampleIntakeKcal),
+    );
+  }
+
+  Future<bool> saveCalculatorSettings(CalorieCalculatorSettings settings) async {
+    final futures = <Future<bool>>[
+      _prefs.setBool(_keyCalcIsMale, settings.isMale),
+      _prefs.setDouble(_keyCalcWeightKg, settings.weightKg),
+      _prefs.setDouble(_keyCalcHeightCm, settings.heightCm),
+      _prefs.setDouble(_keyCalcAgeYears, settings.ageYears),
+      _prefs.setInt(_keyCalcActivityIdx, settings.activityIndex),
+      _prefs.setDouble(_keyCalcDeficitKcal, settings.deficitKcal),
+      _prefs.setBool(
+        _keyCalcUseRecommended,
+        settings.useRecommendedThresholds,
+      ),
+      if (settings.sampleIntakeKcal != null)
+        _prefs.setDouble(_keyCalcSampleIntakeKcal, settings.sampleIntakeKcal!),
+    ];
+    final results = await Future.wait(futures);
+    return results.every((ok) => ok);
+  }
 
   CalorieConfig loadInto(CalorieConfig base) {
     final t1 = minimumGoalCalories ?? base.tick1;
