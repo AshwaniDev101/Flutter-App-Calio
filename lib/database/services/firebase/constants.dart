@@ -9,6 +9,8 @@ class FirestoreConstants {
   static const String colConsumedList = 'food_consumed_list';
   static const String colGlobalFoodList = 'food_list';
   static const String colCalorieGoalHistory = 'calorie_goal_history';
+  static const String colSettings = 'settings';
+  static const String docUserSettings = 'user_settings';
 
   // Field Names
   static const String fieldFoodStats = 'foodStats';

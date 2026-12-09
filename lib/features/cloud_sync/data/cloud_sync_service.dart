@@ -7,10 +7,12 @@ import '../../../../database/firebase/auth/firebase_provider.dart';
 import '../../../../database/services/firebase/firestore_calorie_goal_history_service.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
 import '../../../../database/services/firebase/firestore_depository_diet_food_service.dart';
+import '../../../../database/services/firebase/firestore_user_settings_service.dart';
 import 'processors/cloud_calorie_goal_processor.dart';
 import 'processors/cloud_consumed_food_processor.dart';
 import 'processors/cloud_depository_food_processor.dart';
 import 'processors/cloud_entity_processor.dart';
+import 'processors/cloud_user_settings_processor.dart';
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   return CloudSyncService(ref);
@@ -24,10 +26,12 @@ class CloudSyncService {
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _depositoryFoodSubscription;
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? _calorieGoalSubscription;
+  StreamSubscription<Map<String, dynamic>>? _userSettingsSubscription;
 
   bool get isRunning => _isRunning;
 
   List<CloudEntityProcessor> get _processors => [
+        ref.read(cloudUserSettingsProcessorProvider),
         ref.read(cloudDepositoryFoodProcessorProvider),
         ref.read(cloudConsumedFoodProcessorProvider),
         ref.read(cloudCalorieGoalProcessorProvider),
@@ -67,6 +71,8 @@ class CloudSyncService {
     _consumedFoodSubscription = null;
     _calorieGoalSubscription?.cancel();
     _calorieGoalSubscription = null;
+    _userSettingsSubscription?.cancel();
+    _userSettingsSubscription = null;
   }
 
   void _subscribeToRemoteChanges(int sessionStartTime) {
@@ -74,10 +80,12 @@ class CloudSyncService {
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
     if (currentUser == null) return;
 
+    final userSettingsProcessor = ref.read(cloudUserSettingsProcessorProvider);
     final depositoryProcessor = ref.read(cloudDepositoryFoodProcessorProvider);
     final consumedProcessor = ref.read(cloudConsumedFoodProcessorProvider);
     final calorieGoalProcessor = ref.read(cloudCalorieGoalProcessorProvider);
 
+    final userSettingsService = FirestoreUserSettingsService.instance;
     final depositoryService = FirestoreDepositoryDietFoodService.instance;
     final consumedService = FirestoreConsumedDietFoodService.instance;
     final calorieGoalService = FirestoreCalorieGoalHistoryService.instance;
@@ -126,6 +134,16 @@ class CloudSyncService {
       },
       onError: (e, st) {
         AppLogger.e("CloudSyncService: Error in calorie goal history realtime stream", error: e, stack: st);
+      },
+    );
+
+    _userSettingsSubscription = userSettingsService.watchRemoteChanges(sessionStartTime).listen(
+      (data) async {
+        AppLogger.d("CloudSyncService: Realtime update received for user settings");
+        await userSettingsProcessor.processIncomingCloudItem(data);
+      },
+      onError: (e, st) {
+        AppLogger.e("CloudSyncService: Error in user settings realtime stream", error: e, stack: st);
       },
     );
   }

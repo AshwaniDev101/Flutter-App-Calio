@@ -71,16 +71,55 @@ void main() {
     expect(find.byKey(const ValueKey('max_scale_slider')), findsOneWidget);
     expect(find.byKey(const ValueKey('sample_intake_slider')), findsOneWidget);
 
+    final switchTile = tester.widget<SwitchListTile>(
+      find.byType(SwitchListTile),
+    );
+    expect(switchTile.value, isTrue);
+
     final previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
       find.byType(CalorieSemicircleProgressBarWidget),
     );
-    expect(previewWidget.config?.tick1, 1500);
-    expect(previewWidget.config?.tick2, 1700);
-    expect(previewWidget.config?.tick3, 2500);
-    expect(previewWidget.config?.maxCalories, 3500);
+    expect(previewWidget.config?.tick1, 1782);
+    expect(previewWidget.config?.tick2, 1982);
+    expect(previewWidget.config?.tick3, 2382);
+    expect(previewWidget.config?.maxCalories, 2900);
   });
 
-  testWidgets('Use recommended thresholds fills target range and TDEE into preview and locks manual edits', (tester) async {
+  testWidgets('Use recommended thresholds starts enabled with target range and TDEE and locks manual edits', (tester) async {
+    tester.view.physicalSize = const Size(1100, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final notifier = _TestCalorieConfigNotifier();
+    await tester.pumpWidget(_buildTestApp(notifier: notifier));
+    await tester.pumpAndSettle();
+
+    // Default metrics: Male, 100kg, 180cm, 29y -> BMR=1985, TDEE=2382, deficit=500 -> range 1782..1982
+    final previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
+      find.byType(CalorieSemicircleProgressBarWidget),
+    );
+    expect(previewWidget.config?.tick1, 1782);
+    expect(previewWidget.config?.tick2, 1982);
+    expect(previewWidget.config?.tick3, 2382);
+    expect(previewWidget.config?.maxCalories, 2900);
+
+    final lockedSlider = tester.widget<RangeSlider>(
+      find.byKey(const ValueKey('goal_range_slider')),
+    );
+    expect(lockedSlider.onChanged, isNull);
+
+    final toggle = find.text('Use recommended thresholds');
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    final unlockedSlider = tester.widget<RangeSlider>(
+      find.byKey(const ValueKey('goal_range_slider')),
+    );
+    expect(unlockedSlider.onChanged, isNotNull);
+  });
+
+  testWidgets('sliders update live preview and Defaults restores initial targets', (tester) async {
     tester.view.physicalSize = const Size(1100, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -92,25 +131,6 @@ void main() {
     final toggle = find.text('Use recommended thresholds');
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
-    await tester.pumpAndSettle();
-
-    // Default metrics: Male, 100kg, 180cm, 29y -> BMR=1985, TDEE=2382, deficit=500 -> range 1782..1982
-    final previewWidget = tester.widget<CalorieSemicircleProgressBarWidget>(
-      find.byType(CalorieSemicircleProgressBarWidget),
-    );
-    expect(previewWidget.config?.tick1, 1782);
-    expect(previewWidget.config?.tick2, 1982);
-    expect(previewWidget.config?.tick3, 2382);
-    expect(previewWidget.config?.maxCalories, 2900);
-  });
-
-  testWidgets('sliders update live preview and Defaults restores initial targets', (tester) async {
-    tester.view.physicalSize = const Size(1100, 1400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final notifier = _TestCalorieConfigNotifier();
-    await tester.pumpWidget(_buildTestApp(notifier: notifier));
     await tester.pumpAndSettle();
 
     final rangeSlider = tester.widget<RangeSlider>(
@@ -160,6 +180,11 @@ void main() {
 
     final notifier = _TestCalorieConfigNotifier();
     await tester.pumpWidget(_buildTestApp(notifier: notifier));
+    await tester.pumpAndSettle();
+
+    final defaultsBtn = find.text('Defaults');
+    await tester.ensureVisible(defaultsBtn);
+    await tester.tap(defaultsBtn);
     await tester.pumpAndSettle();
 
     final minField = find.byKey(const ValueKey('min_goal_field'));
@@ -219,10 +244,10 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
 
-    final saved = CaloriePreferences(prefs).loadCalculatorSettings();
+    var saved = CaloriePreferences(prefs).loadCalculatorSettings();
     expect(saved.isMale, isFalse);
     expect(saved.deficitKcal, 250);
-    expect(saved.useRecommendedThresholds, isTrue);
+    expect(saved.useRecommendedThresholds, isFalse);
 
     // Recreate page to simulate reopening from Settings
     await tester.pumpWidget(const SizedBox.shrink());
@@ -231,7 +256,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final switchTile = tester.widget<SwitchListTile>(
+    var switchTile = tester.widget<SwitchListTile>(
+      find.byType(SwitchListTile),
+    );
+    expect(switchTile.value, isFalse);
+
+    await tester.ensureVisible(find.text('Use recommended thresholds'));
+    await tester.tap(find.text('Use recommended thresholds'));
+    await tester.pumpAndSettle();
+
+    saved = CaloriePreferences(prefs).loadCalculatorSettings();
+    expect(saved.useRecommendedThresholds, isTrue);
+
+    switchTile = tester.widget<SwitchListTile>(
       find.byType(SwitchListTile),
     );
     expect(switchTile.value, isTrue);

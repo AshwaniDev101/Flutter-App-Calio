@@ -99,6 +99,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       List<Map<String, dynamic>> rawFoodMaps = [];
       List<Map<String, dynamic>> rawHistoryMaps = [];
       List<Map<String, dynamic>> rawGoalRuleMaps = [];
+      Map<String, dynamic>? rawUserSettings;
 
       if (fileExt == 'json') {
         final decoded = jsonDecode(fileString);
@@ -126,6 +127,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           }
+          if (decoded['userSettings'] is Map<String, dynamic>) {
+            rawUserSettings =
+                Map<String, dynamic>.from(decoded['userSettings'] as Map);
+          }
         } else if (decoded is List) {
           rawHistoryMaps = decoded
               .whereType<Map<String, dynamic>>()
@@ -146,7 +151,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         throw Exception("Unsupported file format. Please choose a .json or .csv file.");
       }
 
-      if (rawFoodMaps.isEmpty && rawHistoryMaps.isEmpty && rawGoalRuleMaps.isEmpty) {
+      if (rawFoodMaps.isEmpty &&
+          rawHistoryMaps.isEmpty &&
+          rawGoalRuleMaps.isEmpty &&
+          rawUserSettings == null) {
         throw Exception("The selected file contains no foods or history records to restore.");
       }
 
@@ -158,6 +166,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         rawGlobalFoodMaps: rawFoodMaps,
         rawHistoryMaps: rawHistoryMaps,
         rawGoalRuleMaps: rawGoalRuleMaps,
+        rawUserSettings: rawUserSettings,
         useFreshTimestamp: _useFreshTimestamp,
         importAsDuplicates: _importAsDuplicates,
       );
@@ -304,6 +313,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                           const SizedBox(height: 4),
                           Text(
                             'Contains ${_previewResult!.globalFoodsCount} Foods & ${_previewResult!.historyCount} History Entries'
+                            '${_previewResult!.hasUserSettings ? ' • User Settings' : ''}'
                             '${_previewResult!.exportedAt != null ? ' • Exported ${_formatDate(_previewResult!.exportedAt!)}' : ''}',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,

@@ -19,7 +19,7 @@ class CalorieCalculatorSettings {
     this.ageYears = 29.0,
     this.activityIndex = 0,
     this.deficitKcal = 500.0,
-    this.useRecommendedThresholds = false,
+    this.useRecommendedThresholds = true,
     this.sampleIntakeKcal,
   });
 }
@@ -55,6 +55,16 @@ class CaloriePreferences {
   bool get pendingReplaceAllGoalHistory =>
       _prefs.getBool(_keyPendingReplaceAllGoalHistory) ?? false;
 
+  bool get hasLegacyCalculatorOrSpacingKeys =>
+      _prefs.containsKey(_keyCalcIsMale) ||
+      _prefs.containsKey(_keyCalcWeightKg) ||
+      _prefs.containsKey(_keyCalcHeightCm) ||
+      _prefs.containsKey(_keyCalcAgeYears) ||
+      _prefs.containsKey(_keyCalcActivityIdx) ||
+      _prefs.containsKey(_keyCalcDeficitKcal) ||
+      _prefs.containsKey(_keyCalcUseRecommended) ||
+      _prefs.containsKey(_keyRelativeTickSpacing);
+
   CalorieCalculatorSettings loadCalculatorSettings({
     int maxActivityIndex = 4,
   }) {
@@ -62,17 +72,17 @@ class CaloriePreferences {
     return CalorieCalculatorSettings(
       isMale: _prefs.getBool(_keyCalcIsMale) ?? defaults.isMale,
       weightKg:
-          (_prefs.getDouble(_keyCalcWeightKg) ?? defaults.weightKg).clamp(35.0, 200.0),
+          (_prefs.getDouble(_keyCalcWeightKg) ?? defaults.weightKg).clamp(25.0, 250.0),
       heightCm:
-          (_prefs.getDouble(_keyCalcHeightCm) ?? defaults.heightCm).clamp(120.0, 230.0),
+          (_prefs.getDouble(_keyCalcHeightCm) ?? defaults.heightCm).clamp(100.0, 250.0),
       ageYears:
-          (_prefs.getDouble(_keyCalcAgeYears) ?? defaults.ageYears).clamp(15.0, 90.0),
+          (_prefs.getDouble(_keyCalcAgeYears) ?? defaults.ageYears).clamp(10.0, 110.0),
       activityIndex:
           (_prefs.getInt(_keyCalcActivityIdx) ?? defaults.activityIndex)
               .clamp(0, maxActivityIndex),
       deficitKcal:
           (_prefs.getDouble(_keyCalcDeficitKcal) ?? defaults.deficitKcal)
-              .clamp(-500.0, 1100.0),
+              .clamp(-1000.0, 1500.0),
       useRecommendedThresholds:
           _prefs.getBool(_keyCalcUseRecommended) ??
               defaults.useRecommendedThresholds,

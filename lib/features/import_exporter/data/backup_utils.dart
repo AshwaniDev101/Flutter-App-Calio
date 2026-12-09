@@ -12,6 +12,9 @@ class BackupPreviewResult {
   final List<Map<String, dynamic>> rawGlobalFoodMaps;
   final List<Map<String, dynamic>> rawHistoryMaps;
   final List<Map<String, dynamic>> rawGoalRuleMaps;
+  final Map<String, dynamic>? rawUserSettings;
+
+  bool get hasUserSettings => rawUserSettings != null;
 
   BackupPreviewResult({
     required this.globalFoodsCount,
@@ -22,6 +25,7 @@ class BackupPreviewResult {
     required this.rawGlobalFoodMaps,
     required this.rawHistoryMaps,
     this.rawGoalRuleMaps = const [],
+    this.rawUserSettings,
   });
 }
 
@@ -60,6 +64,7 @@ class BackupUtils {
     List<Map<String, dynamic>> rawGlobalFoodMaps = [];
     List<Map<String, dynamic>> rawHistoryMaps = [];
     List<Map<String, dynamic>> rawGoalRuleMaps = [];
+    Map<String, dynamic>? rawUserSettings;
     DateTime? exportedAt;
     String? appName;
 
@@ -95,6 +100,10 @@ class BackupUtils {
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           }
+          if (decoded['userSettings'] is Map<String, dynamic>) {
+            rawUserSettings =
+                Map<String, dynamic>.from(decoded['userSettings'] as Map);
+          }
         } else if (decoded is List) {
           rawHistoryMaps = decoded
               .whereType<Map<String, dynamic>>()
@@ -123,6 +132,7 @@ class BackupUtils {
       rawGlobalFoodMaps: rawGlobalFoodMaps,
       rawHistoryMaps: rawHistoryMaps,
       rawGoalRuleMaps: rawGoalRuleMaps,
+      rawUserSettings: rawUserSettings,
     );
   }
 

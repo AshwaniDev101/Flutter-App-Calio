@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,12 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../database/drift/calorie_goal_history/calorie_goal_history_dao.dart';
 import '../../database/drift/local_database.dart';
+import '../../database/repository/user_settings_repository.dart';
 import '../../database/shared_preference/calorie_preferences.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/progress_visuals_helper.dart';
 import '../sync/sync_orchestrator.dart';
 import '../theme/app_theme.dart';
 import '../theme/calorie_bar_colors.dart';
+import 'user_settings.dart';
 
 class SegmentBreakdown {
   final double segFrac0;
@@ -467,6 +470,65 @@ class CalorieGoalTimeline {
 
 final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) => null);
 
+final userSettingsRepositoryProvider = Provider<UserSettingsRepository>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return UserSettingsRepository.fromPrefs(
+    prefs: prefs,
+    maxActivityIndex: calorieLifestyleLabels.length - 1,
+  );
+});
+
+final userSettingsProvider =
+    NotifierProvider<UserSettingsNotifier, UserSettings>(
+  UserSettingsNotifier.new,
+);
+
+class UserSettingsNotifier extends Notifier<UserSettings> {
+  @override
+  UserSettings build() {
+    final repo = ref.watch(userSettingsRepositoryProvider);
+    return repo.getSettings();
+  }
+
+  Future<void> saveSettings(
+    UserSettings next, {
+    bool triggerSync = true,
+  }) async {
+    final repo = ref.read(userSettingsRepositoryProvider);
+    final saved = await repo.saveSettings(next);
+    state = saved;
+    if (triggerSync) {
+      _triggerSync();
+    }
+  }
+
+  Future<void> updateSettings(
+    UserSettings Function(UserSettings current) transform, {
+    bool triggerSync = true,
+  }) async {
+    await saveSettings(transform(state), triggerSync: triggerSync);
+  }
+
+  Future<void> restoreFromBackup(Map<String, dynamic> json) async {
+    final repo = ref.read(userSettingsRepositoryProvider);
+    final restored = await repo.restoreFromBackup(json);
+    state = restored;
+  }
+
+  void refreshFromRepository() {
+    state = ref.read(userSettingsRepositoryProvider).getSettings();
+  }
+
+  void _triggerSync() {
+    if (Firebase.apps.isEmpty) return;
+    try {
+      ref.read(syncOrchestratorProvider).triggerSync();
+    } catch (_) {
+      // Safe no-op in headless test containers without WidgetsBinding
+    }
+  }
+}
+
 const List<String> calorieLifestyleLabels = [
   'Sedentary',
   'Lightly Active',
@@ -493,11 +555,7 @@ final lifestyleLabelProvider = Provider<String>((ref) {
 class LifestyleActivityIndexNotifier extends Notifier<int> {
   @override
   int build() {
-    final prefs = ref.watch(sharedPreferencesProvider);
-    if (prefs == null) return 0;
-    return CaloriePreferences(prefs)
-        .loadCalculatorSettings(maxActivityIndex: calorieLifestyleLabels.length - 1)
-        .activityIndex;
+    return ref.watch(userSettingsProvider.select((s) => s.activityIndex));
   }
 
   void setActivityIndex(int index) {
@@ -515,17 +573,15 @@ final relativeTickSpacingProvider =
 class RelativeTickSpacingNotifier extends Notifier<bool> {
   @override
   bool build() {
-    final prefs = ref.watch(sharedPreferencesProvider);
-    return prefs != null ? CaloriePreferences(prefs).relativeTickSpacing : true;
+    return ref.watch(userSettingsProvider.select((s) => s.relativeTickSpacing));
   }
 
   Future<void> setRelativeTickSpacing(bool value) async {
     if (state == value) return;
     state = value;
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (prefs != null) {
-      await CaloriePreferences(prefs).setRelativeTickSpacing(value);
-    }
+    await ref.read(userSettingsProvider.notifier).updateSettings(
+          (s) => s.copyWith(relativeTickSpacing: value),
+        );
   }
 
   Future<void> toggle() => setRelativeTickSpacing(!state);
@@ -642,6 +698,7 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
   }
 
   void _triggerSync() {
+    if (Firebase.apps.isEmpty) return;
     try {
       ref.read(syncOrchestratorProvider).triggerSync();
     } catch (_) {

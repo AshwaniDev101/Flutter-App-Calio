@@ -45,7 +45,14 @@ class BackupService {
         ? <ConsumedFoodHistoryEntry>[]
         : allHistory.where((h) => h.deletedAt == null && !h.isHardDeleted).toList();
 
-    if (foodsToExport.isEmpty && historyToExport.isEmpty && allGoalRules.isEmpty) {
+    final userSettings = ref.read(userSettingsProvider);
+    final includeUserSettings =
+        format == ExportFormat.json && scope == ExportScope.all;
+
+    if (foodsToExport.isEmpty &&
+        historyToExport.isEmpty &&
+        allGoalRules.isEmpty &&
+        !(includeUserSettings && userSettings.updateCounter > 0)) {
       return (content: '', extension: '', foodsCount: 0, historyCount: 0);
     }
 
@@ -61,6 +68,8 @@ class BackupService {
         'consumedFoodHistory': historyToExport.map((h) => h.toJson()).toList(),
         if (allGoalRules.isNotEmpty)
           'calorieGoalHistory': allGoalRules.map((g) => g.toJson()).toList(),
+        if (includeUserSettings)
+          'userSettings': userSettings.toJson(includeSyncState: false),
       };
 
       fileContent = const JsonEncoder.withIndent('  ').convert(exportPayload);
@@ -113,6 +122,7 @@ class BackupService {
     required List<Map<String, dynamic>> rawGlobalFoodMaps,
     required List<Map<String, dynamic>> rawHistoryMaps,
     List<Map<String, dynamic>> rawGoalRuleMaps = const [],
+    Map<String, dynamic>? rawUserSettings,
     required bool useFreshTimestamp,
     required bool importAsDuplicates,
   }) async {
@@ -149,6 +159,12 @@ class BackupService {
     if (sanitizedGoalRules.isNotEmpty) {
       await calorieGoalHistoryDao.importRules(sanitizedGoalRules);
       await ref.read(calorieGoalTimelineProvider.notifier).reloadFromDatabase();
+    }
+
+    if (rawUserSettings != null) {
+      await ref
+          .read(userSettingsProvider.notifier)
+          .restoreFromBackup(rawUserSettings);
     }
 
     AppLogger.d("BackupService: Successfully imported ${sanitizedFoods.length} foods, ${sanitizedHistory.length} history entries, & ${sanitizedGoalRules.length} goal rules (duplicates: $importAsDuplicates). Triggering sync...");

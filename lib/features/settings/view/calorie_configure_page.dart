@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/calorie_config.dart';
+import '../../../core/config/user_settings.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
+import '../../../core/sync/sync_orchestrator.dart';
 import '../../../core/theme/calorie_bar_colors.dart';
 import '../../../database/shared_preference/calorie_preferences.dart';
 import '../../home/widgets/calorie_bar/calorie_bar_rounded.dart';
@@ -114,7 +117,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
 
   // Threshold configuration state
   final _configFormKey = GlobalKey<FormState>();
-  bool _useRecommendedState = false;
+  bool _useRecommendedState = true;
   _ApplyScope _applyScope = _ApplyScope.fromToday;
   bool _isSaving = false;
   late double _sampleIntakeKcal;
@@ -128,11 +131,12 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
   late final TextEditingController _maxGoalController;
   late final TextEditingController _exceededController;
   late final TextEditingController _maxScaleController;
+  Timer? _syncDebounce;
 
   @override
   void initState() {
     super.initState();
-    final savedCalc = _loadSavedSettings();
+    final savedSampleIntake = _loadSavedSettings();
 
     _weightController = TextEditingController(
       text: trimTrailingZero(_weightKg),
@@ -163,7 +167,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
         TextEditingController(text: trimTrailingZero(_maxScale));
 
     _sampleIntakeKcal =
-        (savedCalc?.sampleIntakeKcal ?? ((_minGoal + _maxGoal) / 2))
+        (savedSampleIntake ?? ((_minGoal + _maxGoal) / 2))
             .clamp(0.0, _maxScale);
 
     if (_useRecommendedState) {
@@ -171,12 +175,8 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
     }
   }
 
-  CalorieCalculatorSettings? _loadSavedSettings() {
-    final prefs = ref.read(sharedPreferencesProvider);
-    if (prefs == null) return null;
-    final settings = CaloriePreferences(prefs).loadCalculatorSettings(
-      maxActivityIndex: _activityLevels.length - 1,
-    );
+  double? _loadSavedSettings() {
+    final settings = ref.read(userSettingsProvider);
     _isMale = settings.isMale;
     _weightKg = settings.weightKg;
     _heightCm = settings.heightCm;
@@ -184,31 +184,82 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
     _selectedActivityIndex = settings.activityIndex;
     _deficitKcal = settings.deficitKcal;
     _useRecommendedState = settings.useRecommendedThresholds;
-    return settings;
+
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs == null) return null;
+    return CaloriePreferences(prefs)
+        .loadCalculatorSettings(maxActivityIndex: _activityLevels.length - 1)
+        .sampleIntakeKcal;
   }
 
-  Future<void> _saveCalculatorSettings() async {
+  void _applyRemoteUserSettings(UserSettings settings) {
+    setState(() {
+      _isMale = settings.isMale;
+      _weightKg = settings.weightKg;
+      _heightCm = settings.heightCm;
+      _ageYears = settings.ageYears;
+      _selectedActivityIndex = settings.activityIndex;
+      _deficitKcal = settings.deficitKcal;
+      _useRecommendedState = settings.useRecommendedThresholds;
+      _weightController.text = trimTrailingZero(_weightKg);
+      _heightController.text = _heightCm.toStringAsFixed(0);
+      _ageController.text = _ageYears.toStringAsFixed(0);
+      _deficitController.text = _deficitKcal.toStringAsFixed(0);
+      _applyRecommendedValuesIfEnabled();
+    });
+  }
+
+  Future<void> _saveCalculatorSettings({
+    bool syncImmediately = false,
+    bool scheduleDebounce = true,
+  }) async {
     ref
         .read(lifestyleActivityIndexProvider.notifier)
         .setActivityIndex(_selectedActivityIndex);
+
     final prefs = ref.read(sharedPreferencesProvider);
-    if (prefs == null) return;
-    await CaloriePreferences(prefs).saveCalculatorSettings(
-      CalorieCalculatorSettings(
-        isMale: _isMale,
-        weightKg: _weightKg,
-        heightCm: _heightCm,
-        ageYears: _ageYears,
-        activityIndex: _selectedActivityIndex,
-        deficitKcal: _deficitKcal,
-        useRecommendedThresholds: _useRecommendedState,
-        sampleIntakeKcal: _sampleIntakeKcal,
-      ),
-    );
+    if (prefs != null) {
+      await CaloriePreferences(prefs).saveCalculatorSettings(
+        CalorieCalculatorSettings(
+          isMale: _isMale,
+          weightKg: _weightKg,
+          heightCm: _heightCm,
+          ageYears: _ageYears,
+          activityIndex: _selectedActivityIndex,
+          deficitKcal: _deficitKcal,
+          useRecommendedThresholds: _useRecommendedState,
+          sampleIntakeKcal: _sampleIntakeKcal,
+        ),
+      );
+    }
+
+    _syncDebounce?.cancel();
+    await ref.read(userSettingsProvider.notifier).updateSettings(
+          (current) => current.copyWith(
+            isMale: _isMale,
+            weightKg: _weightKg,
+            heightCm: _heightCm,
+            ageYears: _ageYears,
+            activityIndex: _selectedActivityIndex,
+            deficitKcal: _deficitKcal,
+            useRecommendedThresholds: _useRecommendedState,
+          ),
+          triggerSync: syncImmediately,
+        );
+
+    if (!syncImmediately && scheduleDebounce && Firebase.apps.isNotEmpty) {
+      _syncDebounce = Timer(const Duration(milliseconds: 1200), () {
+        if (!mounted) return;
+        try {
+          ref.read(syncOrchestratorProvider).triggerSync();
+        } catch (_) {}
+      });
+    }
   }
 
   @override
   void dispose() {
+    _syncDebounce?.cancel();
     _weightController.dispose();
     _heightController.dispose();
     _ageController.dispose();
@@ -277,7 +328,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
         _applyRecommendedValuesIfEnabled();
       }
     });
-    unawaited(_saveCalculatorSettings());
+    unawaited(_saveCalculatorSettings(syncImmediately: true));
   }
 
   void _resetCalculatorMetrics() {
@@ -294,7 +345,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
       _deficitController.text = '500';
       _applyRecommendedValuesIfEnabled();
     });
-    unawaited(_saveCalculatorSettings());
+    unawaited(_saveCalculatorSettings(syncImmediately: true));
   }
 
   void _updateNumericField({
@@ -401,7 +452,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
       _syncConfigControllers();
     });
     _configFormKey.currentState?.validate();
-    unawaited(_saveCalculatorSettings());
+    unawaited(_saveCalculatorSettings(syncImmediately: true));
   }
 
   CalorieConfig get _draftConfig => CalorieConfig(
@@ -423,7 +474,7 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
 
     setState(() => _isSaving = true);
     try {
-      await _saveCalculatorSettings();
+      await _saveCalculatorSettings(scheduleDebounce: false);
       await ref.read(calorieConfigProvider.notifier).updateTargets(
             tick1: minGoal,
             tick2: maxGoal,
@@ -461,6 +512,12 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<UserSettings>(userSettingsProvider, (previous, next) {
+      if (previous != null && next.isCloudSynced && !next.contentEquals(previous)) {
+        _applyRemoteUserSettings(next);
+      }
+    });
+
     final theme = Theme.of(context);
     final barColors = CalorieBarColors.of(context);
     final isBelowBmr = _rangeLow < _bmr.round();
@@ -1529,14 +1586,14 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
               label: 'Weight (kg)',
               controller: _weightController,
               value: _weightKg,
-              min: 35,
-              max: 200,
-              divisions: 330,
+              min: 25,
+              max: 250,
+              divisions: 450,
               allowDecimal: true,
               onTextChanged: (val) => _updateNumericField(
                 rawValue: val,
-                min: 35,
-                max: 200,
+                min: 25,
+                max: 250,
                 onValid: (v) => _weightKg = v,
               ),
               onSliderChanged: (val) => _syncSlider(
@@ -1552,13 +1609,13 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
               label: 'Height (cm)',
               controller: _heightController,
               value: _heightCm,
-              min: 120,
-              max: 230,
-              divisions: 110,
+              min: 100,
+              max: 250,
+              divisions: 150,
               onTextChanged: (val) => _updateNumericField(
                 rawValue: val,
-                min: 120,
-                max: 230,
+                min: 100,
+                max: 250,
                 onValid: (v) => _heightCm = v,
               ),
               onSliderChanged: (val) => _syncSlider(
@@ -1573,13 +1630,13 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
               label: 'Age (years)',
               controller: _ageController,
               value: _ageYears,
-              min: 15,
-              max: 90,
-              divisions: 75,
+              min: 10,
+              max: 110,
+              divisions: 100,
               onTextChanged: (val) => _updateNumericField(
                 rawValue: val,
-                min: 15,
-                max: 90,
+                min: 10,
+                max: 110,
                 onValid: (v) => _ageYears = v,
               ),
               onSliderChanged: (val) => _syncSlider(
@@ -1701,14 +1758,14 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
                   : 'Daily Calorie Deficit (kcal)',
               controller: _deficitController,
               value: _deficitKcal,
-              min: -500,
-              max: 1100,
-              divisions: 32,
+              min: -1000,
+              max: 1500,
+              divisions: 50,
               allowNegative: true,
               onTextChanged: (val) => _updateNumericField(
                 rawValue: val,
-                min: -500,
-                max: 1100,
+                min: -1000,
+                max: 1500,
                 allowNegative: true,
                 onValid: (v) => _deficitKcal = v,
               ),

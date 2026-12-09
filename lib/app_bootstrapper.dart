@@ -16,6 +16,7 @@ import 'database/drift/depository_foods/depository_foods_dao.dart';
 import 'database/repository/consumed_food_history_repository.dart';
 import 'database/repository/depository_food_repository.dart';
 import 'database/repository/food_stats_history_repository.dart';
+import 'database/repository/user_settings_repository.dart';
 import 'database/shared_preference/layout_preferences.dart';
 import 'features/home/viewmodel/food_manager.dart';
 import 'firebase_options.dart';
@@ -32,9 +33,15 @@ class AppBootstrapper {
 
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+    final userSettingsRepo = await UserSettingsRepository.init(
+      prefs: prefs,
+      maxActivityIndex: calorieLifestyleLabels.length - 1,
+    );
+
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        userSettingsRepositoryProvider.overrideWithValue(userSettingsRepo),
       ],
     );
 
