@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../database/shared_preference/sort_preferences.dart';
 import '../models/food_stats.dart';
 import 'food_manager.dart';
@@ -261,12 +262,20 @@ class CalorieCounterViewModel extends ChangeNotifier {
     }).toList();
 
     filtered.sort((a, b) {
+      final aDensityBase = FoodInputPreferences.normalizedQuantityForDensity(
+        a.measurementValue,
+        a.measurementType,
+      );
+      final bDensityBase = FoodInputPreferences.normalizedQuantityForDensity(
+        b.measurementValue,
+        b.measurementType,
+      );
       final cmp = switch (_sortField) {
         SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
         SortField.calories => a.calories.compareTo(b.calories),
         SortField.consumed => a.count.compareTo(b.count),
-        SortField.calDensity => (a.weight > 0 ? a.calories / a.weight : 0)
-            .compareTo(b.weight > 0 ? b.calories / b.weight : 0),
+        SortField.calDensity => (aDensityBase > 0 ? a.calories / aDensityBase : 0)
+            .compareTo(bDensityBase > 0 ? b.calories / bDensityBase : 0),
       };
       return _isAscending ? cmp : -cmp;
     });
@@ -274,12 +283,44 @@ class CalorieCounterViewModel extends ChangeNotifier {
     return filtered;
   }
 
-  void addFood(String uuid, String name, double calories, double weight) {
-    _foodManager.addToAvailableFood(uuid, name, calories, weight);
+  void addFood(
+    String uuid,
+    String name,
+    double calories,
+    double measurementValue,
+    String measurementType,
+    double price,
+    String currency,
+  ) {
+    _foodManager.addToAvailableFood(
+      uuid,
+      name,
+      calories,
+      measurementValue,
+      measurementType,
+      price,
+      currency,
+    );
   }
 
-  void editFood(String id, String name, double calories, double weight) {
-    _foodManager.updateAvailableFood(id, name, calories, weight);
+  void editFood(
+    String id,
+    String name,
+    double calories,
+    double measurementValue,
+    String measurementType,
+    double price,
+    String currency,
+  ) {
+    _foodManager.updateAvailableFood(
+      id,
+      name,
+      calories,
+      measurementValue,
+      measurementType,
+      price,
+      currency,
+    );
   }
 
   void deleteFood(String id) {

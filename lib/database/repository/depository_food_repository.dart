@@ -32,38 +32,76 @@ class DepositoryFoodRepository {
     return [];
   }
 
-  Future<void> addToDepositoryFoodList(String uuid, String name, double calories, double weight) async {
+  Future<void> addToDepositoryFoodList(
+    String uuid,
+    String name,
+    double calories,
+    double measurementValue,
+    String measurementType,
+    double price,
+    String currency,
+  ) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateDepositoryFood(
         DepositoryFoodsCompanion(
           uuid: Value(uuid),
           name: Value(name),
           calories: Value(calories),
-          weight: Value(weight),
+          measurementValue: Value(measurementValue),
+          measurementType: Value(measurementType),
+          price: Value(price),
+          currency: Value(currency),
           cloudSyncStatus: const Value(1),
           updatedAt: Value(DateTime.now()),
         ),
       );
       return;
     }
-    await _service.addDepositoryFoodToCloud(uuid, name, calories, weight);
+    await _service.addDepositoryFoodToCloud(
+      uuid,
+      name,
+      calories,
+      measurementValue,
+      measurementType: measurementType,
+      price: price,
+      currency: currency,
+    );
   }
 
-  Future<void> updateToDepositoryFoodList(String id, String name, double calories, double weight) async {
+  Future<void> updateToDepositoryFoodList(
+    String id,
+    String name,
+    double calories,
+    double measurementValue,
+    String measurementType,
+    double price,
+    String currency,
+  ) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateDepositoryFood(
         DepositoryFoodsCompanion(
           uuid: Value(id),
           name: Value(name),
           calories: Value(calories),
-          weight: Value(weight),
+          measurementValue: Value(measurementValue),
+          measurementType: Value(measurementType),
+          price: Value(price),
+          currency: Value(currency),
           cloudSyncStatus: const Value(1),
           updatedAt: Value(DateTime.now()),
         ),
       );
       return;
     }
-    await _service.addDepositoryFoodToCloud(id, name, calories, weight);
+    await _service.addDepositoryFoodToCloud(
+      id,
+      name,
+      calories,
+      measurementValue,
+      measurementType: measurementType,
+      price: price,
+      currency: currency,
+    );
   }
 
   Stream<List<DepositoryFood>> watchTrashDepositoryFoodList() {

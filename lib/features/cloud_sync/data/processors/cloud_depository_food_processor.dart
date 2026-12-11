@@ -45,7 +45,10 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
           food.uuid,
           food.name,
           food.calories,
-          food.weight,
+          food.measurementValue,
+          measurementType: food.measurementType,
+          price: food.price,
+          currency: food.currency,
           deletedAt: food.deletedAt,
           isHardDeleted: false,
         );

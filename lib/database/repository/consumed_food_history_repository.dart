@@ -27,7 +27,10 @@ class ConsumedFoodHistoryRepository {
     required String depositoryFoodId,
     required String name,
     required double itemCalories,
-    required double itemWeight,
+    required double itemMeasurementValue,
+    required String itemMeasurementType,
+    required double itemPrice,
+    required String itemCurrency,
     required double deltaCount,
     required DateTime date,
   }) async {
@@ -36,7 +39,10 @@ class ConsumedFoodHistoryRepository {
         depositoryFoodId: depositoryFoodId,
         name: name,
         itemCalories: itemCalories,
-        itemWeight: itemWeight,
+        itemMeasurementValue: itemMeasurementValue,
+        itemMeasurementType: itemMeasurementType,
+        itemPrice: itemPrice,
+        itemCurrency: itemCurrency,
         deltaCount: deltaCount,
         dateTime: date,
       );

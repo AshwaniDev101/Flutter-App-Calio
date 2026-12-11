@@ -18,7 +18,10 @@ class ConsumedFoodHistory extends Table {
 
   TextColumn get name => text().withLength(min: 1, max: 255)();
   RealColumn get calories => real().withDefault(const Constant(0.0))();
-  RealColumn get weight => real().withDefault(const Constant(0.0))();
+  RealColumn get measurementValue => real().withDefault(const Constant(0.0))();
+  TextColumn get measurementType => text().withDefault(const Constant('g'))();
+  RealColumn get price => real().withDefault(const Constant(0.0))();
+  TextColumn get currency => text().withDefault(const Constant('₹'))();
   RealColumn get quantity => real().withDefault(const Constant(1.0))();
 
   DateTimeColumn get consumedAt => dateTime().withDefault(currentDateAndTime)();

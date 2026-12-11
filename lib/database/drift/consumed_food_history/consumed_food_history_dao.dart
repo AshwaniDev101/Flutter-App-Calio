@@ -86,7 +86,10 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     required String depositoryFoodId,
     required String name,
     required double itemCalories,
-    required double itemWeight,
+    required double itemMeasurementValue,
+    required String itemMeasurementType,
+    required double itemPrice,
+    required String itemCurrency,
     required double deltaCount,
     required DateTime dateTime,
   }) async {
@@ -163,7 +166,10 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
               depositoryFoodId: Value(depositoryFoodId),
               name: Value(name),
               calories: Value(itemCalories),
-              weight: Value(itemWeight),
+              measurementValue: Value(itemMeasurementValue),
+              measurementType: Value(itemMeasurementType),
+              price: Value(itemPrice),
+              currency: Value(itemCurrency),
               quantity: Value(newTotalQuantity),
               consumedAt: Value(dateTime),
               cloudSyncStatus: const Value(1),
@@ -303,7 +309,20 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     final name = data['name'] as String? ?? '';
     final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
     final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-    final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
+    final measurementValue = (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
+        (data['foodStats']?['weight'] as num?)?.toDouble() ??
+        (data['measurementValue'] as num?)?.toDouble() ??
+        (data['weight'] as num?)?.toDouble() ??
+        0.0;
+    final measurementType = (data['foodStats']?['measurementType'] as String?) ??
+        (data['measurementType'] as String?) ??
+        'g';
+    final price = (data['foodStats']?['price'] as num?)?.toDouble() ??
+        (data['price'] as num?)?.toDouble() ??
+        0.0;
+    final currency = (data['foodStats']?['currency'] as String?) ??
+        (data['currency'] as String?) ??
+        '₹';
     final rawConsumedAt = data['consumedAt'] ?? data['createdAt'];
     final DateTime consumedAt = TimestampHelper.parseToDateTime(rawConsumedAt) ?? DateTime.now();
 
@@ -313,6 +332,10 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         existing.quantity == quantity &&
         existing.depositoryFoodId == depositoryFoodId &&
         existing.name == name &&
+        existing.measurementValue == measurementValue &&
+        existing.measurementType == measurementType &&
+        existing.price == price &&
+        existing.currency == currency &&
         existing.deletedAt == deletedAt) {
       return;
     }
@@ -326,7 +349,10 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         name: Value(name),
         quantity: Value(quantity),
         calories: Value(calories),
-        weight: Value(weight),
+        measurementValue: Value(measurementValue),
+        measurementType: Value(measurementType),
+        price: Value(price),
+        currency: Value(currency),
         consumedAt: Value(consumedAt),
         deletedAt: const Value(null),
         isHardDeleted: const Value(false),

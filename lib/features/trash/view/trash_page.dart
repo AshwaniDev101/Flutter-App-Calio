@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/helpers/progress_visuals_helper.dart';
 import '../../../../database/drift/local_database.dart';
+import '../../../../database/shared_preference/food_input_preferences.dart';
 import '../viewmodel/trash_view_model.dart';
 
 class TrashPage extends ConsumerWidget {
@@ -369,7 +371,9 @@ class _TrashItemCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${food.calories.toStringAsFixed(1)} kcal • ${food.weight.toStringAsFixed(1)} g',
+                      '${food.calories.toStringAsFixed(1)} kcal'
+                      ' • ${FoodInputPreferences.formatMeasurement(food.measurementValue.toStringAsFixed(1), food.measurementType)}'
+                      '${food.price > 0 ? ' • ${food.currency}${trimTrailingZero(food.price)}' : ''}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

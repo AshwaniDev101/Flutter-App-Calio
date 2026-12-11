@@ -40,19 +40,13 @@ class LocalDatabase extends _$LocalDatabase {
         );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
           await m.createAll();
           await _seedBaselineGoalRule();
-        },
-        onUpgrade: (Migrator m, int from, int to) async {
-          if (from < 2) {
-            await m.createTable(calorieGoalHistory);
-            await _seedBaselineGoalRule();
-          }
         },
       );
 

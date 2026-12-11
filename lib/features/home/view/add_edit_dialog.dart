@@ -1,18 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/helpers/timestamp_helper.dart';
+import '../../../database/shared_preference/food_input_preferences.dart';
+
+typedef DietFoodSaveCallback = void Function(
+  String id,
+  String name,
+  double calories,
+  double measurementValue,
+  String measurementType,
+  double price,
+  String currency,
+);
 
 class DietFoodDialog {
   static void add(
-      BuildContext context,
-      Function(String id, String name, double calories, double weight) onNewSave,
-      ) {
+    BuildContext context,
+    DietFoodSaveCallback onNewSave,
+  ) {
     showDialog(
       context: context,
       builder: (_) => _DietFoodDialogWidget.save(
         context: context,
-        onNew: (id, name, cal, weight) {
-          onNewSave(id, name, cal, weight);
+        onNew: (id, name, cal, measurementValue, measurementType, price, currency) {
+          onNewSave(id, name, cal, measurementValue, measurementType, price, currency);
           Navigator.of(context).pop();
         },
       ),
@@ -20,13 +34,16 @@ class DietFoodDialog {
   }
 
   static void edit(
-      BuildContext context,
-      String initialId,
-      String initialName,
-      double initialCalories,
-      double initialWeight,
-      Function(String id, String name, double calories, double weight) onEditSave,
-      ) {
+    BuildContext context,
+    String initialId,
+    String initialName,
+    double initialCalories,
+    double initialMeasurementValue,
+    String initialMeasurementType,
+    double initialPrice,
+    String initialCurrency,
+    DietFoodSaveCallback onEditSave,
+  ) {
     showDialog(
       context: context,
       builder: (_) => _DietFoodDialogWidget.edit(
@@ -34,9 +51,12 @@ class DietFoodDialog {
         initialId: initialId,
         initialName: initialName,
         initialCalories: initialCalories,
-        initialWeight: initialWeight,
-        onEdit: (id, name, cal, weight) {
-          onEditSave(id, name, cal, weight);
+        initialMeasurementValue: initialMeasurementValue,
+        initialMeasurementType: initialMeasurementType,
+        initialPrice: initialPrice,
+        initialCurrency: initialCurrency,
+        onEdit: (id, name, cal, measurementValue, measurementType, price, currency) {
+          onEditSave(id, name, cal, measurementValue, measurementType, price, currency);
           Navigator.of(context).pop();
         },
       ),
@@ -48,9 +68,12 @@ class _DietFoodDialogWidget extends StatefulWidget {
   final String? initialId;
   final String? initialName;
   final double? initialCalories;
-  final double? initialWeight;
-  final void Function(String id, String name, double cal, double weight)? onNew;
-  final void Function(String id, String name, double cal, double weight)? onEdit;
+  final double? initialMeasurementValue;
+  final String? initialMeasurementType;
+  final double? initialPrice;
+  final String? initialCurrency;
+  final DietFoodSaveCallback? onNew;
+  final DietFoodSaveCallback? onEdit;
 
   const _DietFoodDialogWidget.save({
     required BuildContext context,
@@ -58,7 +81,10 @@ class _DietFoodDialogWidget extends StatefulWidget {
   })  : initialId = null,
         initialName = null,
         initialCalories = null,
-        initialWeight = null,
+        initialMeasurementValue = null,
+        initialMeasurementType = null,
+        initialPrice = null,
+        initialCurrency = null,
         onEdit = null;
 
   const _DietFoodDialogWidget.edit({
@@ -66,7 +92,10 @@ class _DietFoodDialogWidget extends StatefulWidget {
     required this.initialId,
     required this.initialName,
     required this.initialCalories,
-    required this.initialWeight,
+    required this.initialMeasurementValue,
+    required this.initialMeasurementType,
+    required this.initialPrice,
+    required this.initialCurrency,
     required this.onEdit,
   }) : onNew = null;
 
@@ -77,8 +106,14 @@ class _DietFoodDialogWidget extends StatefulWidget {
 class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _weightController;
+  late final TextEditingController _measurementController;
+  late final TextEditingController _priceController;
+  late final TextEditingController _currencyController;
   late final TextEditingController _caloriesController;
+
+  late String _selectedUnit;
+  String _defaultCurrency = FoodInputPreferences.defaultCurrencySymbol;
+  bool _currencyEditedManually = false;
 
   bool get _isEditing => widget.initialId != null;
 
@@ -86,20 +121,70 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName ?? '');
-    _weightController = TextEditingController(
-      text: widget.initialWeight != null ? widget.initialWeight.toString() : '',
+    _measurementController = TextEditingController(
+      text: widget.initialMeasurementValue != null && widget.initialMeasurementValue! > 0
+          ? trimTrailingZero(widget.initialMeasurementValue!)
+          : '',
+    );
+    _priceController = TextEditingController(
+      text: widget.initialPrice != null && widget.initialPrice! > 0
+          ? trimTrailingZero(widget.initialPrice!)
+          : '',
     );
     _caloriesController = TextEditingController(
       text: widget.initialCalories != null
-          ? widget.initialCalories.toString()
+          ? trimTrailingZero(widget.initialCalories!)
           : '',
     );
+
+    final rawUnit = widget.initialMeasurementType?.trim() ?? '';
+    _selectedUnit = rawUnit.isNotEmpty
+        ? rawUnit
+        : FoodInputPreferences.defaultMeasurementUnit;
+
+    final hasInitialItemCurrency = _isEditing &&
+        (widget.initialPrice ?? 0) > 0 &&
+        (widget.initialCurrency?.trim().isNotEmpty ?? false);
+
+    _currencyController = TextEditingController(
+      text: hasInitialItemCurrency
+          ? widget.initialCurrency!.trim()
+          : _defaultCurrency,
+    );
+
+    _loadDefaultCurrency(overrideTextField: !hasInitialItemCurrency);
+  }
+
+  Future<void> _loadDefaultCurrency({required bool overrideTextField}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = FoodInputPreferences(prefs).currencySymbol;
+      if (!mounted) return;
+      setState(() {
+        _defaultCurrency = saved;
+        if (overrideTextField && !_currencyEditedManually) {
+          _currencyController.text = saved;
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveDefaultCurrency(String symbol) async {
+    final trimmed = symbol.trim();
+    if (trimmed.isEmpty) return;
+    _defaultCurrency = trimmed;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await FoodInputPreferences(prefs).setCurrencySymbol(trimmed);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _weightController.dispose();
+    _measurementController.dispose();
+    _priceController.dispose();
+    _currencyController.dispose();
     _caloriesController.dispose();
     super.dispose();
   }
@@ -119,7 +204,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
     return null;
   }
 
-  String? _validateOptionalWeight(String? value) {
+  String? _validateOptionalNumber(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
       return null;
@@ -135,12 +220,13 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   }
 
   InputDecoration _buildInputDecoration(
-      BuildContext context, {
-        required String label,
-        String? hintText,
-        String? suffixText,
-        IconData? prefixIcon,
-      }) {
+    BuildContext context, {
+    required String label,
+    String? hintText,
+    String? suffixText,
+    IconData? prefixIcon,
+    EdgeInsetsGeometry? contentPadding,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return InputDecoration(
@@ -158,10 +244,10 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
       ),
       prefixIcon: prefixIcon != null
           ? Icon(
-        prefixIcon,
-        size: 18,
-        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-      )
+              prefixIcon,
+              size: 18,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            )
           : null,
       labelStyle: TextStyle(
         color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
@@ -176,7 +262,8 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
       filled: true,
       fillColor: colorScheme.surfaceContainerLow,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
+      contentPadding: contentPadding ??
+          const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(
@@ -207,23 +294,218 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
     );
   }
 
-  void _submit() {
+  Widget _buildUnitDropdownButton(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final units = List<String>.from(FoodInputPreferences.measurementUnits);
+    if (!units.contains(_selectedUnit)) {
+      units.insert(0, _selectedUnit);
+    }
+
+    return PopupMenuButton<String>(
+      tooltip: 'Select unit',
+      initialValue: _selectedUnit,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      color: colorScheme.surfaceContainer,
+      onSelected: (unit) {
+        setState(() {
+          _selectedUnit = unit;
+        });
+      },
+      itemBuilder: (context) => units.map((unit) {
+        final isSelected = unit == _selectedUnit;
+        return PopupMenuItem<String>(
+          value: unit,
+          height: 40,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                unit,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  color: isSelected
+                      ? colorScheme.primary
+                      : colorScheme.onSurface,
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: colorScheme.primary,
+                ),
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _selectedUnit,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCurrencyDropdownButton(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final currentCurrency = _currencyController.text.trim();
+
+    return PopupMenuButton<String>(
+      tooltip: 'Select currency',
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      color: colorScheme.surfaceContainer,
+      onSelected: (symbol) {
+        setState(() {
+          _currencyEditedManually = true;
+          _currencyController.text = symbol;
+          _currencyController.selection = TextSelection.fromPosition(
+            TextPosition(offset: symbol.length),
+          );
+        });
+        _saveDefaultCurrency(symbol);
+      },
+      itemBuilder: (context) => FoodInputPreferences.topCurrencies.map((option) {
+        final isSelected = option.symbol == currentCurrency;
+        return PopupMenuItem<String>(
+          value: option.symbol,
+          height: 42,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 38,
+                child: Text(
+                  option.symbol,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected
+                        ? colorScheme.primary
+                        : colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  '${option.code} • ${option.name}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: colorScheme.primary,
+                ),
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        height: 48,
+        width: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Icon(
+          Icons.keyboard_arrow_down_rounded,
+          size: 20,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     final id = widget.initialId ?? TimestampHelper.generateReadableTimestamp();
     final name = _nameController.text.trim();
-    final weightText = _weightController.text.trim();
+    final measurementText = _measurementController.text.trim();
+    final priceText = _priceController.text.trim();
     final caloriesText = _caloriesController.text.trim();
 
+    final enteredCurrency = _currencyController.text.trim();
+    final currency =
+        enteredCurrency.isNotEmpty ? enteredCurrency : _defaultCurrency;
+    await _saveDefaultCurrency(currency);
+
     final cal = double.tryParse(caloriesText) ?? 0.0;
-    final w = weightText.isEmpty ? 0.0 : (double.tryParse(weightText) ?? 0.0);
+    final measurementValue = measurementText.isEmpty
+        ? 0.0
+        : (double.tryParse(measurementText) ?? 0.0);
+    final price =
+        priceText.isEmpty ? 0.0 : (double.tryParse(priceText) ?? 0.0);
 
     if (!_isEditing) {
-      widget.onNew!(id, name, cal, w);
+      widget.onNew!(
+        id,
+        name,
+        cal,
+        measurementValue,
+        _selectedUnit,
+        price,
+        currency,
+      );
     } else {
-      widget.onEdit!(id, name, cal, w);
+      widget.onEdit!(
+        id,
+        name,
+        cal,
+        measurementValue,
+        _selectedUnit,
+        price,
+        currency,
+      );
     }
   }
 
@@ -257,7 +539,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
-              _isEditing ? Icons.edit_note_rounded : Icons.spa_rounded,
+              _isEditing ? Icons.edit_note_rounded : Icons.fastfood_outlined,
               color: colorScheme.primary,
               size: 20,
             ),
@@ -290,7 +572,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
         ],
       ),
       content: SizedBox(
-        width: 310,
+        width: 340,
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
@@ -310,24 +592,103 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
                   ),
                   style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
                   validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 14),
-                TextFormField(
-                  controller: _weightController,
-                  textInputAction: TextInputAction.next,
-                  decoration: _buildInputDecoration(
-                    context,
-                    label: 'Weight (Optional)',
-                    hintText: '0',
-                    suffixText: 'g',
-                    prefixIcon: Icons.scale_rounded,
-                  ),
-                  keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: numberFormatters,
-                  style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
-                  validator: _validateOptionalWeight,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _measurementController,
+                        textInputAction: TextInputAction.next,
+                        decoration: _buildInputDecoration(
+                          context,
+                          label: 'Weight / Measure (Optional)',
+                          hintText: '0',
+                          prefixIcon: Icons.scale_rounded,
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: numberFormatters,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colorScheme.onSurface,
+                        ),
+                        validator: _validateOptionalNumber,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _buildUnitDropdownButton(context),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _priceController,
+                        textInputAction: TextInputAction.next,
+                        decoration: _buildInputDecoration(
+                          context,
+                          label: 'Price (Optional)',
+                          hintText: '0',
+                          prefixIcon: Icons.payments_outlined,
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: numberFormatters,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colorScheme.onSurface,
+                        ),
+                        validator: _validateOptionalNumber,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 54,
+                      child: TextFormField(
+                        controller: _currencyController,
+                        textInputAction: TextInputAction.next,
+                        textAlign: TextAlign.center,
+                        maxLength: 5,
+                        buildCounter: (
+                          _, {
+                          required currentLength,
+                          required isFocused,
+                          maxLength,
+                        }) =>
+                            null,
+                        decoration: _buildInputDecoration(
+                          context,
+                          label: 'Sym',
+                          hintText: '₹',
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                            horizontal: 6,
+                          ),
+                        ),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                        onChanged: (value) {
+                          _currencyEditedManually = true;
+                          final trimmed = value.trim();
+                          if (trimmed.isNotEmpty) {
+                            _saveDefaultCurrency(trimmed);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _buildCurrencyDropdownButton(context),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -341,8 +702,9 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
                     suffixText: 'kcal',
                     prefixIcon: Icons.local_fire_department_rounded,
                   ),
-                  keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: numberFormatters,
                   style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
                   validator: _validateCalories,

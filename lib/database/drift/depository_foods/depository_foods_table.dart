@@ -12,7 +12,10 @@ class DepositoryFoods extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 255)();
   RealColumn get calories => real().withDefault(const Constant(0.0))();
-  RealColumn get weight => real().withDefault(const Constant(0.0))();
+  RealColumn get measurementValue => real().withDefault(const Constant(0.0))();
+  TextColumn get measurementType => text().withDefault(const Constant('g'))();
+  RealColumn get price => real().withDefault(const Constant(0.0))();
+  TextColumn get currency => text().withDefault(const Constant('₹'))();
 
   IntColumn get version => integer().withDefault(const Constant(0))();
 

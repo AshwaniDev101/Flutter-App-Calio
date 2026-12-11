@@ -43,7 +43,20 @@ class FirestoreDepositoryDietFoodService {
           uuid: doc.id,
           name: data['name'] ?? '',
           calories: (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0,
-          weight: (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0,
+          measurementValue: (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
+              (data['foodStats']?['weight'] as num?)?.toDouble() ??
+              (data['measurementValue'] as num?)?.toDouble() ??
+              (data['weight'] as num?)?.toDouble() ??
+              0.0,
+          measurementType: (data['foodStats']?['measurementType'] as String?) ??
+              (data['measurementType'] as String?) ??
+              'g',
+          price: (data['foodStats']?['price'] as num?)?.toDouble() ??
+              (data['price'] as num?)?.toDouble() ??
+              0.0,
+          currency: (data['foodStats']?['currency'] as String?) ??
+              (data['currency'] as String?) ??
+              '₹',
           version: data['version'] ?? 0,
           createdAt: ts,
           updatedAt: ts,
@@ -55,13 +68,27 @@ class FirestoreDepositoryDietFoodService {
     });
   }
 
-  Future<void> addDepositoryFoodList(String uuid, String name, double calories, double weight) async {
+  Future<void> addDepositoryFoodList(
+    String uuid,
+    String name,
+    double calories,
+    double measurementValue, {
+    String measurementType = 'g',
+    double price = 0.0,
+    String currency = '₹',
+  }) async {
     final col = _depositoryFoodCollection;
     if (col == null) return;
-    AppLogger.d("FirestoreDepositoryDietFoodService: Adding depository food '$name' ($weight g) with $calories kcal (id: $uuid)");
+    AppLogger.d("FirestoreDepositoryDietFoodService: Adding depository food '$name' ($measurementValue $measurementType) with $calories kcal (id: $uuid)");
     await col.doc(uuid).set({
       'name': name,
-      'foodStats': {'calories': calories, 'weight': weight},
+      'foodStats': {
+        'calories': calories,
+        'measurementValue': measurementValue,
+        'measurementType': measurementType,
+        'price': price,
+        'currency': currency,
+      },
       'deletedAt': null,
       'isHardDeleted': false,
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
@@ -72,7 +99,10 @@ class FirestoreDepositoryDietFoodService {
     String uuid,
     String name,
     double calories,
-    double weight, {
+    double measurementValue, {
+    String measurementType = 'g',
+    double price = 0.0,
+    String currency = '₹',
     DateTime? deletedAt,
     bool isHardDeleted = false,
   }) async {
@@ -80,7 +110,13 @@ class FirestoreDepositoryDietFoodService {
     if (col == null) return;
     await col.doc(uuid).set({
       'name': name,
-      'foodStats': {'calories': calories, 'weight': weight},
+      'foodStats': {
+        'calories': calories,
+        'measurementValue': measurementValue,
+        'measurementType': measurementType,
+        'price': price,
+        'currency': currency,
+      },
       'deletedAt': deletedAt != null ? Timestamp.fromDate(deletedAt) : null,
       'isHardDeleted': isHardDeleted,
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
@@ -154,24 +190,52 @@ class FirestoreDepositoryDietFoodService {
         );
   }
 
-  Future<void> updateInDepositoryFoodListItem(String id, String name, double calories, double weight) async {
+  Future<void> updateInDepositoryFoodListItem(
+    String id,
+    String name,
+    double calories,
+    double measurementValue, {
+    String measurementType = 'g',
+    double price = 0.0,
+    String currency = '₹',
+  }) async {
     final col = _depositoryFoodCollection;
     if (col == null) return;
     AppLogger.d("FirestoreDepositoryDietFoodService: Updating depository food item '$name' (id: $id)");
     await col.doc(id).update({
       'name': name,
-      'foodStats': {'calories': calories, 'weight': weight},
+      'foodStats': {
+        'calories': calories,
+        'measurementValue': measurementValue,
+        'measurementType': measurementType,
+        'price': price,
+        'currency': currency,
+      },
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
     });
   }
 
-  Future<void> upsertDepositoryFood(String uuid, String name, double calories, double weight) async {
+  Future<void> upsertDepositoryFood(
+    String uuid,
+    String name,
+    double calories,
+    double measurementValue, {
+    String measurementType = 'g',
+    double price = 0.0,
+    String currency = '₹',
+  }) async {
     final col = _depositoryFoodCollection;
     if (col == null) return;
     AppLogger.d("FirestoreDepositoryDietFoodService: Upserting depository food item '$name' (id: $uuid)");
     await col.doc(uuid).set({
       'name': name,
-      'foodStats': {'calories': calories, 'weight': weight},
+      'foodStats': {
+        'calories': calories,
+        'measurementValue': measurementValue,
+        'measurementType': measurementType,
+        'price': price,
+        'currency': currency,
+      },
       'deletedAt': null,
       'isHardDeleted': false,
       FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),

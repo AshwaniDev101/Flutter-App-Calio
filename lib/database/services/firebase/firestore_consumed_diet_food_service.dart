@@ -49,7 +49,20 @@ class FirestoreConsumedDietFoodService {
           final name = data['name'] as String? ?? '';
           final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
           final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-          final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
+          final measurementValue = (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
+              (data['foodStats']?['weight'] as num?)?.toDouble() ??
+              (data['measurementValue'] as num?)?.toDouble() ??
+              (data['weight'] as num?)?.toDouble() ??
+              0.0;
+          final measurementType = (data['foodStats']?['measurementType'] as String?) ??
+              (data['measurementType'] as String?) ??
+              'g';
+          final price = (data['foodStats']?['price'] as num?)?.toDouble() ??
+              (data['price'] as num?)?.toDouble() ??
+              0.0;
+          final currency = (data['foodStats']?['currency'] as String?) ??
+              (data['currency'] as String?) ??
+              '₹';
           final rawTs = data['consumedAt'] ?? data['timestamp'] ?? data['createdAt'] ?? data['lastUpdatedAt'];
           final ts = TimestampHelper.parseToDateTime(rawTs) ?? DateTime.now();
           final del = TimestampHelper.parseToDateTime(data['deletedAt']);
@@ -61,7 +74,10 @@ class FirestoreConsumedDietFoodService {
               name: name,
               quantity: quantity,
               calories: calories,
-              weight: weight,
+              measurementValue: measurementValue,
+              measurementType: measurementType,
+              price: price,
+              currency: currency,
               consumedAt: ts,
               version: data['version'] ?? 0,
               createdAt: ts,
@@ -86,7 +102,10 @@ class FirestoreConsumedDietFoodService {
     required String name,
     required double quantity,
     required double calories,
-    required double weight,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
     required DateTime consumedAt,
     DateTime? deletedAt,
     bool isHardDeleted = false,
@@ -99,7 +118,13 @@ class FirestoreConsumedDietFoodService {
       'depositoryFoodId': depositoryFoodId,
       'name': name,
       'quantity': quantity,
-      'foodStats': {'calories': calories, 'weight': weight},
+      'foodStats': {
+        'calories': calories,
+        'measurementValue': measurementValue,
+        'measurementType': measurementType,
+        'price': price,
+        'currency': currency,
+      },
       'consumedAt': Timestamp.fromDate(consumedAt),
       'deletedAt': deletedAt != null ? Timestamp.fromDate(deletedAt) : null,
       'isHardDeleted': isHardDeleted,

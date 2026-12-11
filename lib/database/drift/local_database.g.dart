@@ -44,15 +44,51 @@ class $DepositoryFoodsTable extends DepositoryFoods
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
-  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
+  static const VerificationMeta _measurementValueMeta = const VerificationMeta(
+    'measurementValue',
+  );
   @override
-  late final GeneratedColumn<double> weight = GeneratedColumn<double>(
-    'weight',
+  late final GeneratedColumn<double> measurementValue = GeneratedColumn<double>(
+    'measurement_value',
     aliasedName,
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _measurementTypeMeta = const VerificationMeta(
+    'measurementType',
+  );
+  @override
+  late final GeneratedColumn<String> measurementType = GeneratedColumn<String>(
+    'measurement_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('g'),
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<double> price = GeneratedColumn<double>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('₹'),
   );
   static const VerificationMeta _versionMeta = const VerificationMeta(
     'version',
@@ -133,7 +169,10 @@ class $DepositoryFoodsTable extends DepositoryFoods
     uuid,
     name,
     calories,
-    weight,
+    measurementValue,
+    measurementType,
+    price,
+    currency,
     version,
     createdAt,
     updatedAt,
@@ -173,10 +212,34 @@ class $DepositoryFoodsTable extends DepositoryFoods
         calories.isAcceptableOrUnknown(data['calories']!, _caloriesMeta),
       );
     }
-    if (data.containsKey('weight')) {
+    if (data.containsKey('measurement_value')) {
       context.handle(
-        _weightMeta,
-        weight.isAcceptableOrUnknown(data['weight']!, _weightMeta),
+        _measurementValueMeta,
+        measurementValue.isAcceptableOrUnknown(
+          data['measurement_value']!,
+          _measurementValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('measurement_type')) {
+      context.handle(
+        _measurementTypeMeta,
+        measurementType.isAcceptableOrUnknown(
+          data['measurement_type']!,
+          _measurementTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
       );
     }
     if (data.containsKey('version')) {
@@ -242,9 +305,21 @@ class $DepositoryFoodsTable extends DepositoryFoods
         DriftSqlType.double,
         data['${effectivePrefix}calories'],
       )!,
-      weight: attachedDatabase.typeMapping.read(
+      measurementValue: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}weight'],
+        data['${effectivePrefix}measurement_value'],
+      )!,
+      measurementType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}measurement_type'],
+      )!,
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}price'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
       )!,
       version: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -283,7 +358,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
   final String uuid;
   final String name;
   final double calories;
-  final double weight;
+  final double measurementValue;
+  final String measurementType;
+  final double price;
+  final String currency;
   final int version;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -294,7 +372,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
     required this.uuid,
     required this.name,
     required this.calories,
-    required this.weight,
+    required this.measurementValue,
+    required this.measurementType,
+    required this.price,
+    required this.currency,
     required this.version,
     required this.createdAt,
     required this.updatedAt,
@@ -308,7 +389,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
     map['uuid'] = Variable<String>(uuid);
     map['name'] = Variable<String>(name);
     map['calories'] = Variable<double>(calories);
-    map['weight'] = Variable<double>(weight);
+    map['measurement_value'] = Variable<double>(measurementValue);
+    map['measurement_type'] = Variable<String>(measurementType);
+    map['price'] = Variable<double>(price);
+    map['currency'] = Variable<String>(currency);
     map['version'] = Variable<int>(version);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -325,7 +409,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
       uuid: Value(uuid),
       name: Value(name),
       calories: Value(calories),
-      weight: Value(weight),
+      measurementValue: Value(measurementValue),
+      measurementType: Value(measurementType),
+      price: Value(price),
+      currency: Value(currency),
       version: Value(version),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -346,7 +433,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
       uuid: serializer.fromJson<String>(json['uuid']),
       name: serializer.fromJson<String>(json['name']),
       calories: serializer.fromJson<double>(json['calories']),
-      weight: serializer.fromJson<double>(json['weight']),
+      measurementValue: serializer.fromJson<double>(json['measurementValue']),
+      measurementType: serializer.fromJson<String>(json['measurementType']),
+      price: serializer.fromJson<double>(json['price']),
+      currency: serializer.fromJson<String>(json['currency']),
       version: serializer.fromJson<int>(json['version']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -362,7 +452,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
       'uuid': serializer.toJson<String>(uuid),
       'name': serializer.toJson<String>(name),
       'calories': serializer.toJson<double>(calories),
-      'weight': serializer.toJson<double>(weight),
+      'measurementValue': serializer.toJson<double>(measurementValue),
+      'measurementType': serializer.toJson<String>(measurementType),
+      'price': serializer.toJson<double>(price),
+      'currency': serializer.toJson<String>(currency),
       'version': serializer.toJson<int>(version),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -376,7 +469,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
     String? uuid,
     String? name,
     double? calories,
-    double? weight,
+    double? measurementValue,
+    String? measurementType,
+    double? price,
+    String? currency,
     int? version,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -387,7 +483,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
     uuid: uuid ?? this.uuid,
     name: name ?? this.name,
     calories: calories ?? this.calories,
-    weight: weight ?? this.weight,
+    measurementValue: measurementValue ?? this.measurementValue,
+    measurementType: measurementType ?? this.measurementType,
+    price: price ?? this.price,
+    currency: currency ?? this.currency,
     version: version ?? this.version,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -400,7 +499,14 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       name: data.name.present ? data.name.value : this.name,
       calories: data.calories.present ? data.calories.value : this.calories,
-      weight: data.weight.present ? data.weight.value : this.weight,
+      measurementValue: data.measurementValue.present
+          ? data.measurementValue.value
+          : this.measurementValue,
+      measurementType: data.measurementType.present
+          ? data.measurementType.value
+          : this.measurementType,
+      price: data.price.present ? data.price.value : this.price,
+      currency: data.currency.present ? data.currency.value : this.currency,
       version: data.version.present ? data.version.value : this.version,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -420,7 +526,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
           ..write('uuid: $uuid, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
-          ..write('weight: $weight, ')
+          ..write('measurementValue: $measurementValue, ')
+          ..write('measurementType: $measurementType, ')
+          ..write('price: $price, ')
+          ..write('currency: $currency, ')
           ..write('version: $version, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -436,7 +545,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
     uuid,
     name,
     calories,
-    weight,
+    measurementValue,
+    measurementType,
+    price,
+    currency,
     version,
     createdAt,
     updatedAt,
@@ -451,7 +563,10 @@ class DepositoryFood extends DataClass implements Insertable<DepositoryFood> {
           other.uuid == this.uuid &&
           other.name == this.name &&
           other.calories == this.calories &&
-          other.weight == this.weight &&
+          other.measurementValue == this.measurementValue &&
+          other.measurementType == this.measurementType &&
+          other.price == this.price &&
+          other.currency == this.currency &&
           other.version == this.version &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -464,7 +579,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
   final Value<String> uuid;
   final Value<String> name;
   final Value<double> calories;
-  final Value<double> weight;
+  final Value<double> measurementValue;
+  final Value<String> measurementType;
+  final Value<double> price;
+  final Value<String> currency;
   final Value<int> version;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -476,7 +594,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
     this.uuid = const Value.absent(),
     this.name = const Value.absent(),
     this.calories = const Value.absent(),
-    this.weight = const Value.absent(),
+    this.measurementValue = const Value.absent(),
+    this.measurementType = const Value.absent(),
+    this.price = const Value.absent(),
+    this.currency = const Value.absent(),
     this.version = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -489,7 +610,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
     this.uuid = const Value.absent(),
     required String name,
     this.calories = const Value.absent(),
-    this.weight = const Value.absent(),
+    this.measurementValue = const Value.absent(),
+    this.measurementType = const Value.absent(),
+    this.price = const Value.absent(),
+    this.currency = const Value.absent(),
     this.version = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -502,7 +626,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
     Expression<String>? uuid,
     Expression<String>? name,
     Expression<double>? calories,
-    Expression<double>? weight,
+    Expression<double>? measurementValue,
+    Expression<String>? measurementType,
+    Expression<double>? price,
+    Expression<String>? currency,
     Expression<int>? version,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -515,7 +642,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
       if (uuid != null) 'uuid': uuid,
       if (name != null) 'name': name,
       if (calories != null) 'calories': calories,
-      if (weight != null) 'weight': weight,
+      if (measurementValue != null) 'measurement_value': measurementValue,
+      if (measurementType != null) 'measurement_type': measurementType,
+      if (price != null) 'price': price,
+      if (currency != null) 'currency': currency,
       if (version != null) 'version': version,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -530,7 +660,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
     Value<String>? uuid,
     Value<String>? name,
     Value<double>? calories,
-    Value<double>? weight,
+    Value<double>? measurementValue,
+    Value<String>? measurementType,
+    Value<double>? price,
+    Value<String>? currency,
     Value<int>? version,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -543,7 +676,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
       uuid: uuid ?? this.uuid,
       name: name ?? this.name,
       calories: calories ?? this.calories,
-      weight: weight ?? this.weight,
+      measurementValue: measurementValue ?? this.measurementValue,
+      measurementType: measurementType ?? this.measurementType,
+      price: price ?? this.price,
+      currency: currency ?? this.currency,
       version: version ?? this.version,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -566,8 +702,17 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
     if (calories.present) {
       map['calories'] = Variable<double>(calories.value);
     }
-    if (weight.present) {
-      map['weight'] = Variable<double>(weight.value);
+    if (measurementValue.present) {
+      map['measurement_value'] = Variable<double>(measurementValue.value);
+    }
+    if (measurementType.present) {
+      map['measurement_type'] = Variable<String>(measurementType.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<double>(price.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
     }
     if (version.present) {
       map['version'] = Variable<int>(version.value);
@@ -599,7 +744,10 @@ class DepositoryFoodsCompanion extends UpdateCompanion<DepositoryFood> {
           ..write('uuid: $uuid, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
-          ..write('weight: $weight, ')
+          ..write('measurementValue: $measurementValue, ')
+          ..write('measurementType: $measurementType, ')
+          ..write('price: $price, ')
+          ..write('currency: $currency, ')
           ..write('version: $version, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -664,15 +812,51 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
-  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
+  static const VerificationMeta _measurementValueMeta = const VerificationMeta(
+    'measurementValue',
+  );
   @override
-  late final GeneratedColumn<double> weight = GeneratedColumn<double>(
-    'weight',
+  late final GeneratedColumn<double> measurementValue = GeneratedColumn<double>(
+    'measurement_value',
     aliasedName,
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _measurementTypeMeta = const VerificationMeta(
+    'measurementType',
+  );
+  @override
+  late final GeneratedColumn<String> measurementType = GeneratedColumn<String>(
+    'measurement_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('g'),
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<double> price = GeneratedColumn<double>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('₹'),
   );
   static const VerificationMeta _quantityMeta = const VerificationMeta(
     'quantity',
@@ -778,7 +962,10 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
     depositoryFoodId,
     name,
     calories,
-    weight,
+    measurementValue,
+    measurementType,
+    price,
+    currency,
     quantity,
     consumedAt,
     version,
@@ -829,10 +1016,34 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
         calories.isAcceptableOrUnknown(data['calories']!, _caloriesMeta),
       );
     }
-    if (data.containsKey('weight')) {
+    if (data.containsKey('measurement_value')) {
       context.handle(
-        _weightMeta,
-        weight.isAcceptableOrUnknown(data['weight']!, _weightMeta),
+        _measurementValueMeta,
+        measurementValue.isAcceptableOrUnknown(
+          data['measurement_value']!,
+          _measurementValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('measurement_type')) {
+      context.handle(
+        _measurementTypeMeta,
+        measurementType.isAcceptableOrUnknown(
+          data['measurement_type']!,
+          _measurementTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
       );
     }
     if (data.containsKey('quantity')) {
@@ -917,9 +1128,21 @@ class $ConsumedFoodHistoryTable extends ConsumedFoodHistory
         DriftSqlType.double,
         data['${effectivePrefix}calories'],
       )!,
-      weight: attachedDatabase.typeMapping.read(
+      measurementValue: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}weight'],
+        data['${effectivePrefix}measurement_value'],
+      )!,
+      measurementType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}measurement_type'],
+      )!,
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}price'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
       )!,
       quantity: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
@@ -968,7 +1191,10 @@ class ConsumedFoodHistoryEntry extends DataClass
   final String? depositoryFoodId;
   final String name;
   final double calories;
-  final double weight;
+  final double measurementValue;
+  final String measurementType;
+  final double price;
+  final String currency;
   final double quantity;
   final DateTime consumedAt;
   final int version;
@@ -982,7 +1208,10 @@ class ConsumedFoodHistoryEntry extends DataClass
     this.depositoryFoodId,
     required this.name,
     required this.calories,
-    required this.weight,
+    required this.measurementValue,
+    required this.measurementType,
+    required this.price,
+    required this.currency,
     required this.quantity,
     required this.consumedAt,
     required this.version,
@@ -1001,7 +1230,10 @@ class ConsumedFoodHistoryEntry extends DataClass
     }
     map['name'] = Variable<String>(name);
     map['calories'] = Variable<double>(calories);
-    map['weight'] = Variable<double>(weight);
+    map['measurement_value'] = Variable<double>(measurementValue);
+    map['measurement_type'] = Variable<String>(measurementType);
+    map['price'] = Variable<double>(price);
+    map['currency'] = Variable<String>(currency);
     map['quantity'] = Variable<double>(quantity);
     map['consumed_at'] = Variable<DateTime>(consumedAt);
     map['version'] = Variable<int>(version);
@@ -1023,7 +1255,10 @@ class ConsumedFoodHistoryEntry extends DataClass
           : Value(depositoryFoodId),
       name: Value(name),
       calories: Value(calories),
-      weight: Value(weight),
+      measurementValue: Value(measurementValue),
+      measurementType: Value(measurementType),
+      price: Value(price),
+      currency: Value(currency),
       quantity: Value(quantity),
       consumedAt: Value(consumedAt),
       version: Value(version),
@@ -1047,7 +1282,10 @@ class ConsumedFoodHistoryEntry extends DataClass
       depositoryFoodId: serializer.fromJson<String?>(json['depositoryFoodId']),
       name: serializer.fromJson<String>(json['name']),
       calories: serializer.fromJson<double>(json['calories']),
-      weight: serializer.fromJson<double>(json['weight']),
+      measurementValue: serializer.fromJson<double>(json['measurementValue']),
+      measurementType: serializer.fromJson<String>(json['measurementType']),
+      price: serializer.fromJson<double>(json['price']),
+      currency: serializer.fromJson<String>(json['currency']),
       quantity: serializer.fromJson<double>(json['quantity']),
       consumedAt: serializer.fromJson<DateTime>(json['consumedAt']),
       version: serializer.fromJson<int>(json['version']),
@@ -1066,7 +1304,10 @@ class ConsumedFoodHistoryEntry extends DataClass
       'depositoryFoodId': serializer.toJson<String?>(depositoryFoodId),
       'name': serializer.toJson<String>(name),
       'calories': serializer.toJson<double>(calories),
-      'weight': serializer.toJson<double>(weight),
+      'measurementValue': serializer.toJson<double>(measurementValue),
+      'measurementType': serializer.toJson<String>(measurementType),
+      'price': serializer.toJson<double>(price),
+      'currency': serializer.toJson<String>(currency),
       'quantity': serializer.toJson<double>(quantity),
       'consumedAt': serializer.toJson<DateTime>(consumedAt),
       'version': serializer.toJson<int>(version),
@@ -1083,7 +1324,10 @@ class ConsumedFoodHistoryEntry extends DataClass
     Value<String?> depositoryFoodId = const Value.absent(),
     String? name,
     double? calories,
-    double? weight,
+    double? measurementValue,
+    String? measurementType,
+    double? price,
+    String? currency,
     double? quantity,
     DateTime? consumedAt,
     int? version,
@@ -1099,7 +1343,10 @@ class ConsumedFoodHistoryEntry extends DataClass
         : this.depositoryFoodId,
     name: name ?? this.name,
     calories: calories ?? this.calories,
-    weight: weight ?? this.weight,
+    measurementValue: measurementValue ?? this.measurementValue,
+    measurementType: measurementType ?? this.measurementType,
+    price: price ?? this.price,
+    currency: currency ?? this.currency,
     quantity: quantity ?? this.quantity,
     consumedAt: consumedAt ?? this.consumedAt,
     version: version ?? this.version,
@@ -1119,7 +1366,14 @@ class ConsumedFoodHistoryEntry extends DataClass
           : this.depositoryFoodId,
       name: data.name.present ? data.name.value : this.name,
       calories: data.calories.present ? data.calories.value : this.calories,
-      weight: data.weight.present ? data.weight.value : this.weight,
+      measurementValue: data.measurementValue.present
+          ? data.measurementValue.value
+          : this.measurementValue,
+      measurementType: data.measurementType.present
+          ? data.measurementType.value
+          : this.measurementType,
+      price: data.price.present ? data.price.value : this.price,
+      currency: data.currency.present ? data.currency.value : this.currency,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       consumedAt: data.consumedAt.present
           ? data.consumedAt.value
@@ -1144,7 +1398,10 @@ class ConsumedFoodHistoryEntry extends DataClass
           ..write('depositoryFoodId: $depositoryFoodId, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
-          ..write('weight: $weight, ')
+          ..write('measurementValue: $measurementValue, ')
+          ..write('measurementType: $measurementType, ')
+          ..write('price: $price, ')
+          ..write('currency: $currency, ')
           ..write('quantity: $quantity, ')
           ..write('consumedAt: $consumedAt, ')
           ..write('version: $version, ')
@@ -1163,7 +1420,10 @@ class ConsumedFoodHistoryEntry extends DataClass
     depositoryFoodId,
     name,
     calories,
-    weight,
+    measurementValue,
+    measurementType,
+    price,
+    currency,
     quantity,
     consumedAt,
     version,
@@ -1181,7 +1441,10 @@ class ConsumedFoodHistoryEntry extends DataClass
           other.depositoryFoodId == this.depositoryFoodId &&
           other.name == this.name &&
           other.calories == this.calories &&
-          other.weight == this.weight &&
+          other.measurementValue == this.measurementValue &&
+          other.measurementType == this.measurementType &&
+          other.price == this.price &&
+          other.currency == this.currency &&
           other.quantity == this.quantity &&
           other.consumedAt == this.consumedAt &&
           other.version == this.version &&
@@ -1198,7 +1461,10 @@ class ConsumedFoodHistoryCompanion
   final Value<String?> depositoryFoodId;
   final Value<String> name;
   final Value<double> calories;
-  final Value<double> weight;
+  final Value<double> measurementValue;
+  final Value<String> measurementType;
+  final Value<double> price;
+  final Value<String> currency;
   final Value<double> quantity;
   final Value<DateTime> consumedAt;
   final Value<int> version;
@@ -1213,7 +1479,10 @@ class ConsumedFoodHistoryCompanion
     this.depositoryFoodId = const Value.absent(),
     this.name = const Value.absent(),
     this.calories = const Value.absent(),
-    this.weight = const Value.absent(),
+    this.measurementValue = const Value.absent(),
+    this.measurementType = const Value.absent(),
+    this.price = const Value.absent(),
+    this.currency = const Value.absent(),
     this.quantity = const Value.absent(),
     this.consumedAt = const Value.absent(),
     this.version = const Value.absent(),
@@ -1229,7 +1498,10 @@ class ConsumedFoodHistoryCompanion
     this.depositoryFoodId = const Value.absent(),
     required String name,
     this.calories = const Value.absent(),
-    this.weight = const Value.absent(),
+    this.measurementValue = const Value.absent(),
+    this.measurementType = const Value.absent(),
+    this.price = const Value.absent(),
+    this.currency = const Value.absent(),
     this.quantity = const Value.absent(),
     this.consumedAt = const Value.absent(),
     this.version = const Value.absent(),
@@ -1245,7 +1517,10 @@ class ConsumedFoodHistoryCompanion
     Expression<String>? depositoryFoodId,
     Expression<String>? name,
     Expression<double>? calories,
-    Expression<double>? weight,
+    Expression<double>? measurementValue,
+    Expression<String>? measurementType,
+    Expression<double>? price,
+    Expression<String>? currency,
     Expression<double>? quantity,
     Expression<DateTime>? consumedAt,
     Expression<int>? version,
@@ -1261,7 +1536,10 @@ class ConsumedFoodHistoryCompanion
       if (depositoryFoodId != null) 'depository_food_id': depositoryFoodId,
       if (name != null) 'name': name,
       if (calories != null) 'calories': calories,
-      if (weight != null) 'weight': weight,
+      if (measurementValue != null) 'measurement_value': measurementValue,
+      if (measurementType != null) 'measurement_type': measurementType,
+      if (price != null) 'price': price,
+      if (currency != null) 'currency': currency,
       if (quantity != null) 'quantity': quantity,
       if (consumedAt != null) 'consumed_at': consumedAt,
       if (version != null) 'version': version,
@@ -1279,7 +1557,10 @@ class ConsumedFoodHistoryCompanion
     Value<String?>? depositoryFoodId,
     Value<String>? name,
     Value<double>? calories,
-    Value<double>? weight,
+    Value<double>? measurementValue,
+    Value<String>? measurementType,
+    Value<double>? price,
+    Value<String>? currency,
     Value<double>? quantity,
     Value<DateTime>? consumedAt,
     Value<int>? version,
@@ -1295,7 +1576,10 @@ class ConsumedFoodHistoryCompanion
       depositoryFoodId: depositoryFoodId ?? this.depositoryFoodId,
       name: name ?? this.name,
       calories: calories ?? this.calories,
-      weight: weight ?? this.weight,
+      measurementValue: measurementValue ?? this.measurementValue,
+      measurementType: measurementType ?? this.measurementType,
+      price: price ?? this.price,
+      currency: currency ?? this.currency,
       quantity: quantity ?? this.quantity,
       consumedAt: consumedAt ?? this.consumedAt,
       version: version ?? this.version,
@@ -1323,8 +1607,17 @@ class ConsumedFoodHistoryCompanion
     if (calories.present) {
       map['calories'] = Variable<double>(calories.value);
     }
-    if (weight.present) {
-      map['weight'] = Variable<double>(weight.value);
+    if (measurementValue.present) {
+      map['measurement_value'] = Variable<double>(measurementValue.value);
+    }
+    if (measurementType.present) {
+      map['measurement_type'] = Variable<String>(measurementType.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<double>(price.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
     }
     if (quantity.present) {
       map['quantity'] = Variable<double>(quantity.value);
@@ -1363,7 +1656,10 @@ class ConsumedFoodHistoryCompanion
           ..write('depositoryFoodId: $depositoryFoodId, ')
           ..write('name: $name, ')
           ..write('calories: $calories, ')
-          ..write('weight: $weight, ')
+          ..write('measurementValue: $measurementValue, ')
+          ..write('measurementType: $measurementType, ')
+          ..write('price: $price, ')
+          ..write('currency: $currency, ')
           ..write('quantity: $quantity, ')
           ..write('consumedAt: $consumedAt, ')
           ..write('version: $version, ')
@@ -1962,7 +2258,10 @@ typedef $$DepositoryFoodsTableCreateCompanionBuilder =
       Value<String> uuid,
       required String name,
       Value<double> calories,
-      Value<double> weight,
+      Value<double> measurementValue,
+      Value<String> measurementType,
+      Value<double> price,
+      Value<String> currency,
       Value<int> version,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -1976,7 +2275,10 @@ typedef $$DepositoryFoodsTableUpdateCompanionBuilder =
       Value<String> uuid,
       Value<String> name,
       Value<double> calories,
-      Value<double> weight,
+      Value<double> measurementValue,
+      Value<String> measurementType,
+      Value<double> price,
+      Value<String> currency,
       Value<int> version,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -2010,8 +2312,23 @@ class $$DepositoryFoodsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get weight => $composableBuilder(
-    column: $table.weight,
+  ColumnFilters<double> get measurementValue => $composableBuilder(
+    column: $table.measurementValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get measurementType => $composableBuilder(
+    column: $table.measurementType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2070,8 +2387,23 @@ class $$DepositoryFoodsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get weight => $composableBuilder(
-    column: $table.weight,
+  ColumnOrderings<double> get measurementValue => $composableBuilder(
+    column: $table.measurementValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get measurementType => $composableBuilder(
+    column: $table.measurementType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2124,8 +2456,21 @@ class $$DepositoryFoodsTableAnnotationComposer
   GeneratedColumn<double> get calories =>
       $composableBuilder(column: $table.calories, builder: (column) => column);
 
-  GeneratedColumn<double> get weight =>
-      $composableBuilder(column: $table.weight, builder: (column) => column);
+  GeneratedColumn<double> get measurementValue => $composableBuilder(
+    column: $table.measurementValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get measurementType => $composableBuilder(
+    column: $table.measurementType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 
   GeneratedColumn<int> get version =>
       $composableBuilder(column: $table.version, builder: (column) => column);
@@ -2190,7 +2535,10 @@ class $$DepositoryFoodsTableTableManager
                 Value<String> uuid = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<double> calories = const Value.absent(),
-                Value<double> weight = const Value.absent(),
+                Value<double> measurementValue = const Value.absent(),
+                Value<String> measurementType = const Value.absent(),
+                Value<double> price = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2202,7 +2550,10 @@ class $$DepositoryFoodsTableTableManager
                 uuid: uuid,
                 name: name,
                 calories: calories,
-                weight: weight,
+                measurementValue: measurementValue,
+                measurementType: measurementType,
+                price: price,
+                currency: currency,
                 version: version,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2216,7 +2567,10 @@ class $$DepositoryFoodsTableTableManager
                 Value<String> uuid = const Value.absent(),
                 required String name,
                 Value<double> calories = const Value.absent(),
-                Value<double> weight = const Value.absent(),
+                Value<double> measurementValue = const Value.absent(),
+                Value<String> measurementType = const Value.absent(),
+                Value<double> price = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2228,7 +2582,10 @@ class $$DepositoryFoodsTableTableManager
                 uuid: uuid,
                 name: name,
                 calories: calories,
-                weight: weight,
+                measurementValue: measurementValue,
+                measurementType: measurementType,
+                price: price,
+                currency: currency,
                 version: version,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2277,7 +2634,10 @@ typedef $$ConsumedFoodHistoryTableCreateCompanionBuilder =
       Value<String?> depositoryFoodId,
       required String name,
       Value<double> calories,
-      Value<double> weight,
+      Value<double> measurementValue,
+      Value<String> measurementType,
+      Value<double> price,
+      Value<String> currency,
       Value<double> quantity,
       Value<DateTime> consumedAt,
       Value<int> version,
@@ -2294,7 +2654,10 @@ typedef $$ConsumedFoodHistoryTableUpdateCompanionBuilder =
       Value<String?> depositoryFoodId,
       Value<String> name,
       Value<double> calories,
-      Value<double> weight,
+      Value<double> measurementValue,
+      Value<String> measurementType,
+      Value<double> price,
+      Value<String> currency,
       Value<double> quantity,
       Value<DateTime> consumedAt,
       Value<int> version,
@@ -2335,8 +2698,23 @@ class $$ConsumedFoodHistoryTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get weight => $composableBuilder(
-    column: $table.weight,
+  ColumnFilters<double> get measurementValue => $composableBuilder(
+    column: $table.measurementValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get measurementType => $composableBuilder(
+    column: $table.measurementType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2410,8 +2788,23 @@ class $$ConsumedFoodHistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get weight => $composableBuilder(
-    column: $table.weight,
+  ColumnOrderings<double> get measurementValue => $composableBuilder(
+    column: $table.measurementValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get measurementType => $composableBuilder(
+    column: $table.measurementType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2479,8 +2872,21 @@ class $$ConsumedFoodHistoryTableAnnotationComposer
   GeneratedColumn<double> get calories =>
       $composableBuilder(column: $table.calories, builder: (column) => column);
 
-  GeneratedColumn<double> get weight =>
-      $composableBuilder(column: $table.weight, builder: (column) => column);
+  GeneratedColumn<double> get measurementValue => $composableBuilder(
+    column: $table.measurementValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get measurementType => $composableBuilder(
+    column: $table.measurementType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 
   GeneratedColumn<double> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
@@ -2560,7 +2966,10 @@ class $$ConsumedFoodHistoryTableTableManager
                 Value<String?> depositoryFoodId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<double> calories = const Value.absent(),
-                Value<double> weight = const Value.absent(),
+                Value<double> measurementValue = const Value.absent(),
+                Value<String> measurementType = const Value.absent(),
+                Value<double> price = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<double> quantity = const Value.absent(),
                 Value<DateTime> consumedAt = const Value.absent(),
                 Value<int> version = const Value.absent(),
@@ -2575,7 +2984,10 @@ class $$ConsumedFoodHistoryTableTableManager
                 depositoryFoodId: depositoryFoodId,
                 name: name,
                 calories: calories,
-                weight: weight,
+                measurementValue: measurementValue,
+                measurementType: measurementType,
+                price: price,
+                currency: currency,
                 quantity: quantity,
                 consumedAt: consumedAt,
                 version: version,
@@ -2592,7 +3004,10 @@ class $$ConsumedFoodHistoryTableTableManager
                 Value<String?> depositoryFoodId = const Value.absent(),
                 required String name,
                 Value<double> calories = const Value.absent(),
-                Value<double> weight = const Value.absent(),
+                Value<double> measurementValue = const Value.absent(),
+                Value<String> measurementType = const Value.absent(),
+                Value<double> price = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<double> quantity = const Value.absent(),
                 Value<DateTime> consumedAt = const Value.absent(),
                 Value<int> version = const Value.absent(),
@@ -2607,7 +3022,10 @@ class $$ConsumedFoodHistoryTableTableManager
                 depositoryFoodId: depositoryFoodId,
                 name: name,
                 calories: calories,
-                weight: weight,
+                measurementValue: measurementValue,
+                measurementType: measurementType,
+                price: price,
+                currency: currency,
                 quantity: quantity,
                 consumedAt: consumedAt,
                 version: version,

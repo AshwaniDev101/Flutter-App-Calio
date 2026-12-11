@@ -93,7 +93,10 @@ void main() {
       expect(foodFromIntName.uuid, '12345');
       expect(foodFromIntName.name, '100');
       expect(foodFromIntName.calories, 245.5);
-      expect(foodFromIntName.weight, 80.0);
+      expect(foodFromIntName.measurementValue, 80.0);
+      expect(foodFromIntName.measurementType, 'g');
+      expect(foodFromIntName.price, 0.0);
+      expect(foodFromIntName.currency, '₹');
       expect(foodFromIntName.version, 2);
       expect(foodFromIntName.cloudSyncStatus, 1);
 
@@ -124,7 +127,8 @@ void main() {
       expect(entry.depositoryFoodId, 'legacy-food-1');
       expect(entry.name, 'true');
       expect(entry.calories, 120.0);
-      expect(entry.weight, 50.0);
+      expect(entry.measurementValue, 50.0);
+      expect(entry.measurementType, 'g');
       expect(entry.quantity, 1.5);
       expect(entry.cloudSyncStatus, 1);
     });
@@ -217,7 +221,10 @@ void main() {
           depositoryFoodId: 'f-uuid-1',
           name: '100',
           calories: 250.0,
-          weight: 100.0,
+          measurementValue: 100.0,
+          measurementType: 'ml',
+          price: 45.0,
+          currency: '₹',
           quantity: 2.0,
           consumedAt: now,
           version: 1,
@@ -318,7 +325,10 @@ void main() {
           uuid: 'food-1',
           name: 'Greek Yogurt',
           calories: 130.0,
-          weight: 150.0,
+          measurementValue: 150.0,
+          measurementType: 'g',
+          price: 60.0,
+          currency: '₹',
           version: 1,
           createdAt: now,
           updatedAt: now,
@@ -333,7 +343,10 @@ void main() {
           depositoryFoodId: 'food-1',
           name: 'Greek Yogurt',
           calories: 130.0,
-          weight: 150.0,
+          measurementValue: 150.0,
+          measurementType: 'g',
+          price: 60.0,
+          currency: '₹',
           quantity: 1.0,
           consumedAt: now,
           version: 1,

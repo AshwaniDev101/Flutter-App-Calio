@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/dynamic_palette_colors.dart';
+import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/food_quantity_selector.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
@@ -151,8 +152,20 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
                     food.id,
                     food.name,
                     food.calories,
-                    food.weight,
-                    (id, name, cal, weight) => widget.viewModel.editFood(id, name, cal, weight),
+                    food.measurementValue,
+                    food.measurementType,
+                    food.price,
+                    food.currency,
+                    (id, name, cal, measurementValue, measurementType, price, currency) =>
+                        widget.viewModel.editFood(
+                      id,
+                      name,
+                      cal,
+                      measurementValue,
+                      measurementType,
+                      price,
+                      currency,
+                    ),
                   ),
                   onDelete: () => widget.viewModel.deleteFood(food.id),
                 ),
@@ -195,6 +208,13 @@ class _FoodCard extends StatelessWidget {
     final calSubTitle = showMultiplier
         ? '${trimTrailingZero(food.calories)} kcal x${trimTrailingZero(food.count)} = ${trimTrailingZero(food.calories * food.count)} kcal'
         : '${trimTrailingZero(food.calories)} kcal';
+    final currencySymbol = food.currency.trim().isNotEmpty
+        ? food.currency.trim()
+        : FoodInputPreferences.defaultCurrencySymbol;
+    final pricePart = food.price > 0
+        ? ' • $currencySymbol${trimTrailingZero(food.price)}'
+        : '';
+    final subTitle = '$calSubTitle$pricePart';
 
     return GestureDetector(
       onSecondaryTapDown: (details) => EditDeleteOptionMenuWidget.show(
@@ -246,9 +266,10 @@ class _FoodCard extends StatelessWidget {
                                 color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
                               ),
                             ),
-                            if (food.weight > 0)
+                            if (food.measurementValue > 0)
                               TextSpan(
-                                text: ' (${trimTrailingZero(food.weight)}g)',
+                                text:
+                                    ' (${FoodInputPreferences.formatMeasurement(trimTrailingZero(food.measurementValue), food.measurementType)})',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w400,
@@ -265,7 +286,7 @@ class _FoodCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        calSubTitle,
+                        subTitle,
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,

@@ -136,7 +136,20 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
 
     final name = data['name'] as String? ?? '';
     final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-    final weight = (data['foodStats']?['weight'] as num?)?.toDouble() ?? (data['weight'] as num?)?.toDouble() ?? 0.0;
+    final measurementValue = (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
+        (data['foodStats']?['weight'] as num?)?.toDouble() ??
+        (data['measurementValue'] as num?)?.toDouble() ??
+        (data['weight'] as num?)?.toDouble() ??
+        0.0;
+    final measurementType = (data['foodStats']?['measurementType'] as String?) ??
+        (data['measurementType'] as String?) ??
+        'g';
+    final price = (data['foodStats']?['price'] as num?)?.toDouble() ??
+        (data['price'] as num?)?.toDouble() ??
+        0.0;
+    final currency = (data['foodStats']?['currency'] as String?) ??
+        (data['currency'] as String?) ??
+        '₹';
     final DateTime? deletedAt = TimestampHelper.parseToDateTime(data['deletedAt']);
 
     // Skip redundant database writes if local record is already identical
@@ -144,7 +157,10 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
         existing.cloudSyncStatus == 0 &&
         existing.name == name &&
         existing.calories == calories &&
-        existing.weight == weight &&
+        existing.measurementValue == measurementValue &&
+        existing.measurementType == measurementType &&
+        existing.price == price &&
+        existing.currency == currency &&
         existing.deletedAt == deletedAt) {
       return;
     }
@@ -155,7 +171,10 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
       uuid: Value(uuid),
       name: Value(name),
       calories: Value(calories),
-      weight: Value(weight),
+      measurementValue: Value(measurementValue),
+      measurementType: Value(measurementType),
+      price: Value(price),
+      currency: Value(currency),
       deletedAt: Value(deletedAt),
       isHardDeleted: const Value(false),
       cloudSyncStatus: const Value(0),

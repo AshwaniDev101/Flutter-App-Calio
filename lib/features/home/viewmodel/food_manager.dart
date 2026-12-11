@@ -14,14 +14,20 @@ class FoodItemDisplay {
   final String id;
   final String name;
   final double calories;
-  final double weight;
+  final double measurementValue;
+  final String measurementType;
+  final double price;
+  final String currency;
   final double count;
 
   FoodItemDisplay({
     required this.id,
     required this.name,
     required this.calories,
-    required this.weight,
+    required this.measurementValue,
+    required this.measurementType,
+    required this.price,
+    required this.currency,
     required this.count,
   });
 
@@ -29,14 +35,20 @@ class FoodItemDisplay {
     String? id,
     String? name,
     double? calories,
-    double? weight,
+    double? measurementValue,
+    String? measurementType,
+    double? price,
+    String? currency,
     double? count,
   }) {
     return FoodItemDisplay(
       id: id ?? this.id,
       name: name ?? this.name,
       calories: calories ?? this.calories,
-      weight: weight ?? this.weight,
+      measurementValue: measurementValue ?? this.measurementValue,
+      measurementType: measurementType ?? this.measurementType,
+      price: price ?? this.price,
+      currency: currency ?? this.currency,
       count: count ?? this.count,
     );
   }
@@ -82,7 +94,10 @@ class FoodManager {
               id: dFood.uuid,
               name: dFood.name,
               calories: dFood.calories,
-              weight: dFood.weight,
+              measurementValue: dFood.measurementValue,
+              measurementType: dFood.measurementType,
+              price: dFood.price,
+              currency: dFood.currency,
               count: count,
             ),
           );
@@ -101,7 +116,10 @@ class FoodManager {
       if (a[i].id != b[i].id ||
           a[i].count != b[i].count ||
           a[i].calories != b[i].calories ||
-          a[i].weight != b[i].weight ||
+          a[i].measurementValue != b[i].measurementValue ||
+          a[i].measurementType != b[i].measurementType ||
+          a[i].price != b[i].price ||
+          a[i].currency != b[i].currency ||
           a[i].name != b[i].name) {
         return false;
       }
@@ -125,9 +143,27 @@ class FoodManager {
     return _foodStatsHistoryRepository.watchCurrentDayDashboardFoodStats(dateTime);
   }
 
-  void addToAvailableFood(String uuid, String name, double calories, double weight) async {
-    AppLogger.d("FoodManager: Added new depository food item '$name' ($weight g) with $calories kcal (id: $uuid)");
-    await _depositoryFoodRepository.addToDepositoryFoodList(uuid, name, calories, weight);
+  void addToAvailableFood(
+    String uuid,
+    String name,
+    double calories,
+    double measurementValue,
+    String measurementType,
+    double price,
+    String currency,
+  ) async {
+    AppLogger.d(
+      "FoodManager: Added new depository food item '$name' ($measurementValue $measurementType, $currency$price) with $calories kcal (id: $uuid)",
+    );
+    await _depositoryFoodRepository.addToDepositoryFoodList(
+      uuid,
+      name,
+      calories,
+      measurementValue,
+      measurementType,
+      price,
+      currency,
+    );
     onDataChanged?.call();
   }
 
@@ -138,7 +174,10 @@ class FoodManager {
       depositoryFoodId: item.id,
       name: item.name,
       itemCalories: item.calories,
-      itemWeight: item.weight,
+      itemMeasurementValue: item.measurementValue,
+      itemMeasurementType: item.measurementType,
+      itemPrice: item.price,
+      itemCurrency: item.currency,
       deltaCount: deltaCount,
       date: dateTime,
     );
@@ -174,9 +213,27 @@ class FoodManager {
     return _depositoryFoodRepository.watchTrashDepositoryFoodList();
   }
 
-  void updateAvailableFood(String id, String name, double calories, double weight) async {
-    AppLogger.d("FoodManager: Updated food item '$name' to $calories kcal, $weight g (id: $id)");
-    await _depositoryFoodRepository.updateToDepositoryFoodList(id, name, calories, weight);
+  void updateAvailableFood(
+    String id,
+    String name,
+    double calories,
+    double measurementValue,
+    String measurementType,
+    double price,
+    String currency,
+  ) async {
+    AppLogger.d(
+      "FoodManager: Updated food item '$name' to $calories kcal, $measurementValue $measurementType, $currency$price (id: $id)",
+    );
+    await _depositoryFoodRepository.updateToDepositoryFoodList(
+      id,
+      name,
+      calories,
+      measurementValue,
+      measurementType,
+      price,
+      currency,
+    );
     onDataChanged?.call();
   }
 }

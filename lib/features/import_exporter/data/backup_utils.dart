@@ -432,7 +432,11 @@ class BackupUtils {
     map['name'] = _sanitizeName(map['name'], 'Untitled Food');
 
     map['calories'] = _parseDouble(map['calories'], 0.0);
-    map['weight'] = _parseDouble(map['weight'], 0.0);
+    map['measurementValue'] =
+        _parseDouble(map['measurementValue'] ?? map['weight'], 0.0);
+    map['measurementType'] = _nonEmptyString(map['measurementType']) ?? 'g';
+    map['price'] = _parseDouble(map['price'], 0.0);
+    map['currency'] = _nonEmptyString(map['currency']) ?? '₹';
     map['version'] = _parseInt(map['version'], 0);
 
     map['createdAt'] = parseToIso8601String(map['createdAt']) ?? nowIso;
@@ -455,7 +459,11 @@ class BackupUtils {
     map['name'] = _sanitizeName(map['name'], 'Consumed Item');
 
     map['calories'] = _parseDouble(map['calories'], 0.0);
-    map['weight'] = _parseDouble(map['weight'], 0.0);
+    map['measurementValue'] =
+        _parseDouble(map['measurementValue'] ?? map['weight'], 0.0);
+    map['measurementType'] = _nonEmptyString(map['measurementType']) ?? 'g';
+    map['price'] = _parseDouble(map['price'], 0.0);
+    map['currency'] = _nonEmptyString(map['currency']) ?? '₹';
     map['quantity'] = _parseDouble(map['quantity'], 1.0);
     map['consumedAt'] =
         parseToIso8601String(map['consumedAt']) ??

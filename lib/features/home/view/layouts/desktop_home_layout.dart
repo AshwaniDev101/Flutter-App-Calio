@@ -408,7 +408,8 @@ class DesktopHomeLayout extends StatelessWidget {
                     onPressed: () {
                       DietFoodDialog.add(
                         context,
-                        (id, name, cal, weight) => vm.addFood(id, name, cal, weight),
+                        (id, name, cal, measurementValue, measurementType, price, currency) =>
+                            vm.addFood(id, name, cal, measurementValue, measurementType, price, currency),
                       );
                     },
                     tooltip: 'Add food item',
