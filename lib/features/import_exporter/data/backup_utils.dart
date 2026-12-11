@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/logger.dart';
 import '../../../database/drift/local_database.dart';
 
 class BackupPreviewResult {
@@ -9,12 +10,14 @@ class BackupPreviewResult {
   final int goalRulesCount;
   final DateTime? exportedAt;
   final String? appName;
+  final String? parseError;
   final List<Map<String, dynamic>> rawGlobalFoodMaps;
   final List<Map<String, dynamic>> rawHistoryMaps;
   final List<Map<String, dynamic>> rawGoalRuleMaps;
   final Map<String, dynamic>? rawUserSettings;
 
   bool get hasUserSettings => rawUserSettings != null;
+  bool get isValid => parseError == null;
 
   BackupPreviewResult({
     required this.globalFoodsCount,
@@ -22,6 +25,7 @@ class BackupPreviewResult {
     this.goalRulesCount = 0,
     this.exportedAt,
     this.appName,
+    this.parseError,
     required this.rawGlobalFoodMaps,
     required this.rawHistoryMaps,
     this.rawGoalRuleMaps = const [],
@@ -30,6 +34,8 @@ class BackupPreviewResult {
 }
 
 class BackupUtils {
+  static const int _maxNameLength = 255;
+
   /// Converts string, epoch int/double, or DateTime into DateTime
   static DateTime? parseToDateTime(dynamic input) {
     if (input == null) return null;
@@ -38,6 +44,7 @@ class BackupUtils {
       return DateTime.fromMillisecondsSinceEpoch(input, isUtc: true);
     }
     if (input is double) {
+      if (input.isNaN || input.isInfinite) return null;
       return DateTime.fromMillisecondsSinceEpoch(input.toInt(), isUtc: true);
     }
     if (input is String) {
@@ -59,68 +66,92 @@ class BackupUtils {
     return dt?.toUtc().toIso8601String();
   }
 
+  static String _stripUtf8Bom(String input) {
+    if (input.startsWith('\uFEFF')) {
+      return input.substring(1);
+    }
+    return input;
+  }
+
   /// Inspects raw backup file content and returns structured preview info
-  static BackupPreviewResult inspectBackupFile(String fileString, String fileExtension) {
+  static BackupPreviewResult inspectBackupFile(
+    String fileString,
+    String fileExtension,
+  ) {
+    final cleanedInput = _stripUtf8Bom(fileString);
     List<Map<String, dynamic>> rawGlobalFoodMaps = [];
     List<Map<String, dynamic>> rawHistoryMaps = [];
     List<Map<String, dynamic>> rawGoalRuleMaps = [];
     Map<String, dynamic>? rawUserSettings;
     DateTime? exportedAt;
     String? appName;
+    String? parseError;
 
     final ext = fileExtension.toLowerCase().replaceAll('.', '');
 
     if (ext == 'json') {
       try {
-        final decoded = jsonDecode(fileString);
+        final decoded = jsonDecode(cleanedInput);
         if (decoded is Map<String, dynamic>) {
           appName = decoded['appName']?.toString();
           exportedAt = parseToDateTime(decoded['exportedAt']);
 
           if (decoded['globalFoods'] is List) {
             rawGlobalFoodMaps = (decoded['globalFoods'] as List)
-                .whereType<Map<String, dynamic>>()
+                .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           }
           if (decoded['consumedFoodHistory'] is List) {
             rawHistoryMaps = (decoded['consumedFoodHistory'] as List)
-                .whereType<Map<String, dynamic>>()
+                .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           } else if (decoded['data'] is List) {
             rawHistoryMaps = (decoded['data'] as List)
-                .whereType<Map<String, dynamic>>()
+                .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           }
           if (decoded['calorieGoalHistory'] is List) {
             rawGoalRuleMaps = (decoded['calorieGoalHistory'] as List)
-                .whereType<Map<String, dynamic>>()
+                .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           }
-          if (decoded['userSettings'] is Map<String, dynamic>) {
+          if (decoded['userSettings'] is Map) {
             rawUserSettings =
                 Map<String, dynamic>.from(decoded['userSettings'] as Map);
           }
         } else if (decoded is List) {
           rawHistoryMaps = decoded
-              .whereType<Map<String, dynamic>>()
+              .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList();
+        } else {
+          parseError = 'Invalid JSON root structure.';
         }
-      } catch (_) {}
+      } catch (e) {
+        parseError = 'Invalid JSON backup file: $e';
+      }
     } else if (ext == 'csv') {
-      final csvMaps = parseCsvToMaps(fileString);
+      final csvMaps = parseCsvToMaps(cleanedInput);
       if (csvMaps.isNotEmpty) {
         final firstKeys = csvMaps.first.keys.toSet();
-        if (firstKeys.contains('quantity') || firstKeys.contains('consumedAt') || firstKeys.contains('globalFoodId') || firstKeys.contains('depositoryFoodId')) {
+        if (firstKeys.contains('effectiveDate') &&
+            firstKeys.contains('minimumGoalCalories')) {
+          rawGoalRuleMaps = csvMaps;
+        } else if (firstKeys.contains('quantity') ||
+            firstKeys.contains('consumedAt') ||
+            firstKeys.contains('globalFoodId') ||
+            firstKeys.contains('depositoryFoodId')) {
           rawHistoryMaps = csvMaps;
         } else {
           rawGlobalFoodMaps = csvMaps;
         }
       }
+    } else {
+      parseError = 'Unsupported file format ".$ext". Please select a .json or .csv file.';
     }
 
     return BackupPreviewResult(
@@ -129,6 +160,7 @@ class BackupUtils {
       goalRulesCount: rawGoalRuleMaps.length,
       exportedAt: exportedAt,
       appName: appName,
+      parseError: parseError,
       rawGlobalFoodMaps: rawGlobalFoodMaps,
       rawHistoryMaps: rawHistoryMaps,
       rawGoalRuleMaps: rawGoalRuleMaps,
@@ -169,17 +201,18 @@ class BackupUtils {
 
   /// RFC-4180 compliant CSV Parser handling quotes, escaped quotes, and multiline cells
   static List<List<String>> parseCsvToRows(String input) {
+    final cleaned = _stripUtf8Bom(input);
     final rows = <List<String>>[];
     final currentCell = StringBuffer();
     final currentRow = <String>[];
     bool inQuotes = false;
 
-    for (int i = 0; i < input.length; i++) {
-      final char = input[i];
+    for (int i = 0; i < cleaned.length; i++) {
+      final char = cleaned[i];
 
       if (inQuotes) {
         if (char == '"') {
-          if (i + 1 < input.length && input[i + 1] == '"') {
+          if (i + 1 < cleaned.length && cleaned[i + 1] == '"') {
             currentCell.write('"');
             i++; // Skip escaped quote
           } else {
@@ -195,7 +228,7 @@ class BackupUtils {
           currentRow.add(currentCell.toString());
           currentCell.clear();
         } else if (char == '\n' || char == '\r') {
-          if (char == '\r' && i + 1 < input.length && input[i + 1] == '\n') {
+          if (char == '\r' && i + 1 < cleaned.length && cleaned[i + 1] == '\n') {
             i++;
           }
           currentRow.add(currentCell.toString());
@@ -232,6 +265,7 @@ class BackupUtils {
       final row = rows[i];
       final Map<String, dynamic> rowMap = {};
       for (int j = 0; j < headers.length; j++) {
+        if (headers[j].isEmpty) continue;
         if (j < row.length) {
           String val = row[j];
           String trimmedVal = val.trim();
@@ -251,7 +285,7 @@ class BackupUtils {
           }
         }
       }
-      if (rowMap.isNotEmpty) {
+      if (rowMap.isNotEmpty && rowMap.values.any((v) => v != null)) {
         results.add(rowMap);
       }
     }
@@ -295,9 +329,9 @@ class BackupUtils {
     final Map<String, String> uuidRemap = {};
 
     for (var fMap in foodMaps) {
-      final oldUuid = fMap['uuid']?.toString();
+      final oldUuid = _nonEmptyString(fMap['uuid']);
       final newUuid = const Uuid().v4();
-      if (oldUuid != null && oldUuid.isNotEmpty) {
+      if (oldUuid != null) {
         uuidRemap[oldUuid] = newUuid;
       }
       fMap['uuid'] = newUuid;
@@ -305,9 +339,12 @@ class BackupUtils {
 
     for (var hMap in historyMaps) {
       hMap['uuid'] = const Uuid().v4();
-      final oldGlobalId = hMap['depositoryFoodId']?.toString() ?? hMap['globalFoodId']?.toString();
+      final oldGlobalId = _nonEmptyString(hMap['depositoryFoodId']) ??
+          _nonEmptyString(hMap['globalFoodId']);
       if (oldGlobalId != null && uuidRemap.containsKey(oldGlobalId)) {
         hMap['depositoryFoodId'] = uuidRemap[oldGlobalId];
+      } else if (oldGlobalId != null) {
+        hMap['depositoryFoodId'] = oldGlobalId;
       }
     }
   }
@@ -321,22 +358,89 @@ class BackupUtils {
     return dtA.compareTo(dtB);
   }
 
+  static String? _nonEmptyString(dynamic value) {
+    if (value == null) return null;
+    final str = value.toString().trim();
+    if (str.isEmpty || str == 'null') return null;
+    return str;
+  }
+
+  static String _sanitizeName(dynamic value, String fallback) {
+    final str = _nonEmptyString(value);
+    if (str == null) return fallback;
+    if (str.length > _maxNameLength) {
+      return str.substring(0, _maxNameLength);
+    }
+    return str;
+  }
+
+  static double _parseDouble(dynamic value, double fallback) {
+    if (value == null) return fallback;
+    double? parsed;
+    if (value is num) {
+      parsed = value.toDouble();
+    } else if (value is String) {
+      parsed = double.tryParse(value.trim());
+    }
+    if (parsed == null || parsed.isNaN || parsed.isInfinite) {
+      return fallback;
+    }
+    return parsed;
+  }
+
+  static int _parseInt(dynamic value, int fallback) {
+    if (value == null) return fallback;
+    if (value is int) return value;
+    if (value is num) {
+      if (value.isNaN || value.isInfinite) return fallback;
+      return value.toInt();
+    }
+    if (value is String) {
+      return int.tryParse(value.trim()) ?? fallback;
+    }
+    return fallback;
+  }
+
+  static bool _parseBool(dynamic value, bool fallback) {
+    if (value == null) return fallback;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1') return true;
+      if (normalized == 'false' || normalized == '0') return false;
+    }
+    return fallback;
+  }
+
+  static bool _isValidIsoDate(String value) {
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+    if (match == null) return false;
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+    final dt = DateTime.utc(year, month, day);
+    return dt.year == year && dt.month == month && dt.day == day;
+  }
+
   static DepositoryFood sanitizeDepositoryFood(Map<String, dynamic> rawMap) {
     final map = Map<String, dynamic>.from(rawMap);
     final nowIso = DateTime.now().toUtc().toIso8601String();
 
-    map['uuid'] ??= const Uuid().v4();
-    map['name'] ??= 'Untitled Food';
+    map['uuid'] = _nonEmptyString(map['uuid']) ?? const Uuid().v4();
+    map['name'] = _sanitizeName(map['name'], 'Untitled Food');
 
-    map['calories'] = (map['calories'] as num?)?.toDouble() ?? 0.0;
-    map['weight'] = (map['weight'] as num?)?.toDouble() ?? 0.0;
-    map['version'] = map['version'] is int ? map['version'] : int.tryParse(map['version']?.toString() ?? '') ?? 0;
+    map['calories'] = _parseDouble(map['calories'], 0.0);
+    map['weight'] = _parseDouble(map['weight'], 0.0);
+    map['version'] = _parseInt(map['version'], 0);
 
     map['createdAt'] = parseToIso8601String(map['createdAt']) ?? nowIso;
     map['updatedAt'] = parseToIso8601String(map['updatedAt']) ?? map['createdAt'];
     map['deletedAt'] = parseToIso8601String(map['deletedAt']);
-    map['isHardDeleted'] = map['isHardDeleted'] == true;
-    map['cloudSyncStatus'] = map['cloudSyncStatus'] is int ? map['cloudSyncStatus'] : int.tryParse(map['cloudSyncStatus']?.toString() ?? '') ?? 1;
+    map['isHardDeleted'] = _parseBool(map['isHardDeleted'], false);
+    // Mark imported items as pending cloud sync so restores/duplicates push to cloud.
+    map['cloudSyncStatus'] = 1;
 
     return DepositoryFood.fromJson(map);
   }
@@ -345,41 +449,92 @@ class BackupUtils {
     final map = Map<String, dynamic>.from(rawMap);
     final nowIso = DateTime.now().toUtc().toIso8601String();
 
-    map['uuid'] ??= const Uuid().v4();
-    map['depositoryFoodId'] = map['depositoryFoodId']?.toString() ?? map['globalFoodId']?.toString();
-    map['name'] ??= 'Consumed Item';
+    map['uuid'] = _nonEmptyString(map['uuid']) ?? const Uuid().v4();
+    map['depositoryFoodId'] = _nonEmptyString(map['depositoryFoodId']) ??
+        _nonEmptyString(map['globalFoodId']);
+    map['name'] = _sanitizeName(map['name'], 'Consumed Item');
 
-    map['calories'] = (map['calories'] as num?)?.toDouble() ?? 0.0;
-    map['weight'] = (map['weight'] as num?)?.toDouble() ?? 0.0;
-    map['quantity'] = (map['quantity'] as num?)?.toDouble() ?? 1.0;
-    map['consumedAt'] = parseToIso8601String(map['consumedAt']) ?? parseToIso8601String(map['createdAt']) ?? nowIso;
-    map['version'] = map['version'] is int ? map['version'] : int.tryParse(map['version']?.toString() ?? '') ?? 0;
+    map['calories'] = _parseDouble(map['calories'], 0.0);
+    map['weight'] = _parseDouble(map['weight'], 0.0);
+    map['quantity'] = _parseDouble(map['quantity'], 1.0);
+    map['consumedAt'] =
+        parseToIso8601String(map['consumedAt']) ??
+        parseToIso8601String(map['createdAt']) ??
+        nowIso;
+    map['version'] = _parseInt(map['version'], 0);
 
     map['createdAt'] = parseToIso8601String(map['createdAt']) ?? nowIso;
     map['updatedAt'] = parseToIso8601String(map['updatedAt']) ?? map['createdAt'];
     map['deletedAt'] = parseToIso8601String(map['deletedAt']);
-    map['isHardDeleted'] = map['isHardDeleted'] == true;
-    map['cloudSyncStatus'] = map['cloudSyncStatus'] is int ? map['cloudSyncStatus'] : int.tryParse(map['cloudSyncStatus']?.toString() ?? '') ?? 1;
+    map['isHardDeleted'] = _parseBool(map['isHardDeleted'], false);
+    map['cloudSyncStatus'] = 1;
 
     return ConsumedFoodHistoryEntry.fromJson(map);
   }
 
-  static CalorieGoalHistoryEntry sanitizeGoalRule(Map<String, dynamic> rawMap) {
+  static CalorieGoalHistoryEntry? trySanitizeGoalRule(
+    Map<String, dynamic> rawMap,
+  ) {
     final map = Map<String, dynamic>.from(rawMap);
     final nowIso = DateTime.now().toUtc().toIso8601String();
 
-    map['effectiveDate'] = (map['effectiveDate']?.toString().trim().isNotEmpty ?? false)
-        ? map['effectiveDate'].toString().trim()
-        : '1970-01-01';
-    map['minimumGoalCalories'] = (map['minimumGoalCalories'] as num?)?.toDouble() ?? 1500.0;
-    map['maximumGoalCalories'] = (map['maximumGoalCalories'] as num?)?.toDouble() ?? 1700.0;
-    map['exceededCalories'] = (map['exceededCalories'] as num?)?.toDouble() ?? 2500.0;
-    map['maxCalories'] = (map['maxCalories'] as num?)?.toDouble() ?? 3500.0;
+    final effectiveDate = _nonEmptyString(map['effectiveDate']) ?? '1970-01-01';
+    if (!_isValidIsoDate(effectiveDate)) {
+      AppLogger.w(
+        "BackupUtils: Skipped goal rule with invalid effectiveDate '$effectiveDate'.",
+      );
+      return null;
+    }
+
+    final minGoal = _parseDouble(map['minimumGoalCalories'], double.nan);
+    final maxGoal = _parseDouble(map['maximumGoalCalories'], double.nan);
+    final exceeded = _parseDouble(map['exceededCalories'], double.nan);
+    final maxCal = _parseDouble(map['maxCalories'], double.nan);
+
+    if (minGoal.isNaN ||
+        maxGoal.isNaN ||
+        exceeded.isNaN ||
+        maxCal.isNaN ||
+        minGoal <= 0 ||
+        minGoal >= maxGoal ||
+        maxGoal >= exceeded ||
+        exceeded >= maxCal) {
+      AppLogger.w(
+        "BackupUtils: Skipped invalid goal rule for '$effectiveDate' ($minGoal, $maxGoal, $exceeded, $maxCal).",
+      );
+      return null;
+    }
+
+    map['effectiveDate'] = effectiveDate;
+    map['minimumGoalCalories'] = minGoal;
+    map['maximumGoalCalories'] = maxGoal;
+    map['exceededCalories'] = exceeded;
+    map['maxCalories'] = maxCal;
     map['updatedAt'] = parseToIso8601String(map['updatedAt']) ?? nowIso;
-    map['cloudSyncStatus'] = map['cloudSyncStatus'] is int
-        ? map['cloudSyncStatus']
-        : int.tryParse(map['cloudSyncStatus']?.toString() ?? '') ?? 1;
+    map['cloudSyncStatus'] = 1;
 
     return CalorieGoalHistoryEntry.fromJson(map);
+  }
+
+  static CalorieGoalHistoryEntry sanitizeGoalRule(Map<String, dynamic> rawMap) {
+    final validated = trySanitizeGoalRule(rawMap);
+    if (validated != null) return validated;
+
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final candidateDate = _nonEmptyString(rawMap['effectiveDate']);
+    final effectiveDate =
+        (candidateDate != null && _isValidIsoDate(candidateDate))
+            ? candidateDate
+            : '1970-01-01';
+
+    return CalorieGoalHistoryEntry.fromJson({
+      'effectiveDate': effectiveDate,
+      'minimumGoalCalories': 1500.0,
+      'maximumGoalCalories': 1700.0,
+      'exceededCalories': 2500.0,
+      'maxCalories': 3500.0,
+      'updatedAt': parseToIso8601String(rawMap['updatedAt']) ?? nowIso,
+      'cloudSyncStatus': 1,
+    });
   }
 }

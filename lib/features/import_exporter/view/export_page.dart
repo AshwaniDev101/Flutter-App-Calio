@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/utils/logger.dart';
+import '../../../database/drift/calorie_goal_history/calorie_goal_history_dao.dart';
 import '../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
 import '../../../database/drift/depository_foods/depository_foods_dao.dart';
 import '../../../database/drift/local_database.dart';
@@ -23,6 +24,52 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   ExportScope _selectedScope = ExportScope.all;
   bool _isExporting = false;
 
+  String _formatExportSummary({
+    required int foodsCount,
+    required int historyCount,
+    required int goalRulesCount,
+    required bool includesUserSettings,
+  }) {
+    final parts = <String>[];
+    if (_selectedScope != ExportScope.historyOnly) {
+      parts.add('$foodsCount foods');
+    }
+    if (_selectedScope != ExportScope.foodsOnly) {
+      parts.add('$historyCount history entries');
+    }
+    if (_selectedFormat == ExportFormat.json &&
+        _selectedScope != ExportScope.foodsOnly &&
+        goalRulesCount > 0) {
+      parts.add('$goalRulesCount goal rules');
+    }
+    if (includesUserSettings) {
+      parts.add('user settings');
+    }
+    return '${parts.join(', ')} will be exported.';
+  }
+
+  String _formatSuccessMessage({
+    required int foodsCount,
+    required int historyCount,
+    required int goalRulesCount,
+    required bool hasUserSettings,
+  }) {
+    final parts = <String>[];
+    if (_selectedScope != ExportScope.historyOnly) {
+      parts.add('$foodsCount foods');
+    }
+    if (_selectedScope != ExportScope.foodsOnly) {
+      parts.add('$historyCount history entries');
+    }
+    if (goalRulesCount > 0) {
+      parts.add('$goalRulesCount goal rules');
+    }
+    if (hasUserSettings) {
+      parts.add('settings');
+    }
+    return 'Exported ${parts.join(', ')} successfully!';
+  }
+
   Future<void> _exportData() async {
     setState(() {
       _isExporting = true;
@@ -38,7 +85,9 @@ class _ExportPageState extends ConsumerState<ExportPage> {
       if (result.content.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No data available to export based on selected scope.')),
+            const SnackBar(
+              content: Text('No data available to export based on selected scope.'),
+            ),
           );
         }
         return;
@@ -59,13 +108,20 @@ class _ExportPageState extends ConsumerState<ExportPage> {
         return;
       }
 
-      AppLogger.d('ExportPage: Exported ${result.foodsCount} foods and ${result.historyCount} history items to $outputFile');
+      AppLogger.d(
+        'ExportPage: Exported ${result.foodsCount} foods, ${result.historyCount} history items, and ${result.goalRulesCount} goal rules to $outputFile',
+      );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Exported ${result.foodsCount} foods & ${result.historyCount} history entries successfully!',
+              _formatSuccessMessage(
+                foodsCount: result.foodsCount,
+                historyCount: result.historyCount,
+                goalRulesCount: result.goalRulesCount,
+                hasUserSettings: result.hasUserSettings,
+              ),
             ),
             backgroundColor: Colors.green.shade700,
           ),
@@ -94,7 +150,9 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   Widget build(BuildContext context) {
     final foodsDao = ref.watch(depositoryFoodsDaoProvider);
     final historyDao = ref.watch(consumedFoodHistoryDaoProvider);
+    final goalDao = ref.watch(calorieGoalHistoryDaoProvider);
     final theme = Theme.of(context);
+    final isCsv = _selectedFormat == ExportFormat.csv;
 
     if (_isExporting) {
       return const Center(
@@ -136,18 +194,19 @@ class _ExportPageState extends ConsumerState<ExportPage> {
             ),
             const SizedBox(height: 12),
             SegmentedButton<ExportScope>(
-              segments: const [
+              segments: [
                 ButtonSegment<ExportScope>(
                   value: ExportScope.all,
-                  label: Text('All Data'),
-                  icon: Icon(Icons.dataset_rounded),
+                  label: const Text('All Data'),
+                  icon: const Icon(Icons.dataset_rounded),
+                  enabled: !isCsv,
                 ),
-                ButtonSegment<ExportScope>(
+                const ButtonSegment<ExportScope>(
                   value: ExportScope.foodsOnly,
-                  label: Text('Foods Only'),
+                  label: Text('Food List Only'),
                   icon: Icon(Icons.restaurant_menu_rounded),
                 ),
-                ButtonSegment<ExportScope>(
+                const ButtonSegment<ExportScope>(
                   value: ExportScope.historyOnly,
                   label: Text('History Only'),
                   icon: Icon(Icons.history_rounded),
@@ -160,6 +219,15 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                 });
               },
             ),
+            if (isCsv) ...[
+              const SizedBox(height: 8),
+              Text(
+                'CSV exports one table at a time (Food List Only or History Only). Use JSON for All Data including goal history and settings.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 28),
 
             // 2. SELECT FORMAT
@@ -177,19 +245,27 @@ class _ExportPageState extends ConsumerState<ExportPage> {
               child: RadioGroup<ExportFormat>(
                 groupValue: _selectedFormat,
                 onChanged: (val) {
-                  if (val != null) setState(() => _selectedFormat = val);
+                  if (val != null) {
+                    setState(() {
+                      _selectedFormat = val;
+                      if (_selectedFormat == ExportFormat.csv &&
+                          _selectedScope == ExportScope.all) {
+                        _selectedScope = ExportScope.foodsOnly;
+                      }
+                    });
+                  }
                 },
-                child: Column(
-                  children: const [
+                child: const Column(
+                  children: [
                     RadioListTile<ExportFormat>(
                       title: Text('JSON (.json)', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text('Full structural backup containing foods catalog, consumed history logs, timestamps, and metadata. Recommended.'),
+                      subtitle: Text('Full structural backup containing foods catalog, consumed history logs, goal rules, settings, and metadata. Recommended.'),
                       value: ExportFormat.json,
                     ),
                     Divider(height: 1),
                     RadioListTile<ExportFormat>(
                       title: Text('CSV (.csv)', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text('Tabular format containing food catalog or history logs. Best for opening in Excel or Google Sheets.'),
+                      subtitle: Text('Tabular format containing Food List Only or History Only. Best for opening in Excel or Google Sheets.'),
                       value: ExportFormat.csv,
                     ),
                   ],
@@ -203,6 +279,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
               future: Future.wait([
                 foodsDao.getAllDepositoryFoods(),
                 historyDao.getAllConsumedFoods(),
+                goalDao.getAllRules(),
               ]),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
@@ -211,6 +288,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
 
                 final allFoods = snapshot.data![0] as List<DepositoryFood>;
                 final allHistory = snapshot.data![1] as List<ConsumedFoodHistoryEntry>;
+                final allGoalRules = snapshot.data![2] as List<CalorieGoalHistoryEntry>;
 
                 final activeFoods = _selectedScope == ExportScope.historyOnly
                     ? <DepositoryFood>[]
@@ -219,6 +297,13 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                 final activeHistory = _selectedScope == ExportScope.foodsOnly
                     ? <ConsumedFoodHistoryEntry>[]
                     : allHistory.where((h) => h.deletedAt == null && !h.isHardDeleted).toList();
+
+                final goalRulesCount =
+                    (_selectedFormat == ExportFormat.json && _selectedScope != ExportScope.foodsOnly)
+                        ? allGoalRules.length
+                        : 0;
+                final includesUserSettings =
+                    _selectedFormat == ExportFormat.json && _selectedScope == ExportScope.all;
 
                 return Container(
                   padding: const EdgeInsets.all(16),
@@ -241,9 +326,12 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${_selectedScope != ExportScope.historyOnly ? '${activeFoods.length} foods' : ''}'
-                              '${_selectedScope == ExportScope.all ? ' & ' : ''}'
-                              '${_selectedScope != ExportScope.foodsOnly ? '${activeHistory.length} history entries' : ''} will be exported.',
+                              _formatExportSummary(
+                                foodsCount: activeFoods.length,
+                                historyCount: activeHistory.length,
+                                goalRulesCount: goalRulesCount,
+                                includesUserSettings: includesUserSettings,
+                              ),
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),

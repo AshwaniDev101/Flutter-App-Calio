@@ -56,8 +56,13 @@ class _ImportPageState extends ConsumerState<ImportPage> {
           _selectedFile = file;
           _fileSize = computedSize;
           _previewResult = preview;
-          _statusMessage = null;
-          _isError = false;
+          if (preview?.parseError != null) {
+            _isError = true;
+            _statusMessage = preview!.parseError;
+          } else {
+            _statusMessage = null;
+            _isError = false;
+          }
         });
       }
     } catch (e) {
@@ -94,72 +99,28 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       }
 
       final fileString = utf8.decode(bytes);
-      final fileExt = _selectedFile!.extension?.toLowerCase();
+      final fileExt = _selectedFile!.extension ?? '';
+      final parsed = BackupUtils.inspectBackupFile(fileString, fileExt);
 
-      List<Map<String, dynamic>> rawFoodMaps = [];
-      List<Map<String, dynamic>> rawHistoryMaps = [];
-      List<Map<String, dynamic>> rawGoalRuleMaps = [];
-      Map<String, dynamic>? rawUserSettings;
-
-      if (fileExt == 'json') {
-        final decoded = jsonDecode(fileString);
-        if (decoded is Map<String, dynamic>) {
-          if (decoded['globalFoods'] is List) {
-            rawFoodMaps = (decoded['globalFoods'] as List)
-                .whereType<Map<String, dynamic>>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList();
-          }
-          if (decoded['consumedFoodHistory'] is List) {
-            rawHistoryMaps = (decoded['consumedFoodHistory'] as List)
-                .whereType<Map<String, dynamic>>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList();
-          } else if (decoded['data'] is List) {
-            rawHistoryMaps = (decoded['data'] as List)
-                .whereType<Map<String, dynamic>>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList();
-          }
-          if (decoded['calorieGoalHistory'] is List) {
-            rawGoalRuleMaps = (decoded['calorieGoalHistory'] as List)
-                .whereType<Map<String, dynamic>>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList();
-          }
-          if (decoded['userSettings'] is Map<String, dynamic>) {
-            rawUserSettings =
-                Map<String, dynamic>.from(decoded['userSettings'] as Map);
-          }
-        } else if (decoded is List) {
-          rawHistoryMaps = decoded
-              .whereType<Map<String, dynamic>>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        }
-      } else if (fileExt == 'csv') {
-        final csvMaps = BackupUtils.parseCsvToMaps(fileString);
-        if (csvMaps.isNotEmpty) {
-          final firstKeys = csvMaps.first.keys.toSet();
-          if (firstKeys.contains('quantity') || firstKeys.contains('consumedAt') || firstKeys.contains('globalFoodId')) {
-            rawHistoryMaps = csvMaps;
-          } else {
-            rawFoodMaps = csvMaps;
-          }
-        }
-      } else {
-        throw Exception("Unsupported file format. Please choose a .json or .csv file.");
+      if (parsed.parseError != null) {
+        throw Exception(parsed.parseError);
       }
+
+      final rawFoodMaps = parsed.rawGlobalFoodMaps;
+      final rawHistoryMaps = parsed.rawHistoryMaps;
+      final rawGoalRuleMaps = parsed.rawGoalRuleMaps;
+      final rawUserSettings = parsed.rawUserSettings;
 
       if (rawFoodMaps.isEmpty &&
           rawHistoryMaps.isEmpty &&
           rawGoalRuleMaps.isEmpty &&
           rawUserSettings == null) {
-        throw Exception("The selected file contains no foods or history records to restore.");
+        throw Exception("The selected file contains no records or settings to restore.");
       }
 
       setState(() {
-        _statusMessage = 'Restoring ${rawFoodMaps.length} foods & ${rawHistoryMaps.length} history records...';
+        _statusMessage =
+            'Restoring ${rawFoodMaps.length} foods & ${rawHistoryMaps.length} history records...';
       });
 
       final result = await ref.read(backupServiceProvider).executeImport(
@@ -171,7 +132,14 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         importAsDuplicates: _importAsDuplicates,
       );
 
-      final String successMsg = 'Successfully restored ${result.importedFoods} foods & ${result.importedHistory} history entries!';
+      final restoredParts = <String>[
+        '${result.importedFoods} foods',
+        '${result.importedHistory} history entries',
+        if (result.importedGoalRules > 0) '${result.importedGoalRules} goal rules',
+        if (result.restoredUserSettings) 'user settings',
+      ];
+      final String successMsg =
+          'Successfully restored ${restoredParts.join(', ')}!';
 
       setState(() {
         _isImporting = false;
@@ -220,6 +188,8 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasInvalidPreview =
+        _previewResult != null && !_previewResult!.isValid;
 
     return Center(
       child: ConstrainedBox(
@@ -290,7 +260,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             const SizedBox(height: 24),
 
             // PREVIEW CARD IF FILE SELECTED
-            if (_previewResult != null) ...[
+            if (_previewResult != null && _previewResult!.isValid) ...[
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -313,6 +283,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                           const SizedBox(height: 4),
                           Text(
                             'Contains ${_previewResult!.globalFoodsCount} Foods & ${_previewResult!.historyCount} History Entries'
+                            '${_previewResult!.goalRulesCount > 0 ? ' • ${_previewResult!.goalRulesCount} Goal Rules' : ''}'
                             '${_previewResult!.hasUserSettings ? ' • User Settings' : ''}'
                             '${_previewResult!.exportedAt != null ? ' • Exported ${_formatDate(_previewResult!.exportedAt!)}' : ''}',
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -425,7 +396,9 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             SizedBox(
               height: 52,
               child: FilledButton.icon(
-                onPressed: (_selectedFile == null || _isImporting) ? null : _processImport,
+                onPressed: (_selectedFile == null || _isImporting || hasInvalidPreview)
+                    ? null
+                    : _processImport,
                 icon: _isImporting
                     ? SizedBox(
                         width: 20,
