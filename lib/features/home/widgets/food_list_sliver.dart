@@ -139,6 +139,7 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
             delegate: SliverChildBuilderDelegate((context, index) {
               final food = filteredFoods[index];
               final barColor = context.dynamicPaletteColors.colorAtIndex(index);
+              final canDelete = widget.viewModel.canDeleteItem(food);
 
               return SlideTransition(
                 position: _slideAnimation,
@@ -156,18 +157,20 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
                     food.measurementType,
                     food.price,
                     food.currency,
-                    (id, name, cal, measurementValue, measurementType, price, currency) =>
+                    (id, name, cal, measurementValue, measurementType, price, currency, description) =>
                         widget.viewModel.editFood(
-                      id,
+                      food,
                       name,
                       cal,
                       measurementValue,
                       measurementType,
                       price,
                       currency,
+                      description: description,
                     ),
+                    initialDescription: food.description,
                   ),
-                  onDelete: () => widget.viewModel.deleteFood(food.id),
+                  onDelete: canDelete ? () => widget.viewModel.deleteFood(food) : null,
                 ),
               );
             }, childCount: filteredFoods.length),
@@ -188,7 +191,7 @@ class _FoodCard extends StatelessWidget {
   final Color barColor;
   final Function(double oldValue, double newValue, FoodItemDisplay item) onQuantityChange;
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   const _FoodCard({
     super.key,
@@ -199,22 +202,55 @@ class _FoodCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  String _formatEquation({
+    required double unitValue,
+    required double count,
+    required bool showMultiplier,
+    String prefix = '',
+    String suffix = '',
+  }) {
+    final unitStr = '$prefix${trimTrailingZero(unitValue)}$suffix';
+    if (!showMultiplier) return unitStr;
+
+    final countStr = trimTrailingZero(count);
+    final totalStr = '$prefix${trimTrailingZero(unitValue * count)}$suffix';
+    return '$unitStr x$countStr = $totalStr';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDeleted = food.name == 'Deleted';
     final theme = Theme.of(context);
     final showMultiplier = food.count > 1;
 
-    final calSubTitle = showMultiplier
-        ? '${trimTrailingZero(food.calories)} kcal x${trimTrailingZero(food.count)} = ${trimTrailingZero(food.calories * food.count)} kcal'
-        : '${trimTrailingZero(food.calories)} kcal';
+    final description = food.description
+        .replaceAll(RegExp(r'[\r\n]+'), ' ')
+        .trim();
+    final hasDescription = description.isNotEmpty;
+
+    final hasCalories = food.calories > 0;
+    final hasPrice = food.price > 0;
     final currencySymbol = food.currency.trim().isNotEmpty
         ? food.currency.trim()
         : FoodInputPreferences.defaultCurrencySymbol;
-    final pricePart = food.price > 0
-        ? ' • $currencySymbol${trimTrailingZero(food.price)}'
-        : '';
-    final subTitle = '$calSubTitle$pricePart';
+
+    final calText = hasCalories
+        ? _formatEquation(
+      unitValue: food.calories,
+      count: food.count,
+      showMultiplier: showMultiplier,
+      suffix: ' kcal',
+    )
+        : null;
+
+    final priceText = hasPrice
+        ? _formatEquation(
+      unitValue: food.price,
+      count: food.count,
+      showMultiplier: showMultiplier,
+      prefix: currencySymbol,
+    )
+        : null;
 
     return GestureDetector(
       onSecondaryTapDown: (details) => EditDeleteOptionMenuWidget.show(
@@ -237,56 +273,67 @@ class _FoodCard extends StatelessWidget {
               offset: const Offset(0, 1),
               blurRadius: 4,
               color: Colors.black.withValues(alpha: 0.03),
-            )
+            ),
           ],
         ),
-        child: IntrinsicHeight(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 5,
-                color: barColor,
-              ),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: food.name,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              decoration: isDeleted ? TextDecoration.lineThrough : null,
+                              color: isDeleted
+                                  ? theme.colorScheme.error
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          if (food.measurementValue > 0)
                             TextSpan(
-                              text: food.name,
+                              text:
+                              ' (${FoodInputPreferences.formatMeasurement(trimTrailingZero(food.measurementValue), food.measurementType)})',
                               style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w400,
                                 decoration: isDeleted ? TextDecoration.lineThrough : null,
-                                color: isDeleted ? theme.colorScheme.error : theme.colorScheme.onSurface,
+                                color: isDeleted
+                                    ? theme.colorScheme.error.withValues(alpha: 0.6)
+                                    : theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            if (food.measurementValue > 0)
-                              TextSpan(
-                                text:
-                                    ' (${FoodInputPreferences.formatMeasurement(trimTrailingZero(food.measurementValue), food.measurementType)})',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w400,
-                                  decoration: isDeleted ? TextDecoration.lineThrough : null,
-                                  color: isDeleted
-                                      ? theme.colorScheme.error.withValues(alpha: 0.6)
-                                      : theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
+                        ],
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                    if (hasDescription) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.78),
                         ),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
                       ),
+                    ],
+                    if (calText != null) ...[
                       const SizedBox(height: 3),
                       Text(
-                        subTitle,
+                        calText,
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -295,9 +342,23 @@ class _FoodCard extends StatelessWidget {
                         maxLines: 1,
                       ),
                     ],
-                  ),
+                    if (priceText != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        priceText,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: showMultiplier ? FontWeight.w500 : FontWeight.w400,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
               FoodQuantitySelector(
                 initialValue: food.count,
                 onChanged: (oldValue, newValue) => onQuantityChange(oldValue, newValue, food),
@@ -307,7 +368,6 @@ class _FoodCard extends StatelessWidget {
                 onEdit: onEdit,
                 onDelete: onDelete,
               ),
-              const SizedBox(width: 4),
             ],
           ),
         ),

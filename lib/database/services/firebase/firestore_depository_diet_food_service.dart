@@ -42,6 +42,9 @@ class FirestoreDepositoryDietFoodService {
         return DepositoryFood(
           uuid: doc.id,
           name: data['name'] ?? '',
+          description: (data['description'] as String?) ??
+              (data['foodStats']?['description'] as String?) ??
+              '',
           calories: (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0,
           measurementValue: (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
               (data['foodStats']?['weight'] as num?)?.toDouble() ??
@@ -73,6 +76,7 @@ class FirestoreDepositoryDietFoodService {
     String name,
     double calories,
     double measurementValue, {
+    String description = '',
     String measurementType = 'g',
     double price = 0.0,
     String currency = '₹',
@@ -82,6 +86,7 @@ class FirestoreDepositoryDietFoodService {
     AppLogger.d("FirestoreDepositoryDietFoodService: Adding depository food '$name' ($measurementValue $measurementType) with $calories kcal (id: $uuid)");
     await col.doc(uuid).set({
       'name': name,
+      'description': description,
       'foodStats': {
         'calories': calories,
         'measurementValue': measurementValue,
@@ -100,6 +105,7 @@ class FirestoreDepositoryDietFoodService {
     String name,
     double calories,
     double measurementValue, {
+    String description = '',
     String measurementType = 'g',
     double price = 0.0,
     String currency = '₹',
@@ -110,6 +116,7 @@ class FirestoreDepositoryDietFoodService {
     if (col == null) return;
     await col.doc(uuid).set({
       'name': name,
+      'description': description,
       'foodStats': {
         'calories': calories,
         'measurementValue': measurementValue,
@@ -195,6 +202,7 @@ class FirestoreDepositoryDietFoodService {
     String name,
     double calories,
     double measurementValue, {
+    String description = '',
     String measurementType = 'g',
     double price = 0.0,
     String currency = '₹',
@@ -204,6 +212,7 @@ class FirestoreDepositoryDietFoodService {
     AppLogger.d("FirestoreDepositoryDietFoodService: Updating depository food item '$name' (id: $id)");
     await col.doc(id).update({
       'name': name,
+      'description': description,
       'foodStats': {
         'calories': calories,
         'measurementValue': measurementValue,
@@ -220,6 +229,7 @@ class FirestoreDepositoryDietFoodService {
     String name,
     double calories,
     double measurementValue, {
+    String description = '',
     String measurementType = 'g',
     double price = 0.0,
     String currency = '₹',
@@ -229,6 +239,7 @@ class FirestoreDepositoryDietFoodService {
     AppLogger.d("FirestoreDepositoryDietFoodService: Upserting depository food item '$name' (id: $uuid)");
     await col.doc(uuid).set({
       'name': name,
+      'description': description,
       'foodStats': {
         'calories': calories,
         'measurementValue': measurementValue,

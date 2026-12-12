@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 class DepositoryFoods extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 255)();
+  TextColumn get description => text().withDefault(const Constant(''))();
   RealColumn get calories => real().withDefault(const Constant(0.0))();
   RealColumn get measurementValue => real().withDefault(const Constant(0.0))();
   TextColumn get measurementType => text().withDefault(const Constant('g'))();

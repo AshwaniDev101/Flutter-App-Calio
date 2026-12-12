@@ -125,6 +125,7 @@ class BackupService {
         final List<String> headers = [
           'uuid',
           'name',
+          'description',
           'calories',
           'measurementValue',
           'measurementType',
@@ -137,6 +138,7 @@ class BackupService {
         final List<Map<String, dynamic>> rows = foodsToExport.map((f) => {
           'uuid': f.uuid,
           'name': f.name,
+          'description': f.description,
           'calories': f.calories,
           'measurementValue': f.measurementValue,
           'measurementType': f.measurementType,
@@ -152,6 +154,7 @@ class BackupService {
           'uuid',
           'depositoryFoodId',
           'name',
+          'description',
           'calories',
           'measurementValue',
           'measurementType',
@@ -167,6 +170,7 @@ class BackupService {
           'uuid': h.uuid,
           'depositoryFoodId': h.depositoryFoodId,
           'name': h.name,
+          'description': h.description,
           'calories': h.calories,
           'measurementValue': h.measurementValue,
           'measurementType': h.measurementType,

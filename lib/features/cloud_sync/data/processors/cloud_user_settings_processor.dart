@@ -26,7 +26,8 @@ class CloudUserSettingsProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pushPendingChanges() async {
-    if (FirebaseAuth.instance.currentUser == null) return 0;
+    final syncUid = FirebaseAuth.instance.currentUser?.uid;
+    if (syncUid == null) return 0;
     try {
       final repo = ref.read(userSettingsRepositoryProvider);
       final settings = repo.getSettings();
@@ -35,6 +36,7 @@ class CloudUserSettingsProcessor extends CloudEntityProcessor {
       }
 
       await FirestoreUserSettingsService.instance.pushUserSettings(settings);
+      if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
       await repo.markAsCloudSynced(settings.updateCounter);
       ref.read(userSettingsProvider.notifier).refreshFromRepository();
 
@@ -54,11 +56,12 @@ class CloudUserSettingsProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pullRemoteChanges(int lastSyncTime) async {
-    if (FirebaseAuth.instance.currentUser == null) return 0;
+    final syncUid = FirebaseAuth.instance.currentUser?.uid;
+    if (syncUid == null) return 0;
     try {
       final data =
           await FirestoreUserSettingsService.instance.getRemoteUserSettings();
-      if (data == null) return 0;
+      if (data == null || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
 
       final changed = await _applyIncoming(data);
       AppLogger.d(

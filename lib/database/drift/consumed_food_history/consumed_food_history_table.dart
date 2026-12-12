@@ -17,6 +17,7 @@ class ConsumedFoodHistory extends Table {
   TextColumn get depositoryFoodId => text().nullable()();
 
   TextColumn get name => text().withLength(min: 1, max: 255)();
+  TextColumn get description => text().withDefault(const Constant(''))();
   RealColumn get calories => real().withDefault(const Constant(0.0))();
   RealColumn get measurementValue => real().withDefault(const Constant(0.0))();
   TextColumn get measurementType => text().withDefault(const Constant('g'))();

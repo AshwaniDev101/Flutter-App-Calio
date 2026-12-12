@@ -14,6 +14,7 @@ typedef DietFoodSaveCallback = void Function(
   String measurementType,
   double price,
   String currency,
+  String description,
 );
 
 class DietFoodDialog {
@@ -23,11 +24,13 @@ class DietFoodDialog {
   ) {
     showDialog(
       context: context,
-      builder: (_) => _DietFoodDialogWidget.save(
-        context: context,
-        onNew: (id, name, cal, measurementValue, measurementType, price, currency) {
-          onNewSave(id, name, cal, measurementValue, measurementType, price, currency);
-          Navigator.of(context).pop();
+      builder: (dialogContext) => _DietFoodDialogWidget.save(
+        context: dialogContext,
+        onNew: (id, name, cal, measurementValue, measurementType, price, currency, description) {
+          onNewSave(id, name, cal, measurementValue, measurementType, price, currency, description);
+          if (dialogContext.mounted) {
+            Navigator.of(dialogContext).pop();
+          }
         },
       ),
     );
@@ -42,22 +45,26 @@ class DietFoodDialog {
     String initialMeasurementType,
     double initialPrice,
     String initialCurrency,
-    DietFoodSaveCallback onEditSave,
-  ) {
+    DietFoodSaveCallback onEditSave, {
+    String initialDescription = '',
+  }) {
     showDialog(
       context: context,
-      builder: (_) => _DietFoodDialogWidget.edit(
-        context: context,
+      builder: (dialogContext) => _DietFoodDialogWidget.edit(
+        context: dialogContext,
         initialId: initialId,
         initialName: initialName,
+        initialDescription: initialDescription,
         initialCalories: initialCalories,
         initialMeasurementValue: initialMeasurementValue,
         initialMeasurementType: initialMeasurementType,
         initialPrice: initialPrice,
         initialCurrency: initialCurrency,
-        onEdit: (id, name, cal, measurementValue, measurementType, price, currency) {
-          onEditSave(id, name, cal, measurementValue, measurementType, price, currency);
-          Navigator.of(context).pop();
+        onEdit: (id, name, cal, measurementValue, measurementType, price, currency, description) {
+          onEditSave(id, name, cal, measurementValue, measurementType, price, currency, description);
+          if (dialogContext.mounted) {
+            Navigator.of(dialogContext).pop();
+          }
         },
       ),
     );
@@ -67,6 +74,7 @@ class DietFoodDialog {
 class _DietFoodDialogWidget extends StatefulWidget {
   final String? initialId;
   final String? initialName;
+  final String? initialDescription;
   final double? initialCalories;
   final double? initialMeasurementValue;
   final String? initialMeasurementType;
@@ -80,6 +88,7 @@ class _DietFoodDialogWidget extends StatefulWidget {
     required this.onNew,
   })  : initialId = null,
         initialName = null,
+        initialDescription = null,
         initialCalories = null,
         initialMeasurementValue = null,
         initialMeasurementType = null,
@@ -91,6 +100,7 @@ class _DietFoodDialogWidget extends StatefulWidget {
     required BuildContext context,
     required this.initialId,
     required this.initialName,
+    this.initialDescription = '',
     required this.initialCalories,
     required this.initialMeasurementValue,
     required this.initialMeasurementType,
@@ -106,6 +116,7 @@ class _DietFoodDialogWidget extends StatefulWidget {
 class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
   late final TextEditingController _measurementController;
   late final TextEditingController _priceController;
   late final TextEditingController _currencyController;
@@ -114,6 +125,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   late String _selectedUnit;
   String _defaultCurrency = FoodInputPreferences.defaultCurrencySymbol;
   bool _currencyEditedManually = false;
+  bool _isSubmitting = false;
 
   bool get _isEditing => widget.initialId != null;
 
@@ -121,6 +133,9 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.initialDescription ?? '',
+    );
     _measurementController = TextEditingController(
       text: widget.initialMeasurementValue != null && widget.initialMeasurementValue! > 0
           ? trimTrailingZero(widget.initialMeasurementValue!)
@@ -182,6 +197,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   @override
   void dispose() {
     _nameController.dispose();
+    _descriptionController.dispose();
     _measurementController.dispose();
     _priceController.dispose();
     _currencyController.dispose();
@@ -464,48 +480,65 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    final id = widget.initialId ?? TimestampHelper.generateReadableTimestamp();
-    final name = _nameController.text.trim();
-    final measurementText = _measurementController.text.trim();
-    final priceText = _priceController.text.trim();
-    final caloriesText = _caloriesController.text.trim();
+    setState(() {
+      _isSubmitting = true;
+    });
 
-    final enteredCurrency = _currencyController.text.trim();
-    final currency =
-        enteredCurrency.isNotEmpty ? enteredCurrency : _defaultCurrency;
-    await _saveDefaultCurrency(currency);
+    try {
+      final id = widget.initialId ?? TimestampHelper.generateReadableTimestamp();
+      final name = _nameController.text.trim();
+      final description = _descriptionController.text.trim();
+      final measurementText = _measurementController.text.trim();
+      final priceText = _priceController.text.trim();
+      final caloriesText = _caloriesController.text.trim();
 
-    final cal = double.tryParse(caloriesText) ?? 0.0;
-    final measurementValue = measurementText.isEmpty
-        ? 0.0
-        : (double.tryParse(measurementText) ?? 0.0);
-    final price =
-        priceText.isEmpty ? 0.0 : (double.tryParse(priceText) ?? 0.0);
+      final enteredCurrency = _currencyController.text.trim();
+      final currency =
+          enteredCurrency.isNotEmpty ? enteredCurrency : _defaultCurrency;
+      await _saveDefaultCurrency(currency);
+      if (!mounted) return;
 
-    if (!_isEditing) {
-      widget.onNew!(
-        id,
-        name,
-        cal,
-        measurementValue,
-        _selectedUnit,
-        price,
-        currency,
-      );
-    } else {
-      widget.onEdit!(
-        id,
-        name,
-        cal,
-        measurementValue,
-        _selectedUnit,
-        price,
-        currency,
-      );
+      final cal = double.tryParse(caloriesText) ?? 0.0;
+      final measurementValue = measurementText.isEmpty
+          ? 0.0
+          : (double.tryParse(measurementText) ?? 0.0);
+      final price =
+          priceText.isEmpty ? 0.0 : (double.tryParse(priceText) ?? 0.0);
+
+      if (!_isEditing) {
+        widget.onNew!(
+          id,
+          name,
+          cal,
+          measurementValue,
+          _selectedUnit,
+          price,
+          currency,
+          description,
+        );
+      } else {
+        widget.onEdit!(
+          id,
+          name,
+          cal,
+          measurementValue,
+          _selectedUnit,
+          price,
+          currency,
+          description,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -593,6 +626,20 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
                   style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _descriptionController,
+                  textInputAction: TextInputAction.next,
+                  minLines: 1,
+                  maxLines: 2,
+                  decoration: _buildInputDecoration(
+                    context,
+                    label: 'Description (Optional)',
+                    hintText: 'e.g. Homemade, low sugar',
+                    prefixIcon: Icons.notes_rounded,
+                  ),
+                  style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -719,7 +766,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
           children: [
             Expanded(
               child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   foregroundColor: colorScheme.onSurfaceVariant,
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -737,7 +784,7 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
             Expanded(
               flex: 2,
               child: FilledButton(
-                onPressed: _submit,
+                onPressed: _isSubmitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: colorScheme.primary.withValues(alpha: 0.9),
                   foregroundColor: colorScheme.onPrimary,

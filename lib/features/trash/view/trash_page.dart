@@ -369,6 +369,17 @@ class _TrashItemCard extends StatelessWidget {
                         decoration: TextDecoration.lineThrough,
                       ),
                     ),
+                    if (food.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        food.description.replaceAll(RegExp(r'[\r\n]+'), ' ').trim(),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.78),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                     const SizedBox(height: 2),
                     Text(
                       '${food.calories.toStringAsFixed(1)} kcal'

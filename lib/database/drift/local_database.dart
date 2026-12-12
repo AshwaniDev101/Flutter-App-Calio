@@ -39,6 +39,8 @@ class LocalDatabase extends _$LocalDatabase {
           ),
         );
 
+  LocalDatabase.forTesting(super.executor);
+
   @override
   int get schemaVersion => 1;
 

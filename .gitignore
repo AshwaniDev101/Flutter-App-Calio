@@ -88,3 +88,6 @@ web/build/
 /lib/core/secrets/
 # Widget Preview related
 .widget_preview/
+
+# Tests
+/test/

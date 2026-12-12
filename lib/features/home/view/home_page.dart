@@ -64,8 +64,8 @@ class _CalorieCounterPageBody extends StatelessWidget {
               onPressed: () {
                 DietFoodDialog.add(
                   context,
-                  (id, name, cal, measurementValue, measurementType, price, currency) =>
-                      vm.addFood(id, name, cal, measurementValue, measurementType, price, currency),
+                  (id, name, cal, measurementValue, measurementType, price, currency, description) =>
+                      vm.addFood(id, name, cal, measurementValue, measurementType, price, currency, description: description),
                 );
               },
               tooltip: 'Add food item',

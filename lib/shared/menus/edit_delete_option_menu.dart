@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 class EditDeleteOptionMenuWidget extends StatelessWidget {
   final Function() onEdit;
-  final Function() onDelete;
+  final Function()? onDelete;
 
   const EditDeleteOptionMenuWidget({
     super.key,
     required this.onEdit,
-    required this.onDelete,
+    this.onDelete,
   });
 
   static Future<void> show({
@@ -15,7 +15,7 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
     Offset? globalPosition,
     GlobalKey? targetKey,
     required VoidCallback onEdit,
-    required VoidCallback onDelete,
+    VoidCallback? onDelete,
   }) async {
     final RenderBox? overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
@@ -63,21 +63,22 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
             ],
           ),
         ),
-        PopupMenuItem<String>(
-          value: 'delete',
-          child: Row(
-            children: [
-              Icon(Icons.delete_outline, size: 18, color: theme.colorScheme.error),
-              const SizedBox(width: 8),
-              Text('Delete', style: TextStyle(color: theme.colorScheme.error)),
-            ],
+        if (onDelete != null)
+          PopupMenuItem<String>(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 18, color: theme.colorScheme.error),
+                const SizedBox(width: 8),
+                Text('Delete', style: TextStyle(color: theme.colorScheme.error)),
+              ],
+            ),
           ),
-        ),
       ],
     );
 
     if (selected == 'edit') onEdit();
-    if (selected == 'delete') onDelete();
+    if (selected == 'delete') onDelete?.call();
   }
 
   @override

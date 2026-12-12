@@ -24,13 +24,18 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pushPendingChanges() async {
-    if (FirebaseAuth.instance.currentUser == null) return 0;
+    final syncUid = FirebaseAuth.instance.currentUser?.uid;
+    if (syncUid == null) return 0;
     try {
       final dao = ref.read(depositoryFoodsDaoProvider);
       final service = FirestoreDepositoryDietFoodService.instance;
       final pendingList = await dao.getPendingCloudFoods();
 
       if (pendingList.isEmpty) return 0;
+
+      final expectedVersions = <String, int>{
+        for (final food in pendingList) food.uuid: food.version,
+      };
 
       final activePending = pendingList.where((f) => !f.isHardDeleted).toList();
       final tombstonePending = pendingList.where((f) => f.isHardDeleted).map((f) => {
@@ -41,11 +46,13 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
       }).toList();
 
       for (final food in activePending) {
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
         await service.addDepositoryFoodToCloud(
           food.uuid,
           food.name,
           food.calories,
           food.measurementValue,
+          description: food.description,
           measurementType: food.measurementType,
           price: food.price,
           currency: food.currency,
@@ -55,10 +62,15 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
       }
 
       if (tombstonePending.isNotEmpty) {
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
         await service.pushTombstones(tombstonePending);
       }
 
-      await dao.markAsCloudSynced(pendingList.map((f) => f.uuid));
+      if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+      await dao.markAsCloudSynced(
+        pendingList.map((f) => f.uuid),
+        expectedVersions: expectedVersions,
+      );
       AppLogger.d("CloudDepositoryFoodProcessor: Pushed ${pendingList.length} depository foods to cloud.");
       return pendingList.length;
     } catch (e, st) {
@@ -69,13 +81,15 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pullRemoteChanges(int lastSyncTime) async {
-    if (FirebaseAuth.instance.currentUser == null) return 0;
+    final syncUid = FirebaseAuth.instance.currentUser?.uid;
+    if (syncUid == null) return 0;
     try {
       final service = FirestoreDepositoryDietFoodService.instance;
       final docs = await service.getRemoteDepositoryFoods();
-      if (docs.isEmpty) return 0;
+      if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
 
       for (final doc in docs) {
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
         final data = doc.data();
         data['id'] = doc.id;
         await processIncomingCloudItem(data);

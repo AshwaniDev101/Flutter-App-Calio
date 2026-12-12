@@ -24,8 +24,10 @@ class ConsumedFoodHistoryRepository {
   }
 
   Future<void> changeConsumedCount({
-    required String depositoryFoodId,
+    String? consumedEntryUuid,
+    String? depositoryFoodId,
     required String name,
+    String itemDescription = '',
     required double itemCalories,
     required double itemMeasurementValue,
     required String itemMeasurementType,
@@ -33,11 +35,14 @@ class ConsumedFoodHistoryRepository {
     required String itemCurrency,
     required double deltaCount,
     required DateTime date,
+    bool? softDeleteOnZero = true,
   }) async {
     if (_dao != null) {
       await _dao!.changeConsumedCount(
+        consumedEntryUuid: consumedEntryUuid,
         depositoryFoodId: depositoryFoodId,
         name: name,
+        itemDescription: itemDescription,
         itemCalories: itemCalories,
         itemMeasurementValue: itemMeasurementValue,
         itemMeasurementType: itemMeasurementType,
@@ -45,7 +50,98 @@ class ConsumedFoodHistoryRepository {
         itemCurrency: itemCurrency,
         deltaCount: deltaCount,
         dateTime: date,
+        softDeleteOnZero: softDeleteOnZero,
       );
+      return;
+    }
+  }
+
+  Future<String?> insertLocalConsumedFood({
+    String? depositoryFoodId,
+    required String name,
+    String description = '',
+    required double calories,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
+    required double quantity,
+    required DateTime date,
+  }) async {
+    if (_dao != null) {
+      return _dao!.insertLocalConsumedFood(
+        depositoryFoodId: depositoryFoodId,
+        name: name,
+        description: description,
+        calories: calories,
+        measurementValue: measurementValue,
+        measurementType: measurementType,
+        price: price,
+        currency: currency,
+        quantity: quantity,
+        dateTime: date,
+      );
+    }
+    return null;
+  }
+
+  Future<void> updateConsumedEntryDetails({
+    required String uuid,
+    required String name,
+    String description = '',
+    required double calories,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
+  }) async {
+    if (_dao != null) {
+      await _dao!.updateConsumedEntryDetails(
+        uuid: uuid,
+        name: name,
+        description: description,
+        calories: calories,
+        measurementValue: measurementValue,
+        measurementType: measurementType,
+        price: price,
+        currency: currency,
+      );
+    }
+  }
+
+  Future<void> updateTodayConsumedByDepositoryId({
+    required String depositoryFoodId,
+    required String name,
+    String description = '',
+    required double calories,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
+  }) async {
+    if (_dao != null) {
+      await _dao!.updateTodayConsumedByDepositoryId(
+        depositoryFoodId: depositoryFoodId,
+        name: name,
+        description: description,
+        calories: calories,
+        measurementValue: measurementValue,
+        measurementType: measurementType,
+        price: price,
+        currency: currency,
+      );
+    }
+  }
+
+  Future<void> softDeleteConsumedFood(String uuid) async {
+    if (_dao != null) {
+      await _dao!.softDeleteConsumedFood(uuid);
+    }
+  }
+
+  Future<void> softDeleteTodayConsumedByDepositoryId(String depositoryFoodId) async {
+    if (_dao != null) {
+      await _dao!.softDeleteTodayConsumedByDepositoryId(depositoryFoodId);
       return;
     }
   }

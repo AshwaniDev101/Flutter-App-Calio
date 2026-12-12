@@ -43,6 +43,7 @@ void main() {
     testWidgets('adds food with selected unit, currency dropdown, and saves default currency', (tester) async {
       SharedPreferences.setMockInitialValues({});
       String? savedName;
+      String? savedDescription;
       double? savedCalories;
       double? savedMeasure;
       String? savedUnit;
@@ -57,8 +58,9 @@ void main() {
                 onPressed: () {
                   DietFoodDialog.add(
                     context,
-                    (id, name, cal, measurementValue, measurementType, price, currency) {
+                    (id, name, cal, measurementValue, measurementType, price, currency, description) {
                       savedName = name;
+                      savedDescription = description;
                       savedCalories = cal;
                       savedMeasure = measurementValue;
                       savedUnit = measurementType;
@@ -77,9 +79,10 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      // Enter food name, weight/measure, price, calories
+      // Enter food name, description, weight/measure, price, calories
       await tester.enterText(find.widgetWithText(TextFormField, 'Food Name *'), 'Milk');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Weight / Measure'), '500');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Description (Optional)'), 'Fresh whole milk');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Weight / Measure (Optional)'), '500');
       await tester.enterText(find.widgetWithText(TextFormField, 'Price (Optional)'), '35');
       await tester.enterText(find.widgetWithText(TextFormField, 'Calories *'), '300');
 
@@ -100,6 +103,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(savedName, 'Milk');
+      expect(savedDescription, 'Fresh whole milk');
       expect(savedMeasure, 500.0);
       expect(savedUnit, 'ml');
       expect(savedPrice, 35.0);
@@ -122,7 +126,7 @@ void main() {
                 onPressed: () {
                   DietFoodDialog.add(
                     context,
-                    (id, name, cal, measurementValue, measurementType, price, currency) {
+                    (id, name, cal, measurementValue, measurementType, price, currency, description) {
                       savedCurrency = currency;
                     },
                   );
@@ -153,8 +157,9 @@ void main() {
       expect(FoodInputPreferences(prefs).currencySymbol, '฿');
     });
 
-    testWidgets('edit dialog pre-populates unit, price, and currency', (tester) async {
+    testWidgets('edit dialog pre-populates description, unit, price, and currency', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      String? editedDescription;
       String? editedUnit;
       double? editedPrice;
       String? editedCurrency;
@@ -174,11 +179,13 @@ void main() {
                     'kg',
                     120,
                     '₹',
-                    (id, name, cal, measurementValue, measurementType, price, currency) {
+                    (id, name, cal, measurementValue, measurementType, price, currency, description) {
                       editedUnit = measurementType;
                       editedPrice = price;
                       editedCurrency = currency;
+                      editedDescription = description;
                     },
+                    initialDescription: 'Steamed basmati',
                   );
                 },
                 child: const Text('Edit'),
@@ -192,6 +199,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rice'), findsOneWidget);
+      expect(find.text('Steamed basmati'), findsOneWidget);
       expect(find.text('1.5'), findsOneWidget);
       expect(find.text('kg'), findsOneWidget);
       expect(find.text('120'), findsOneWidget);
@@ -206,9 +214,49 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
+      expect(editedDescription, 'Steamed basmati');
       expect(editedUnit, 'kg');
       expect(editedPrice, 120.0);
       expect(editedCurrency, '₹');
+    });
+
+    testWidgets('ignores duplicate rapid taps on Add Food while submitting', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      int saveCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  DietFoodDialog.add(
+                    context,
+                    (id, name, cal, measurementValue, measurementType, price, currency, description) {
+                      saveCount++;
+                    },
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Food Name *'), 'Eggs');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Calories *'), '140');
+
+      final addBtn = find.widgetWithText(FilledButton, 'Add Food');
+      await tester.tap(addBtn);
+      await tester.tap(addBtn, warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(saveCount, 1);
+      expect(find.text('Open'), findsOneWidget);
     });
   });
 }

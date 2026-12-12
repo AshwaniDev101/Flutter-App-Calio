@@ -92,6 +92,7 @@ void main() {
 
       expect(foodFromIntName.uuid, '12345');
       expect(foodFromIntName.name, '100');
+      expect(foodFromIntName.description, '');
       expect(foodFromIntName.calories, 245.5);
       expect(foodFromIntName.measurementValue, 80.0);
       expect(foodFromIntName.measurementType, 'g');
@@ -220,6 +221,7 @@ void main() {
           uuid: 'h-uuid-1',
           depositoryFoodId: 'f-uuid-1',
           name: '100',
+          description: 'With almonds',
           calories: 250.0,
           measurementValue: 100.0,
           measurementType: 'ml',
@@ -292,7 +294,68 @@ void main() {
       expect(imported.importedHistory, 1);
       expect(historyDao.lastImported.single.depositoryFoodId, 'f-uuid-1');
       expect(historyDao.lastImported.single.name, '100');
+      expect(historyDao.lastImported.single.description, 'With almonds');
       expect(historyDao.lastImported.single.cloudSyncStatus, 1);
+    });
+
+    test('CSV foods export preserves numeric-looking description formatting', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settingsRepo = await UserSettingsRepository.init(
+        prefs: prefs,
+        overrideDirectory: tempDir,
+      );
+
+      final foodsDao = _FakeDepositoryFoodsDao();
+      final historyDao = _FakeConsumedFoodHistoryDao();
+      final goalDao = _FakeCalorieGoalHistoryDao();
+
+      final now = DateTime.utc(2026, 12, 10, 9, 30);
+      foodsDao.foods = [
+        DepositoryFood(
+          uuid: 'f-007',
+          name: '007',
+          description: '1.50',
+          calories: 120.0,
+          measurementValue: 50.0,
+          measurementType: 'g',
+          price: 0.0,
+          currency: '₹',
+          version: 1,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+          isHardDeleted: false,
+          cloudSyncStatus: 0,
+        ),
+      ];
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
+          depositoryFoodsDaoProvider.overrideWithValue(foodsDao),
+          consumedFoodHistoryDaoProvider.overrideWithValue(historyDao),
+          calorieGoalHistoryDaoProvider.overrideWithValue(goalDao),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final service = container.read(backupServiceProvider);
+      final csvExport = await service.generateBackup(
+        format: ExportFormat.csv,
+        scope: ExportScope.foodsOnly,
+      );
+      final preview = BackupUtils.inspectBackupFile(csvExport.content, 'csv');
+      await service.executeImport(
+        rawGlobalFoodMaps: preview.rawGlobalFoodMaps,
+        rawHistoryMaps: preview.rawHistoryMaps,
+        useFreshTimestamp: false,
+        importAsDuplicates: false,
+      );
+
+      expect(foodsDao.lastImported.single.name, '007');
+      expect(foodsDao.lastImported.single.description, '1.50');
     });
 
     test('JSON full export and import round-trips foods, history, goal rules, and userSettings', () async {
@@ -324,6 +387,7 @@ void main() {
         DepositoryFood(
           uuid: 'food-1',
           name: 'Greek Yogurt',
+          description: 'High protein',
           calories: 130.0,
           measurementValue: 150.0,
           measurementType: 'g',
@@ -342,6 +406,7 @@ void main() {
           uuid: 'hist-1',
           depositoryFoodId: 'food-1',
           name: 'Greek Yogurt',
+          description: 'High protein',
           calories: 130.0,
           measurementValue: 150.0,
           measurementType: 'g',

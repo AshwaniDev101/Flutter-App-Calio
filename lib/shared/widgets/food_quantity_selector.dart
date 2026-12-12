@@ -37,6 +37,7 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
   late TextEditingController _controller;
   late FocusNode _focusNode;
   Timer? _autoTimer;
+  Timer? _syncReconcileTimer;
 
   @override
   void initState() {
@@ -51,7 +52,13 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
   void didUpdateWidget(covariant FoodQuantitySelector oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.initialValue != oldWidget.initialValue) {
-      _setValue(widget.initialValue, notify: false);
+      final incoming = _clamp(widget.initialValue);
+      if ((incoming - _value).abs() <= 1e-12) {
+        _syncReconcileTimer?.cancel();
+        _syncReconcileTimer = null;
+      } else if (_syncReconcileTimer == null || !_syncReconcileTimer!.isActive) {
+        _setValue(incoming, notify: false);
+      }
     }
   }
 
@@ -67,7 +74,17 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
         _value = next;
         _controller.text = _format(_value);
       });
-      if (notify) widget.onChanged?.call(old, next);
+      if (notify) {
+        _syncReconcileTimer?.cancel();
+        _syncReconcileTimer = Timer(const Duration(milliseconds: 350), () {
+          if (!mounted) return;
+          final settled = _clamp(widget.initialValue);
+          if ((settled - _value).abs() > 1e-12) {
+            _setValue(settled, notify: false);
+          }
+        });
+        widget.onChanged?.call(old, next);
+      }
     } else {
       _controller.text = _format(_value);
     }
@@ -110,6 +127,8 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
   @override
   void dispose() {
     _stopAutoRepeat();
+    _syncReconcileTimer?.cancel();
+    _syncReconcileTimer = null;
     _focusNode.removeListener(_onFocusChange);
     _focusNode.dispose();
     _controller.dispose();
@@ -148,7 +167,7 @@ class _FoodQuantitySelectorState extends State<FoodQuantitySelector> {
               style: TextStyle(
                 color: theme.colorScheme.onSurface,
                 fontSize: 14.0,
-                fontWeight: widget.initialValue > 0 ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: _value > 0 ? FontWeight.w600 : FontWeight.normal,
               ),
               controller: _controller,
               focusNode: _focusNode,

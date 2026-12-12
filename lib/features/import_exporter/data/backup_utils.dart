@@ -253,6 +253,17 @@ class BackupUtils {
     return rows;
   }
 
+  static const Set<String> _csvStringHeaders = {
+    'uuid',
+    'depositoryFoodId',
+    'globalFoodId',
+    'name',
+    'description',
+    'measurementType',
+    'currency',
+    'effectiveDate',
+  };
+
   /// Parses CSV rows into Maps based on header row
   static List<Map<String, dynamic>> parseCsvToMaps(String csvString) {
     final rows = parseCsvToRows(csvString);
@@ -265,23 +276,26 @@ class BackupUtils {
       final row = rows[i];
       final Map<String, dynamic> rowMap = {};
       for (int j = 0; j < headers.length; j++) {
-        if (headers[j].isEmpty) continue;
+        final header = headers[j];
+        if (header.isEmpty) continue;
         if (j < row.length) {
-          String val = row[j];
-          String trimmedVal = val.trim();
+          final val = row[j];
+          final trimmedVal = val.trim();
 
           if (trimmedVal == 'null' || trimmedVal.isEmpty) {
-            rowMap[headers[j]] = null;
+            rowMap[header] = null;
+          } else if (_csvStringHeaders.contains(header)) {
+            rowMap[header] = val;
           } else if (trimmedVal == 'true') {
-            rowMap[headers[j]] = true;
+            rowMap[header] = true;
           } else if (trimmedVal == 'false') {
-            rowMap[headers[j]] = false;
+            rowMap[header] = false;
           } else if (double.tryParse(trimmedVal) != null && trimmedVal.contains('.')) {
-            rowMap[headers[j]] = double.parse(trimmedVal);
+            rowMap[header] = double.parse(trimmedVal);
           } else if (int.tryParse(trimmedVal) != null) {
-            rowMap[headers[j]] = int.parse(trimmedVal);
+            rowMap[header] = int.parse(trimmedVal);
           } else {
-            rowMap[headers[j]] = val;
+            rowMap[header] = val;
           }
         }
       }
@@ -430,6 +444,7 @@ class BackupUtils {
 
     map['uuid'] = _nonEmptyString(map['uuid']) ?? const Uuid().v4();
     map['name'] = _sanitizeName(map['name'], 'Untitled Food');
+    map['description'] = _nonEmptyString(map['description']) ?? '';
 
     map['calories'] = _parseDouble(map['calories'], 0.0);
     map['measurementValue'] =
@@ -457,6 +472,7 @@ class BackupUtils {
     map['depositoryFoodId'] = _nonEmptyString(map['depositoryFoodId']) ??
         _nonEmptyString(map['globalFoodId']);
     map['name'] = _sanitizeName(map['name'], 'Consumed Item');
+    map['description'] = _nonEmptyString(map['description']) ?? '';
 
     map['calories'] = _parseDouble(map['calories'], 0.0);
     map['measurementValue'] =

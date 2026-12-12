@@ -18,6 +18,13 @@ class DepositoryFoodRepository {
     _dao = dao;
   }
 
+  Future<T> runInTransaction<T>(Future<T> Function() action) async {
+    if (_dao != null) {
+      return _dao!.attachedDatabase.transaction(action);
+    }
+    return action();
+  }
+
   Stream<List<DepositoryFood>> watchDepositoryFoodList() {
     if (_dao != null) {
       return _dao!.watchDepositoryFoods();
@@ -39,13 +46,15 @@ class DepositoryFoodRepository {
     double measurementValue,
     String measurementType,
     double price,
-    String currency,
-  ) async {
+    String currency, {
+    String description = '',
+  }) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateDepositoryFood(
         DepositoryFoodsCompanion(
           uuid: Value(uuid),
           name: Value(name),
+          description: Value(description),
           calories: Value(calories),
           measurementValue: Value(measurementValue),
           measurementType: Value(measurementType),
@@ -62,6 +71,7 @@ class DepositoryFoodRepository {
       name,
       calories,
       measurementValue,
+      description: description,
       measurementType: measurementType,
       price: price,
       currency: currency,
@@ -75,13 +85,15 @@ class DepositoryFoodRepository {
     double measurementValue,
     String measurementType,
     double price,
-    String currency,
-  ) async {
+    String currency, {
+    String description = '',
+  }) async {
     if (_dao != null) {
       await _dao!.insertOrUpdateDepositoryFood(
         DepositoryFoodsCompanion(
           uuid: Value(id),
           name: Value(name),
+          description: Value(description),
           calories: Value(calories),
           measurementValue: Value(measurementValue),
           measurementType: Value(measurementType),
@@ -98,6 +110,7 @@ class DepositoryFoodRepository {
       name,
       calories,
       measurementValue,
+      description: description,
       measurementType: measurementType,
       price: price,
       currency: currency,

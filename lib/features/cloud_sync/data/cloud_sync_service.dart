@@ -22,6 +22,9 @@ class CloudSyncService {
   final Ref ref;
   bool _isRunning = false;
   bool _isSyncing = false;
+  bool _pendingResync = false;
+  bool _pendingPullRemote = false;
+  int _syncGeneration = 0;
 
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _depositoryFoodSubscription;
   StreamSubscription<List<DocumentSnapshot<Map<String, dynamic>>>>? _consumedFoodSubscription;
@@ -49,6 +52,7 @@ class CloudSyncService {
     if (_isRunning) {
       _cancelSubscriptions();
     }
+    _syncGeneration++;
     _isRunning = true;
     final sessionStartTime = DateTime.now().subtract(const Duration(seconds: 10)).millisecondsSinceEpoch;
     AppLogger.d("CloudSyncService: Starting CloudSync engine for user: ${currentUser.uid}...");
@@ -58,7 +62,10 @@ class CloudSyncService {
   }
 
   void stop() {
+    _syncGeneration++;
     _cancelSubscriptions();
+    _pendingResync = false;
+    _pendingPullRemote = false;
     if (!_isRunning) return;
     _isRunning = false;
     AppLogger.d("CloudSyncService: Stopping CloudSync engine...");
@@ -79,6 +86,13 @@ class CloudSyncService {
     _cancelSubscriptions();
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
     if (currentUser == null) return;
+    final subUid = currentUser.uid;
+    final subGen = _syncGeneration;
+
+    bool isSubStale() =>
+        !_isRunning ||
+        _syncGeneration != subGen ||
+        ref.read(firebaseAuthProvider).currentUser?.uid != subUid;
 
     final userSettingsProcessor = ref.read(cloudUserSettingsProcessorProvider);
     final depositoryProcessor = ref.read(cloudDepositoryFoodProcessorProvider);
@@ -92,9 +106,10 @@ class CloudSyncService {
 
     _depositoryFoodSubscription = depositoryService.watchRemoteChanges(sessionStartTime).listen(
       (docSnapshots) async {
-        if (docSnapshots.isEmpty) return;
+        if (docSnapshots.isEmpty || isSubStale()) return;
         AppLogger.d("CloudSyncService: Realtime update received for depository foods (${docSnapshots.length} items)");
         for (final doc in docSnapshots) {
+          if (isSubStale()) break;
           final data = doc.data();
           if (data != null) {
             data['id'] = doc.id;
@@ -109,9 +124,10 @@ class CloudSyncService {
 
     _consumedFoodSubscription = consumedService.watchRemoteChanges(sessionStartTime).listen(
       (docSnapshots) async {
-        if (docSnapshots.isEmpty) return;
+        if (docSnapshots.isEmpty || isSubStale()) return;
         AppLogger.d("CloudSyncService: Realtime update received for consumed foods (${docSnapshots.length} items)");
         for (final doc in docSnapshots) {
+          if (isSubStale()) break;
           final data = doc.data();
           if (data != null) {
             data['id'] = doc.id;
@@ -126,9 +142,10 @@ class CloudSyncService {
 
     _calorieGoalSubscription = calorieGoalService.watchRemoteChanges(sessionStartTime).listen(
       (items) async {
-        if (items.isEmpty) return;
+        if (items.isEmpty || isSubStale()) return;
         AppLogger.d("CloudSyncService: Realtime update received for calorie goal rules (${items.length} items)");
         for (final item in items) {
+          if (isSubStale()) break;
           await calorieGoalProcessor.processIncomingCloudItem(item);
         }
       },
@@ -139,6 +156,7 @@ class CloudSyncService {
 
     _userSettingsSubscription = userSettingsService.watchRemoteChanges(sessionStartTime).listen(
       (data) async {
+        if (isSubStale()) return;
         AppLogger.d("CloudSyncService: Realtime update received for user settings");
         await userSettingsProcessor.processIncomingCloudItem(data);
       },
@@ -154,16 +172,32 @@ class CloudSyncService {
       AppLogger.d("CloudSyncService: No authenticated user. Sync skipped.");
       return;
     }
-    if (!_isRunning || _isSyncing) return;
+    if (!_isRunning) return;
+    if (_isSyncing) {
+      _pendingResync = true;
+      _pendingPullRemote = _pendingPullRemote || pullRemote;
+      return;
+    }
     _isSyncing = true;
+    final syncUid = currentUser.uid;
+    final syncGen = _syncGeneration;
     AppLogger.d("CloudSyncService: Executing sync pipeline (pullRemote: $pullRemote)...");
 
     try {
       int transferred = 0;
       for (final processor in _processors) {
+        if (!_isRunning ||
+            _syncGeneration != syncGen ||
+            ref.read(firebaseAuthProvider).currentUser?.uid != syncUid) {
+          AppLogger.d("CloudSyncService: Sync pipeline aborted due to engine stop or user change.");
+          break;
+        }
         final pushed = await processor.pushPendingChanges();
         int pulled = 0;
-        if (pullRemote) {
+        if (pullRemote &&
+            _isRunning &&
+            _syncGeneration == syncGen &&
+            ref.read(firebaseAuthProvider).currentUser?.uid == syncUid) {
           pulled = await processor.pullRemoteChanges(0);
         }
         transferred += pushed + pulled;
@@ -173,6 +207,15 @@ class CloudSyncService {
       AppLogger.e("CloudSyncService: Error during sync pipeline execution", error: e, stack: st);
     } finally {
       _isSyncing = false;
+      if (_pendingResync && _isRunning) {
+        final shouldPull = _pendingPullRemote;
+        _pendingResync = false;
+        _pendingPullRemote = false;
+        unawaited(executeFullSync(pullRemote: shouldPull));
+      } else {
+        _pendingResync = false;
+        _pendingPullRemote = false;
+      }
     }
   }
 }

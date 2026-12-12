@@ -28,7 +28,8 @@ class CloudCalorieGoalProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pushPendingChanges() async {
-    if (FirebaseAuth.instance.currentUser == null) return 0;
+    final syncUid = FirebaseAuth.instance.currentUser?.uid;
+    if (syncUid == null) return 0;
     try {
       final dao = ref.read(calorieGoalHistoryDaoProvider);
       final service = FirestoreCalorieGoalHistoryService.instance;
@@ -41,6 +42,7 @@ class CloudCalorieGoalProcessor extends CloudEntityProcessor {
       if (pendingReplaceAll) {
         final localRules = await dao.getAllRules();
         final keepDates = localRules.map((r) => r.effectiveDate).toSet();
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
         await service.deleteRemoteRulesNotIn(keepDates);
         syncedCount += 1;
       }
@@ -48,9 +50,11 @@ class CloudCalorieGoalProcessor extends CloudEntityProcessor {
       final pendingList = await dao.getPendingCloudRules();
       if (pendingList.isNotEmpty) {
         for (final entry in pendingList) {
+          if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
           await service.pushGoalRuleToCloud(entry);
         }
 
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
         await dao.markAsCloudSynced(pendingList.map((e) => e.effectiveDate));
         AppLogger.d(
           "CloudCalorieGoalProcessor: Pushed ${pendingList.length} calorie goal rule(s) to cloud.",
@@ -59,6 +63,7 @@ class CloudCalorieGoalProcessor extends CloudEntityProcessor {
       }
 
       if (pendingReplaceAll && calPrefs != null) {
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
         await calPrefs.setPendingReplaceAllGoalHistory(false);
       }
 
@@ -75,17 +80,19 @@ class CloudCalorieGoalProcessor extends CloudEntityProcessor {
 
   @override
   Future<int> pullRemoteChanges(int lastSyncTime) async {
-    if (FirebaseAuth.instance.currentUser == null) return 0;
+    final syncUid = FirebaseAuth.instance.currentUser?.uid;
+    if (syncUid == null) return 0;
     try {
       final dao = ref.read(calorieGoalHistoryDaoProvider);
       final service = FirestoreCalorieGoalHistoryService.instance;
       final docs = await service.getRemoteGoalRules();
-      if (docs.isEmpty) return 0;
+      if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
 
       bool anyChanged = false;
       final Set<String> remoteDates = {};
 
       for (final doc in docs) {
+        if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
         remoteDates.add(doc.id);
         final data = Map<String, dynamic>.from(doc.data());
         data['id'] = doc.id;
@@ -93,8 +100,10 @@ class CloudCalorieGoalProcessor extends CloudEntityProcessor {
         if (changed) anyChanged = true;
       }
 
-      final pruned = await dao.pruneSyncedRulesNotIn(remoteDates);
-      if (pruned) anyChanged = true;
+      if (FirebaseAuth.instance.currentUser?.uid == syncUid) {
+        final pruned = await dao.pruneSyncedRulesNotIn(remoteDates);
+        if (pruned) anyChanged = true;
+      }
 
       if (anyChanged) {
         await ref.read(calorieGoalTimelineProvider.notifier).reloadFromDatabase();

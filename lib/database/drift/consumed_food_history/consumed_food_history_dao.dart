@@ -50,7 +50,8 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
               t.consumedAt.isBiggerOrEqualValue(startOfYear) &
               t.consumedAt.isSmallerThanValue(startOfNextYear) &
               t.deletedAt.isNull() &
-              t.isHardDeleted.equals(false)))
+              t.isHardDeleted.equals(false) &
+              t.quantity.isBiggerThanValue(0.0)))
         .watch()
         .map((entries) {
       final Map<String, double> totalsByDate = {};
@@ -82,9 +83,30 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     });
   }
 
+  Future<bool> _matchesActiveCatalogItem(ConsumedFoodHistoryEntry entry) async {
+    final depId = entry.depositoryFoodId?.trim();
+    if (depId == null || depId.isEmpty) return false;
+    final catalogItem = await (select(attachedDatabase.depositoryFoods)
+          ..where((t) =>
+              t.uuid.equals(depId) &
+              t.deletedAt.isNull() &
+              t.isHardDeleted.equals(false)))
+        .getSingleOrNull();
+    if (catalogItem == null) return false;
+    return catalogItem.name == entry.name &&
+        catalogItem.description == entry.description &&
+        catalogItem.calories == entry.calories &&
+        catalogItem.measurementValue == entry.measurementValue &&
+        catalogItem.measurementType == entry.measurementType &&
+        catalogItem.price == entry.price &&
+        catalogItem.currency == entry.currency;
+  }
+
   Future<void> changeConsumedCount({
-    required String depositoryFoodId,
+    String? consumedEntryUuid,
+    String? depositoryFoodId,
     required String name,
+    String itemDescription = '',
     required double itemCalories,
     required double itemMeasurementValue,
     required String itemMeasurementType,
@@ -92,116 +114,356 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     required String itemCurrency,
     required double deltaCount,
     required DateTime dateTime,
+    bool? softDeleteOnZero = true,
   }) async {
     await transaction(() async {
       final start = DateTimeHelper.startOfDay(dateTime);
       final end = DateTimeHelper.endOfDay(dateTime);
+      final now = DateTime.now();
 
-      final existingList = await (select(consumedFoodHistory)
-            ..where((t) =>
-                (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) &
-                t.consumedAt.isBetweenValues(start, end) &
-                t.isHardDeleted.equals(false))
-            ..orderBy([(t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc)]))
-          .get();
+      if (consumedEntryUuid != null && consumedEntryUuid.isNotEmpty) {
+        final existing = await (select(consumedFoodHistory)
+              ..where((t) => t.uuid.equals(consumedEntryUuid) & t.isHardDeleted.equals(false)))
+            .getSingleOrNull();
 
-      final activeEntries = existingList.where((e) => e.deletedAt == null).toList();
-      final totalCurrentQuantity = activeEntries.fold<double>(0.0, (sum, e) => sum + e.quantity);
+        if (existing != null) {
+          final currentQty = existing.deletedAt == null ? existing.quantity : 0.0;
+          final newTotalQuantity = currentQty + deltaCount;
+
+          AppLogger.d(
+            "ConsumedFoodHistoryDao: Changing count for uuid '$consumedEntryUuid' ('${existing.name}'). Current: $currentQty, Delta: $deltaCount, New: $newTotalQuantity",
+          );
+
+          if (newTotalQuantity <= 0) {
+            final shouldSoftDelete = softDeleteOnZero ?? await _matchesActiveCatalogItem(existing);
+            await (update(consumedFoodHistory)..where((t) => t.uuid.equals(existing.uuid))).write(
+              ConsumedFoodHistoryCompanion(
+                quantity: const Value(0.0),
+                deletedAt: shouldSoftDelete ? Value(now) : const Value(null),
+                version: Value(existing.version + 1),
+                cloudSyncStatus: const Value(1),
+                updatedAt: Value(now),
+              ),
+            );
+          } else {
+            await (update(consumedFoodHistory)..where((t) => t.uuid.equals(existing.uuid))).write(
+              ConsumedFoodHistoryCompanion(
+                quantity: Value(newTotalQuantity),
+                deletedAt: const Value(null),
+                version: Value(existing.version + 1),
+                cloudSyncStatus: const Value(1),
+                updatedAt: Value(now),
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      final lookupId = depositoryFoodId?.trim() ?? '';
+      final existingList = lookupId.isEmpty
+          ? <ConsumedFoodHistoryEntry>[]
+          : await (select(consumedFoodHistory)
+                ..where((t) =>
+                    (t.depositoryFoodId.equals(lookupId) | t.uuid.equals(lookupId)) &
+                    t.consumedAt.isBetweenValues(start, end) &
+                    t.isHardDeleted.equals(false))
+                ..orderBy([(t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc)]))
+              .get();
+
+      final matchingActiveEntries = existingList
+          .where((e) =>
+              e.deletedAt == null &&
+              e.name == name &&
+              e.description == itemDescription &&
+              e.calories == itemCalories &&
+              e.measurementValue == itemMeasurementValue &&
+              e.measurementType == itemMeasurementType &&
+              e.price == itemPrice &&
+              e.currency == itemCurrency)
+          .toList();
+
+      final totalCurrentQuantity = matchingActiveEntries.fold<double>(0.0, (sum, e) => sum + e.quantity);
       final newTotalQuantity = totalCurrentQuantity + deltaCount;
 
-      AppLogger.d("ConsumedFoodHistoryDao: Changing count for depositoryFoodId '$depositoryFoodId' ('$name'). Current: $totalCurrentQuantity, Delta: $deltaCount, New: $newTotalQuantity");
+      AppLogger.d(
+        "ConsumedFoodHistoryDao: Changing count for depositoryFoodId '$lookupId' ('$name'). Current: $totalCurrentQuantity, Delta: $deltaCount, New: $newTotalQuantity",
+      );
 
       if (newTotalQuantity <= 0) {
-        final now = DateTime.now();
-        for (final entry in activeEntries) {
+        for (final entry in matchingActiveEntries) {
+          final shouldSoftDelete = softDeleteOnZero ?? await _matchesActiveCatalogItem(entry);
           await (update(consumedFoodHistory)..where((t) => t.uuid.equals(entry.uuid))).write(
             ConsumedFoodHistoryCompanion(
               quantity: const Value(0.0),
-              deletedAt: Value(now),
+              deletedAt: shouldSoftDelete ? Value(now) : const Value(null),
+              version: Value(entry.version + 1),
               cloudSyncStatus: const Value(1),
               updatedAt: Value(now),
             ),
           );
         }
       } else {
-        final now = DateTime.now();
-        if (activeEntries.isNotEmpty) {
-          final mainEntry = activeEntries.first;
+        if (matchingActiveEntries.isNotEmpty) {
+          final mainEntry = matchingActiveEntries.first;
 
           await (update(consumedFoodHistory)..where((t) => t.uuid.equals(mainEntry.uuid))).write(
             ConsumedFoodHistoryCompanion(
               quantity: Value(newTotalQuantity),
               deletedAt: const Value(null),
+              version: Value(mainEntry.version + 1),
               cloudSyncStatus: const Value(1),
               updatedAt: Value(now),
             ),
           );
 
-          for (var i = 1; i < activeEntries.length; i++) {
-            await (update(consumedFoodHistory)..where((t) => t.uuid.equals(activeEntries[i].uuid))).write(
+          for (var i = 1; i < matchingActiveEntries.length; i++) {
+            final dupEntry = matchingActiveEntries[i];
+            await (update(consumedFoodHistory)..where((t) => t.uuid.equals(dupEntry.uuid))).write(
               ConsumedFoodHistoryCompanion(
                 quantity: const Value(0.0),
                 deletedAt: Value(now),
+                version: Value(dupEntry.version + 1),
                 cloudSyncStatus: const Value(1),
                 updatedAt: Value(now),
               ),
             );
           }
-        } else if (existingList.isNotEmpty) {
-          final softDeletedEntry = existingList.first;
-          await (update(consumedFoodHistory)..where((t) => t.uuid.equals(softDeletedEntry.uuid))).write(
-            ConsumedFoodHistoryCompanion(
-              quantity: Value(newTotalQuantity),
-              deletedAt: const Value(null),
-              cloudSyncStatus: const Value(1),
-              updatedAt: Value(now),
-            ),
-          );
         } else {
-          final newUuid = const Uuid().v4();
-          AppLogger.d("ConsumedFoodHistoryDao: Inserting new consumed entry for '$name' with quantity $newTotalQuantity (uuid: $newUuid)");
-          await into(consumedFoodHistory).insert(
-            ConsumedFoodHistoryCompanion(
-              uuid: Value(newUuid),
-              depositoryFoodId: Value(depositoryFoodId),
-              name: Value(name),
-              calories: Value(itemCalories),
-              measurementValue: Value(itemMeasurementValue),
-              measurementType: Value(itemMeasurementType),
-              price: Value(itemPrice),
-              currency: Value(itemCurrency),
-              quantity: Value(newTotalQuantity),
-              consumedAt: Value(dateTime),
-              cloudSyncStatus: const Value(1),
-              updatedAt: Value(now),
-            ),
-          );
+          final softDeletedEntries = existingList.where((e) => e.deletedAt != null).toList();
+          if (softDeletedEntries.isNotEmpty) {
+            final softDeletedEntry = softDeletedEntries.first;
+            await (update(consumedFoodHistory)..where((t) => t.uuid.equals(softDeletedEntry.uuid))).write(
+              ConsumedFoodHistoryCompanion(
+                name: Value(name),
+                description: Value(itemDescription),
+                calories: Value(itemCalories),
+                measurementValue: Value(itemMeasurementValue),
+                measurementType: Value(itemMeasurementType),
+                price: Value(itemPrice),
+                currency: Value(itemCurrency),
+                quantity: Value(newTotalQuantity),
+                deletedAt: const Value(null),
+                version: Value(softDeletedEntry.version + 1),
+                cloudSyncStatus: const Value(1),
+                updatedAt: Value(now),
+              ),
+            );
+          } else {
+            final newUuid = const Uuid().v4();
+            AppLogger.d("ConsumedFoodHistoryDao: Inserting new consumed entry for '$name' with quantity $newTotalQuantity (uuid: $newUuid)");
+            await into(consumedFoodHistory).insert(
+              ConsumedFoodHistoryCompanion(
+                uuid: Value(newUuid),
+                depositoryFoodId: Value(lookupId.isEmpty ? null : lookupId),
+                name: Value(name),
+                description: Value(itemDescription),
+                calories: Value(itemCalories),
+                measurementValue: Value(itemMeasurementValue),
+                measurementType: Value(itemMeasurementType),
+                price: Value(itemPrice),
+                currency: Value(itemCurrency),
+                quantity: Value(newTotalQuantity),
+                consumedAt: Value(dateTime),
+                cloudSyncStatus: const Value(1),
+                updatedAt: Value(now),
+              ),
+            );
+          }
         }
       }
     });
   }
 
-  Future<void> markAsCloudSynced(Iterable<String> uuids) async {
+  Future<String> insertLocalConsumedFood({
+    String? depositoryFoodId,
+    required String name,
+    String description = '',
+    required double calories,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
+    required double quantity,
+    required DateTime dateTime,
+  }) async {
+    final newUuid = const Uuid().v4();
+    final now = DateTime.now();
+    AppLogger.d(
+      "ConsumedFoodHistoryDao: Inserting local consumed food '$name' ($calories kcal, qty: $quantity) for ${DateTimeHelper.toIsoDateString(dateTime)} (uuid: $newUuid)",
+    );
+    await into(consumedFoodHistory).insert(
+      ConsumedFoodHistoryCompanion(
+        uuid: Value(newUuid),
+        depositoryFoodId: Value(depositoryFoodId),
+        name: Value(name),
+        description: Value(description),
+        calories: Value(calories),
+        measurementValue: Value(measurementValue),
+        measurementType: Value(measurementType),
+        price: Value(price),
+        currency: Value(currency),
+        quantity: Value(quantity),
+        consumedAt: Value(dateTime),
+        cloudSyncStatus: const Value(1),
+        updatedAt: Value(now),
+      ),
+    );
+    return newUuid;
+  }
+
+  Future<void> updateConsumedEntryDetails({
+    required String uuid,
+    required String name,
+    String description = '',
+    required double calories,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
+  }) async {
+    await transaction(() async {
+      final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+      if (existing == null) return;
+      final now = DateTime.now();
+      AppLogger.d("ConsumedFoodHistoryDao: Updating local consumed entry '$name' to $calories kcal (uuid: $uuid)");
+      await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
+        ConsumedFoodHistoryCompanion(
+          name: Value(name),
+          description: Value(description),
+          calories: Value(calories),
+          measurementValue: Value(measurementValue),
+          measurementType: Value(measurementType),
+          price: Value(price),
+          currency: Value(currency),
+          version: Value(existing.version + 1),
+          cloudSyncStatus: const Value(1),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
+  Future<void> updateTodayConsumedByDepositoryId({
+    required String depositoryFoodId,
+    required String name,
+    String description = '',
+    required double calories,
+    required double measurementValue,
+    required String measurementType,
+    required double price,
+    required String currency,
+  }) async {
+    final now = DateTime.now();
+    final start = DateTimeHelper.startOfDay(now);
+    final end = DateTimeHelper.endOfDay(now);
+
+    await transaction(() async {
+      final items = await (select(consumedFoodHistory)
+            ..where((t) =>
+                (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) &
+                t.consumedAt.isBetweenValues(start, end) &
+                t.isHardDeleted.equals(false)))
+          .get();
+
+      for (final item in items) {
+        await (update(consumedFoodHistory)..where((t) => t.uuid.equals(item.uuid))).write(
+          ConsumedFoodHistoryCompanion(
+            name: Value(name),
+            description: Value(description),
+            calories: Value(calories),
+            measurementValue: Value(measurementValue),
+            measurementType: Value(measurementType),
+            price: Value(price),
+            currency: Value(currency),
+            version: Value(item.version + 1),
+            cloudSyncStatus: const Value(1),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
+  }
+
+  Future<void> markAsCloudSynced(
+    Iterable<String> uuids, {
+    Map<String, int>? expectedVersions,
+  }) async {
     if (uuids.isEmpty) return;
     await transaction(() async {
-      await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids)))
+      if (expectedVersions == null) {
+        await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids)))
+            .write(const ConsumedFoodHistoryCompanion(cloudSyncStatus: Value(0)));
+        await (delete(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids) & t.isHardDeleted.equals(true))).go();
+        return;
+      }
+
+      final rows = await (select(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).get();
+      final unchangedUuids = <String>[];
+      for (final row in rows) {
+        final pushedVersion = expectedVersions[row.uuid];
+        if (pushedVersion == null || row.version == pushedVersion) {
+          unchangedUuids.add(row.uuid);
+        }
+      }
+      if (unchangedUuids.isEmpty) return;
+
+      await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(unchangedUuids)))
           .write(const ConsumedFoodHistoryCompanion(cloudSyncStatus: Value(0)));
-      await (delete(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids) & t.isHardDeleted.equals(true))).go();
+      await (delete(consumedFoodHistory)..where((t) => t.uuid.isIn(unchangedUuids) & t.isHardDeleted.equals(true))).go();
     });
   }
 
   Future<void> softDeleteConsumedFood(String uuid) async {
-    final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
-    if (existing == null) return;
-    AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting consumed entry (uuid: $uuid)");
-    await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
-      ConsumedFoodHistoryCompanion(
-        deletedAt: Value(DateTime.now()),
-        isHardDeleted: const Value(false),
-        cloudSyncStatus: const Value(1),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    await transaction(() async {
+      final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+      if (existing == null) return;
+      final now = DateTime.now();
+      AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting consumed entry (uuid: $uuid)");
+      await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
+        ConsumedFoodHistoryCompanion(
+          quantity: const Value(0.0),
+          deletedAt: Value(now),
+          isHardDeleted: const Value(false),
+          version: Value(existing.version + 1),
+          cloudSyncStatus: const Value(1),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
+  Future<void> softDeleteTodayConsumedByDepositoryId(String depositoryFoodId) async {
+    final now = DateTime.now();
+    final start = DateTimeHelper.startOfDay(now);
+    final end = DateTimeHelper.endOfDay(now);
+
+    await transaction(() async {
+      final items = await (select(consumedFoodHistory)
+            ..where((t) =>
+                (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) &
+                t.consumedAt.isBetweenValues(start, end) &
+                t.deletedAt.isNull()))
+          .get();
+
+      if (items.isEmpty) return;
+
+      AppLogger.d(
+        "ConsumedFoodHistoryDao: Soft-deleting ${items.length} active today consumed log entries for depositoryFoodId '$depositoryFoodId'",
+      );
+
+      for (final item in items) {
+        await (update(consumedFoodHistory)..where((t) => t.uuid.equals(item.uuid))).write(
+          ConsumedFoodHistoryCompanion(
+            quantity: const Value(0.0),
+            deletedAt: Value(now),
+            version: Value(item.version + 1),
+            cloudSyncStatus: const Value(1),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
   }
 
   Future<void> softDeleteConsumedByDepositoryId(String depositoryFoodId) async {
@@ -215,16 +477,17 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       final now = DateTime.now();
       AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting ${items.length} active consumed log entries for depositoryFoodId '$depositoryFoodId'");
 
-      await (update(consumedFoodHistory)
-            ..where((t) => (t.depositoryFoodId.equals(depositoryFoodId) | t.uuid.equals(depositoryFoodId)) & t.deletedAt.isNull()))
-          .write(
-        ConsumedFoodHistoryCompanion(
-          quantity: const Value(0.0),
-          deletedAt: Value(now),
-          cloudSyncStatus: const Value(1),
-          updatedAt: Value(now),
-        ),
-      );
+      for (final item in items) {
+        await (update(consumedFoodHistory)..where((t) => t.uuid.equals(item.uuid))).write(
+          ConsumedFoodHistoryCompanion(
+            quantity: const Value(0.0),
+            deletedAt: Value(now),
+            version: Value(item.version + 1),
+            cloudSyncStatus: const Value(1),
+            updatedAt: Value(now),
+          ),
+        );
+      }
     });
   }
 
@@ -235,44 +498,58 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
 
     AppLogger.d("ConsumedFoodHistoryDao: Soft-deleting all consumed history entries for day ${DateTimeHelper.toIsoDateString(dateTime)}");
 
-    await (update(consumedFoodHistory)
-          ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull()))
-        .write(
-      ConsumedFoodHistoryCompanion(
-        quantity: const Value(0.0),
-        deletedAt: Value(now),
-        cloudSyncStatus: const Value(1),
-        updatedAt: Value(now),
-      ),
-    );
+    await transaction(() async {
+      final items = await (select(consumedFoodHistory)
+            ..where((t) => t.consumedAt.isBetweenValues(start, end) & t.deletedAt.isNull()))
+          .get();
+
+      for (final item in items) {
+        await (update(consumedFoodHistory)..where((t) => t.uuid.equals(item.uuid))).write(
+          ConsumedFoodHistoryCompanion(
+            quantity: const Value(0.0),
+            deletedAt: Value(now),
+            version: Value(item.version + 1),
+            cloudSyncStatus: const Value(1),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
   }
 
   Future<void> restoreConsumedFood(String uuid) async {
-    final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
-    if (existing == null) return;
-    AppLogger.d("ConsumedFoodHistoryDao: Restoring consumed entry (uuid: $uuid)");
-    await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
-      ConsumedFoodHistoryCompanion(
-        deletedAt: const Value(null),
-        isHardDeleted: const Value(false),
-        cloudSyncStatus: const Value(1),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    await transaction(() async {
+      final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+      if (existing == null) return;
+      AppLogger.d("ConsumedFoodHistoryDao: Restoring consumed entry (uuid: $uuid)");
+      await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
+        ConsumedFoodHistoryCompanion(
+          deletedAt: const Value(null),
+          isHardDeleted: const Value(false),
+          version: Value(existing.version + 1),
+          cloudSyncStatus: const Value(1),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    });
   }
 
   Future<void> markAsPendingTombstone(Iterable<String> uuids) async {
     if (uuids.isEmpty) return;
     final now = DateTime.now();
     await transaction(() async {
-      await (update(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).write(
-        ConsumedFoodHistoryCompanion(
-          isHardDeleted: const Value(true),
-          deletedAt: Value(now),
-          cloudSyncStatus: const Value(1),
-          updatedAt: Value(now),
-        ),
-      );
+      final rows = await (select(consumedFoodHistory)..where((t) => t.uuid.isIn(uuids))).get();
+      for (final row in rows) {
+        await (update(consumedFoodHistory)..where((t) => t.uuid.equals(row.uuid))).write(
+          ConsumedFoodHistoryCompanion(
+            isHardDeleted: const Value(true),
+            deletedAt: Value(now),
+            version: Value(row.version + 1),
+            cloudSyncStatus: const Value(1),
+            updatedAt: Value(now),
+          ),
+        );
+      }
     });
   }
 
@@ -297,6 +574,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
           ConsumedFoodHistoryCompanion(
             quantity: const Value(0.0),
             deletedAt: Value(deletedAt ?? DateTime.now()),
+            isHardDeleted: Value(isHardDeleted),
             cloudSyncStatus: const Value(0),
             updatedAt: Value(DateTime.now()),
           ),
@@ -305,22 +583,26 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       return;
     }
 
+    final foodStats = data['foodStats'] is Map ? data['foodStats'] as Map : null;
     final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
     final name = data['name'] as String? ?? '';
+    final description = (data['description'] as String?) ??
+        (foodStats?['description'] as String?) ??
+        '';
     final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
-    final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-    final measurementValue = (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
-        (data['foodStats']?['weight'] as num?)?.toDouble() ??
+    final calories = (foodStats?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
+    final measurementValue = (foodStats?['measurementValue'] as num?)?.toDouble() ??
+        (foodStats?['weight'] as num?)?.toDouble() ??
         (data['measurementValue'] as num?)?.toDouble() ??
         (data['weight'] as num?)?.toDouble() ??
         0.0;
-    final measurementType = (data['foodStats']?['measurementType'] as String?) ??
+    final measurementType = (foodStats?['measurementType'] as String?) ??
         (data['measurementType'] as String?) ??
         'g';
-    final price = (data['foodStats']?['price'] as num?)?.toDouble() ??
+    final price = (foodStats?['price'] as num?)?.toDouble() ??
         (data['price'] as num?)?.toDouble() ??
         0.0;
-    final currency = (data['foodStats']?['currency'] as String?) ??
+    final currency = (foodStats?['currency'] as String?) ??
         (data['currency'] as String?) ??
         '₹';
     final rawConsumedAt = data['consumedAt'] ?? data['createdAt'];
@@ -332,10 +614,13 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         existing.quantity == quantity &&
         existing.depositoryFoodId == depositoryFoodId &&
         existing.name == name &&
+        existing.description == description &&
+        existing.calories == calories &&
         existing.measurementValue == measurementValue &&
         existing.measurementType == measurementType &&
         existing.price == price &&
         existing.currency == currency &&
+        existing.consumedAt == consumedAt &&
         existing.deletedAt == deletedAt) {
       return;
     }
@@ -347,6 +632,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         uuid: Value(uuid),
         depositoryFoodId: Value(depositoryFoodId),
         name: Value(name),
+        description: Value(description),
         quantity: Value(quantity),
         calories: Value(calories),
         measurementValue: Value(measurementValue),

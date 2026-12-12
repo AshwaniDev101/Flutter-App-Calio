@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/helpers/date_time_helper.dart';
 import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../database/shared_preference/sort_preferences.dart';
 import '../models/food_stats.dart';
@@ -258,7 +259,8 @@ class CalorieCounterViewModel extends ChangeNotifier {
 
     final filtered = foods.where((f) {
       if (query.isEmpty) return true;
-      return f.name.toLowerCase().contains(query);
+      return f.name.toLowerCase().contains(query) ||
+          f.description.toLowerCase().contains(query);
     }).toList();
 
     filtered.sort((a, b) {
@@ -283,16 +285,22 @@ class CalorieCounterViewModel extends ChangeNotifier {
     return filtered;
   }
 
-  void addFood(
+  bool get isToday => DateTimeHelper.isSameDate(pageDateTime, DateTime.now());
+
+  bool canDeleteItem(FoodItemDisplay item) => isToday || item.isLoggedOnDay;
+
+  Future<void> addFood(
     String uuid,
     String name,
     double calories,
     double measurementValue,
     String measurementType,
     double price,
-    String currency,
-  ) {
-    _foodManager.addToAvailableFood(
+    String currency, {
+    String description = '',
+  }) {
+    return _foodManager.addFoodForDate(
+      pageDateTime,
       uuid,
       name,
       calories,
@@ -300,37 +308,41 @@ class CalorieCounterViewModel extends ChangeNotifier {
       measurementType,
       price,
       currency,
+      description: description,
     );
   }
 
-  void editFood(
-    String id,
+  Future<void> editFood(
+    FoodItemDisplay existingItem,
     String name,
     double calories,
     double measurementValue,
     String measurementType,
     double price,
-    String currency,
-  ) {
-    _foodManager.updateAvailableFood(
-      id,
+    String currency, {
+    String description = '',
+  }) {
+    return _foodManager.updateFoodForDate(
+      pageDateTime,
+      existingItem,
       name,
       calories,
       measurementValue,
       measurementType,
       price,
       currency,
+      description: description,
     );
   }
 
-  void deleteFood(String id) {
-    _foodManager.removeFromAvailableFood(id);
+  Future<void> deleteFood(FoodItemDisplay item) {
+    return _foodManager.deleteFoodForDate(pageDateTime, item);
   }
 
-  void onQuantityChange(double oldValue, double newValue, FoodItemDisplay item) {
+  Future<void> onQuantityChange(double oldValue, double newValue, FoodItemDisplay item) async {
     final deltaCount = newValue - oldValue;
     if (deltaCount != 0) {
-      _foodManager.changeConsumedCount(deltaCount, item, pageDateTime);
+      await _foodManager.changeConsumedCount(deltaCount, item, pageDateTime);
     }
   }
 }

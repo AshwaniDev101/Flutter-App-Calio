@@ -13,6 +13,7 @@ import '../../../user_history/view/calorie_history_page.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../models/food_stats.dart';
 import '../../view/add_edit_dialog.dart';
+import '../../viewmodel/food_manager.dart';
 import '../../viewmodel/home_view_model.dart';
 import '../../widgets/active_sort_bar_sliver.dart';
 import '../../widgets/calorie_appbar_title.dart';
@@ -372,11 +373,18 @@ class DesktopHomeLayout extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Food List',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                StreamBuilder<List<FoodItemDisplay>>(
+                  stream: vm.watchMergedFoodList,
+                  builder: (context, snapshot) {
+                    final foods = snapshot.data;
+                    final label = foods == null ? 'Food List' : 'Food List (${foods.length})';
+                    return Text(
+                      label,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -408,8 +416,8 @@ class DesktopHomeLayout extends StatelessWidget {
                     onPressed: () {
                       DietFoodDialog.add(
                         context,
-                        (id, name, cal, measurementValue, measurementType, price, currency) =>
-                            vm.addFood(id, name, cal, measurementValue, measurementType, price, currency),
+                        (id, name, cal, measurementValue, measurementType, price, currency, description) =>
+                            vm.addFood(id, name, cal, measurementValue, measurementType, price, currency, description: description),
                       );
                     },
                     tooltip: 'Add food item',

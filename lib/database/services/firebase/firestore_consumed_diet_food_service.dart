@@ -47,6 +47,9 @@ class FirestoreConsumedDietFoodService {
           final data = Map<String, dynamic>.from(doc.data());
           final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
           final name = data['name'] as String? ?? '';
+          final description = (data['description'] as String?) ??
+              (data['foodStats']?['description'] as String?) ??
+              '';
           final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
           final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
           final measurementValue = (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
@@ -72,6 +75,7 @@ class FirestoreConsumedDietFoodService {
               uuid: doc.id,
               depositoryFoodId: depositoryFoodId,
               name: name,
+              description: description,
               quantity: quantity,
               calories: calories,
               measurementValue: measurementValue,
@@ -100,6 +104,7 @@ class FirestoreConsumedDietFoodService {
     required String uuid,
     required String? depositoryFoodId,
     required String name,
+    String description = '',
     required double quantity,
     required double calories,
     required double measurementValue,
@@ -117,6 +122,7 @@ class FirestoreConsumedDietFoodService {
     await colRef.doc(uuid).set({
       'depositoryFoodId': depositoryFoodId,
       'name': name,
+      'description': description,
       'quantity': quantity,
       'foodStats': {
         'calories': calories,
