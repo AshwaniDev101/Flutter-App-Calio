@@ -264,25 +264,29 @@ class CalorieCounterViewModel extends ChangeNotifier {
     }).toList();
 
     filtered.sort((a, b) {
-      final aDensityBase = FoodInputPreferences.normalizedQuantityForDensity(
-        a.measurementValue,
-        a.measurementType,
-      );
-      final bDensityBase = FoodInputPreferences.normalizedQuantityForDensity(
-        b.measurementValue,
-        b.measurementType,
-      );
       final cmp = switch (_sortField) {
         SortField.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
         SortField.calories => a.calories.compareTo(b.calories),
         SortField.consumed => a.count.compareTo(b.count),
-        SortField.calDensity => (aDensityBase > 0 ? a.calories / aDensityBase : 0)
-            .compareTo(bDensityBase > 0 ? b.calories / bDensityBase : 0),
+        SortField.calDensity => _compareByCalorieDensity(a, b),
       };
       return _isAscending ? cmp : -cmp;
     });
 
     return filtered;
+  }
+
+  static int _compareByCalorieDensity(FoodItemDisplay a, FoodItemDisplay b) {
+    final aDensityBase = FoodInputPreferences.normalizedQuantityForDensity(
+      a.measurementValue,
+      a.measurementType,
+    );
+    final bDensityBase = FoodInputPreferences.normalizedQuantityForDensity(
+      b.measurementValue,
+      b.measurementType,
+    );
+    return (aDensityBase > 0 ? a.calories / aDensityBase : 0)
+        .compareTo(bDensityBase > 0 ? b.calories / bDensityBase : 0);
   }
 
   bool get isToday => DateTimeHelper.isSameDate(pageDateTime, DateTime.now());

@@ -14,6 +14,7 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
     required BuildContext context,
     Offset? globalPosition,
     GlobalKey? targetKey,
+    BuildContext? anchorContext,
     required VoidCallback onEdit,
     VoidCallback? onDelete,
   }) async {
@@ -25,6 +26,16 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
     if (globalPosition != null) {
       position = RelativeRect.fromRect(
         Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 0, 0),
+        Offset.zero & overlay.size,
+      );
+    } else if (anchorContext != null && anchorContext.mounted) {
+      final RenderBox? button = anchorContext.findRenderObject() as RenderBox?;
+      if (button == null || !button.hasSize) return;
+      position = RelativeRect.fromRect(
+        Rect.fromPoints(
+          button.localToGlobal(Offset.zero, ancestor: overlay),
+          button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
+        ),
         Offset.zero & overlay.size,
       );
     } else if (targetKey?.currentContext != null) {
@@ -83,22 +94,23 @@ class EditDeleteOptionMenuWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final key = GlobalKey();
-
-    return GestureDetector(
-      key: key,
-      behavior: HitTestBehavior.translucent,
-      onTap: () => show(
-        context: context,
-        targetKey: key,
-        onEdit: onEdit,
-        onDelete: onDelete,
-      ),
-      child: const SizedBox(
-        width: 24,
-        height: 24,
-        child: Icon(Icons.more_vert_rounded, color: Colors.grey, size: 20),
-      ),
+    return Builder(
+      builder: (buttonContext) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => show(
+            context: buttonContext,
+            anchorContext: buttonContext,
+            onEdit: onEdit,
+            onDelete: onDelete,
+          ),
+          child: const SizedBox(
+            width: 24,
+            height: 24,
+            child: Icon(Icons.more_vert_rounded, color: Colors.grey, size: 20),
+          ),
+        );
+      },
     );
   }
 }

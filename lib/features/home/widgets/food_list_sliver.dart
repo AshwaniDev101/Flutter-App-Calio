@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
-import '../../../core/theme/dynamic_palette_colors.dart';
 import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../../../shared/widgets/food_quantity_selector.dart';
@@ -81,114 +81,178 @@ class _FoodListSliverState extends State<FoodListSliver> with SingleTickerProvid
     return StreamBuilder<List<FoodItemDisplay>>(
       stream: widget.viewModel.watchMergedFoodList,
       builder: (context, snapshot) {
-        final foods = snapshot.data ?? [];
-        final filteredFoods = widget.viewModel.getFilteredAndSortedFoods(foods);
-        final isQueryEmpty = widget.viewModel.searchQuery.trim().isEmpty;
+        final foods = snapshot.data ?? const [];
 
-        Widget contentSliver;
+        return ListenableBuilder(
+          listenable: widget.viewModel,
+          builder: (context, _) {
+            final filteredFoods = widget.viewModel.getFilteredAndSortedFoods(foods);
+            final isQueryEmpty = widget.viewModel.searchQuery.trim().isEmpty;
 
-        if (filteredFoods.isEmpty) {
-          contentSliver = SliverToBoxAdapter(
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: Container(
-                margin: const EdgeInsets.symmetric(vertical: 24),
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+            final Widget contentSliver;
+
+            if (filteredFoods.isEmpty) {
+              contentSliver = SliverToBoxAdapter(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 24),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+                    ),
                   ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.restaurant_rounded,
-                      size: 40,
-                      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      isQueryEmpty ? 'No food items in library' : 'No matching food items found',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.restaurant_rounded,
+                        size: 40,
+                        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isQueryEmpty
-                          ? 'Tap "+" below to start adding food items.'
-                          : 'Try searching for something else or tap "+" below to add it.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: 12),
+                      Text(
+                        isQueryEmpty ? 'No food items in library' : 'No matching food items found',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        } else {
-          contentSliver = SliverList(
-            delegate: SliverChildBuilderDelegate((context, index) {
-              final food = filteredFoods[index];
-              final barColor = context.dynamicPaletteColors.colorAtIndex(index);
-              final canDelete = widget.viewModel.canDeleteItem(food);
-
-              return SlideTransition(
-                position: _slideAnimation,
-                child: _FoodCard(
-                  key: ValueKey(food.id),
-                  food: food,
-                  barColor: barColor,
-                  onQuantityChange: widget.viewModel.onQuantityChange,
-                  onEdit: () => DietFoodDialog.edit(
-                    context,
-                    food.id,
-                    food.name,
-                    food.calories,
-                    food.measurementValue,
-                    food.measurementType,
-                    food.price,
-                    food.currency,
-                    (id, name, cal, measurementValue, measurementType, price, currency, description) =>
-                        widget.viewModel.editFood(
-                      food,
-                      name,
-                      cal,
-                      measurementValue,
-                      measurementType,
-                      price,
-                      currency,
-                      description: description,
-                    ),
-                    initialDescription: food.description,
+                      const SizedBox(height: 4),
+                      Text(
+                        isQueryEmpty
+                            ? 'Tap "+" below to start adding food items.'
+                            : 'Try searching for something else or tap "+" below to add it.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
-                  onDelete: canDelete ? () => widget.viewModel.deleteFood(food) : null,
                 ),
               );
-            }, childCount: filteredFoods.length),
-          );
-        }
+            } else {
+              contentSliver = SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final food = filteredFoods[index];
+                  final canDelete = widget.viewModel.canDeleteItem(food);
 
-        return SliverFadeTransition(
-          opacity: _fadeAnimation,
-          sliver: contentSliver,
+                  return _FoodCard(
+                    key: ValueKey(food.id),
+                    food: food,
+                    onQuantityChange: widget.viewModel.onQuantityChange,
+                    onEdit: () => DietFoodDialog.edit(
+                      context,
+                      food.id,
+                      food.name,
+                      food.calories,
+                      food.measurementValue,
+                      food.measurementType,
+                      food.price,
+                      food.currency,
+                      (id, name, cal, measurementValue, measurementType, price, currency, description) =>
+                          widget.viewModel.editFood(
+                        food,
+                        name,
+                        cal,
+                        measurementValue,
+                        measurementType,
+                        price,
+                        currency,
+                        description: description,
+                      ),
+                      initialDescription: food.description,
+                    ),
+                    onDelete: canDelete ? () => widget.viewModel.deleteFood(food) : null,
+                  );
+                }, childCount: filteredFoods.length),
+              );
+            }
+
+            return SliverFadeTransition(
+              opacity: _fadeAnimation,
+              sliver: _SliverSlideTransition(
+                position: _slideAnimation,
+                child: contentSliver,
+              ),
+            );
+          },
         );
       },
     );
   }
 }
 
+class _SliverSlideTransition extends SingleChildRenderObjectWidget {
+  final Animation<Offset> position;
+
+  const _SliverSlideTransition({
+    required this.position,
+    required Widget child,
+  }) : super(child: child);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderSliverSlideTransition(position: position);
+  }
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSliverSlideTransition renderObject) {
+    renderObject.position = position;
+  }
+}
+
+class _RenderSliverSlideTransition extends RenderProxySliver {
+  Animation<Offset> _position;
+
+  _RenderSliverSlideTransition({required Animation<Offset> position}) : _position = position;
+
+  set position(Animation<Offset> value) {
+    if (_position == value) return;
+    if (attached) {
+      _position.removeListener(markNeedsPaint);
+    }
+    _position = value;
+    if (attached) {
+      _position.addListener(markNeedsPaint);
+    }
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _position.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _position.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) return;
+    final animOffset = _position.value;
+    if (animOffset == Offset.zero) {
+      context.paintChild(child!, offset);
+      return;
+    }
+    final dx = animOffset.dx * constraints.crossAxisExtent;
+    final dy = animOffset.dy * constraints.viewportMainAxisExtent;
+    context.paintChild(child!, offset + Offset(dx, dy));
+  }
+}
+
 class _FoodCard extends StatelessWidget {
+  static final _newlineRegex = RegExp(r'[\r\n]+');
+
   final FoodItemDisplay food;
-  final Color barColor;
   final Function(double oldValue, double newValue, FoodItemDisplay item) onQuantityChange;
   final VoidCallback onEdit;
   final VoidCallback? onDelete;
@@ -196,7 +260,6 @@ class _FoodCard extends StatelessWidget {
   const _FoodCard({
     super.key,
     required this.food,
-    required this.barColor,
     required this.onQuantityChange,
     required this.onEdit,
     required this.onDelete,
@@ -223,9 +286,7 @@ class _FoodCard extends StatelessWidget {
     final theme = Theme.of(context);
     final showMultiplier = food.count > 1;
 
-    final description = food.description
-        .replaceAll(RegExp(r'[\r\n]+'), ' ')
-        .trim();
+    final description = food.description.replaceAll(_newlineRegex, ' ').trim();
     final hasDescription = description.isNotEmpty;
 
     final hasCalories = food.calories > 0;
@@ -236,20 +297,20 @@ class _FoodCard extends StatelessWidget {
 
     final calText = hasCalories
         ? _formatEquation(
-      unitValue: food.calories,
-      count: food.count,
-      showMultiplier: showMultiplier,
-      suffix: ' kcal',
-    )
+            unitValue: food.calories,
+            count: food.count,
+            showMultiplier: showMultiplier,
+            suffix: ' kcal',
+          )
         : null;
 
     final priceText = hasPrice
         ? _formatEquation(
-      unitValue: food.price,
-      count: food.count,
-      showMultiplier: showMultiplier,
-      prefix: currencySymbol,
-    )
+            unitValue: food.price,
+            count: food.count,
+            showMultiplier: showMultiplier,
+            prefix: currencySymbol,
+          )
         : null;
 
     return GestureDetector(
@@ -261,20 +322,12 @@ class _FoodCard extends StatelessWidget {
       ),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
-        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
-          boxShadow: [
-            BoxShadow(
-              offset: const Offset(0, 1),
-              blurRadius: 4,
-              color: Colors.black.withValues(alpha: 0.03),
-            ),
-          ],
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
@@ -303,7 +356,7 @@ class _FoodCard extends StatelessWidget {
                           if (food.measurementValue > 0)
                             TextSpan(
                               text:
-                              ' (${FoodInputPreferences.formatMeasurement(trimTrailingZero(food.measurementValue), food.measurementType)})',
+                                  ' (${FoodInputPreferences.formatMeasurement(trimTrailingZero(food.measurementValue), food.measurementType)})',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w400,

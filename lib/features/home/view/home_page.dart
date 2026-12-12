@@ -37,7 +37,10 @@ class _CalorieCounterPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vm = context.watch<CalorieCounterViewModel>();
+    final vm = context.read<CalorieCounterViewModel>();
+    context.select<CalorieCounterViewModel, (DateTime, bool)>(
+      (model) => (model.pageDateTime, model.isOldPage),
+    );
 
     final heatmapData = context.select<CalorieHistoryViewModel, Map<String, FoodStats>>(
       (historyVm) => historyVm.heatmap,
