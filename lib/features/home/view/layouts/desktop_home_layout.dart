@@ -7,6 +7,7 @@ import '../../../../core/helpers/date_navigation_helper.dart';
 import '../../../../core/helpers/date_time_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/compact_heatmap_widget.dart';
+import '../../../../shared/widgets/google_auth_profile_badge.dart';
 import '../../../settings/view/calorie_configure_page.dart';
 import '../../../settings/view/settings_page.dart';
 import '../../../user_history/view/calorie_history_page.dart';
@@ -212,7 +213,9 @@ class DesktopHomeLayout extends StatelessWidget {
         ),
         Row(
           children: [
-            FilledButton.tonalIcon(
+            const GoogleAuthProfileBadge(),
+            const SizedBox(width: 10),
+            TextButton.icon(
               onPressed: () {
                 AppLogger.d('DesktopHomeLayout: Navigating to CalorieHistoryPage');
                 Navigator.push(
@@ -228,23 +231,36 @@ class DesktopHomeLayout extends StatelessWidget {
                   ),
                 );
               },
-              icon: const Icon(Icons.calendar_month_rounded, size: 18),
-              label: const Text('History'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              icon: Icon(Icons.history_rounded, size: 18, color: theme.colorScheme.onSurface),
+              label: Text(
+                'History',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+                foregroundColor: theme.colorScheme.onSurface,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                minimumSize: const Size(0, 36),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            IconButton.filledTonal(
-              icon: const Icon(Icons.settings_rounded, size: 20),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: Icon(Icons.settings_outlined, size: 20, color: theme.colorScheme.onSurface),
               tooltip: 'Settings',
               style: IconButton.styleFrom(
-                minimumSize: const Size(42, 42),
+                backgroundColor: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+                foregroundColor: theme.colorScheme.onSurface,
+                minimumSize: const Size(36, 36),
+                padding: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               onPressed: () {

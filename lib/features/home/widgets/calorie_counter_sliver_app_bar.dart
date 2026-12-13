@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/helpers/date_navigation_helper.dart';
 import '../../../core/helpers/date_time_helper.dart';
+import '../../../shared/widgets/google_auth_profile_badge.dart';
 import '../../settings/view/settings_page.dart';
 import '../../user_history/view/calorie_history_page.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
@@ -69,6 +70,12 @@ class CalorieCounterSliverAppBar extends StatelessWidget {
               ),
             ]
           : [
+              const GoogleAuthProfileBadge(),
+              IconButton(
+                icon: Icon(Icons.history_rounded, color: theme.colorScheme.onSurface),
+                tooltip: 'History',
+                onPressed: () => _openHistory(context, viewModel),
+              ),
               IconButton(
                 icon: Icon(Icons.settings_outlined, color: theme.colorScheme.onSurface),
                 tooltip: 'Settings',
@@ -79,20 +86,7 @@ class CalorieCounterSliverAppBar extends StatelessWidget {
                   );
                 },
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-                child: InkWell(
-                  onTap: () => _openHistory(context, viewModel),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Row(
-                    children: [
-                      Icon(Icons.calendar_month_rounded, color: theme.colorScheme.onSurface, size: 22),
-                      const SizedBox(width: 6),
-                      Text('History', style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface, fontWeight: FontWeight.w500)),
-                    ],
-                  ),
-                ),
-              ),
+              const SizedBox(width: 4),
             ],
     );
   }
