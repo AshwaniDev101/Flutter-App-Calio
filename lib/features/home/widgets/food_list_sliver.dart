@@ -265,29 +265,46 @@ class _FoodCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  String _formatEquation({
+  List<InlineSpan> _buildEquationSpans({
     required double unitValue,
     required double count,
     required bool showMultiplier,
+    required TextStyle baseStyle,
+    required TextStyle totalStyle,
     String prefix = '',
     String suffix = '',
   }) {
     final unitStr = '$prefix${trimTrailingZero(unitValue)}$suffix';
-    if (!showMultiplier) return unitStr;
+    if (!showMultiplier) {
+      return [TextSpan(text: unitStr, style: baseStyle)];
+    }
 
     final countStr = trimTrailingZero(count);
     final totalStr = '$prefix${trimTrailingZero(unitValue * count)}$suffix';
-    return '$unitStr x$countStr = $totalStr';
+
+    return [
+      TextSpan(text: '$unitStr × $countStr = ', style: baseStyle),
+      TextSpan(text: totalStr, style: totalStyle),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final isDeleted = food.name == 'Deleted';
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final showMultiplier = food.count > 1;
 
     final description = food.description.replaceAll(_newlineRegex, ' ').trim();
     final hasDescription = description.isNotEmpty;
+
+    final hasMeasurement = food.measurementValue > 0;
+    final measurementLabel = hasMeasurement
+        ? FoodInputPreferences.formatMeasurement(
+      trimTrailingZero(food.measurementValue),
+      food.measurementType,
+    )
+        : null;
 
     final hasCalories = food.calories > 0;
     final hasPrice = food.price > 0;
@@ -295,23 +312,25 @@ class _FoodCard extends StatelessWidget {
         ? food.currency.trim()
         : FoodInputPreferences.defaultCurrencySymbol;
 
-    final calText = hasCalories
-        ? _formatEquation(
-            unitValue: food.calories,
-            count: food.count,
-            showMultiplier: showMultiplier,
-            suffix: ' kcal',
-          )
-        : null;
+    final mutedStyle = TextStyle(
+      fontSize: 12,
+      color: isDeleted ? colors.error.withValues(alpha: 0.65) : colors.onSurfaceVariant,
+      decoration: isDeleted ? TextDecoration.lineThrough : null,
+    );
 
-    final priceText = hasPrice
-        ? _formatEquation(
-            unitValue: food.price,
-            count: food.count,
-            showMultiplier: showMultiplier,
-            prefix: currencySymbol,
-          )
-        : null;
+    final calorieTotalStyle = TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w700,
+      color: isDeleted ? colors.error : colors.primary,
+      decoration: isDeleted ? TextDecoration.lineThrough : null,
+    );
+
+    final priceTotalStyle = TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w700,
+      color: isDeleted ? colors.error : colors.tertiary,
+      decoration: isDeleted ? TextDecoration.lineThrough : null,
+    );
 
     return GestureDetector(
       onSecondaryTapDown: (details) => EditDeleteOptionMenuWidget.show(
@@ -321,12 +340,12 @@ class _FoodCard extends StatelessWidget {
         onDelete: onDelete,
       ),
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
+        margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainer,
+          color: colors.surfaceContainer,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+            color: colors.outlineVariant.withValues(alpha: 0.35),
           ),
         ),
         child: Padding(
@@ -339,73 +358,100 @@ class _FoodCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: food.name,
+                    // Title on the left (truncates), weight pinned on the right
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            food.name,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               decoration: isDeleted ? TextDecoration.lineThrough : null,
-                              color: isDeleted
-                                  ? theme.colorScheme.error
-                                  : theme.colorScheme.onSurface,
+                              color: isDeleted ? colors.error : colors.onSurface,
                             ),
                           ),
-                          if (food.measurementValue > 0)
-                            TextSpan(
-                              text:
-                                  ' (${FoodInputPreferences.formatMeasurement(trimTrailingZero(food.measurementValue), food.measurementType)})',
+                        ),
+                        if (measurementLabel != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: isDeleted
+                                  ? colors.errorContainer.withValues(alpha: 0.4)
+                                  : colors.secondaryContainer.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              measurementLabel,
+                              maxLines: 1,
+                              softWrap: false,
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w400,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
                                 decoration: isDeleted ? TextDecoration.lineThrough : null,
                                 color: isDeleted
-                                    ? theme.colorScheme.error.withValues(alpha: 0.6)
-                                    : theme.colorScheme.onSurfaceVariant,
+                                    ? colors.error
+                                    : colors.onSecondaryContainer,
                               ),
                             ),
+                          ),
                         ],
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
+                      ],
                     ),
+
                     if (hasDescription) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.78),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    ],
-                    if (calText != null) ...[
                       const SizedBox(height: 3),
                       Text(
-                        calText,
+                        description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
+                          decoration: isDeleted ? TextDecoration.lineThrough : null,
+                          color: isDeleted
+                              ? colors.error.withValues(alpha: 0.6)
+                              : colors.onSurfaceVariant.withValues(alpha: 0.78),
                         ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
                       ),
                     ],
-                    if (priceText != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        priceText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: showMultiplier ? FontWeight.w500 : FontWeight.w400,
-                          color: theme.colorScheme.onSurfaceVariant,
+
+                    if (hasCalories) ...[
+                      const SizedBox(height: 4),
+                      Text.rich(
+                        TextSpan(
+                          children: _buildEquationSpans(
+                            unitValue: food.calories,
+                            count: food.count,
+                            showMultiplier: showMultiplier,
+                            baseStyle: mutedStyle,
+                            totalStyle: showMultiplier ? calorieTotalStyle : mutedStyle,
+                            suffix: ' kcal',
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
                         maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+
+                    if (hasPrice) ...[
+                      const SizedBox(height: 2),
+                      Text.rich(
+                        TextSpan(
+                          children: _buildEquationSpans(
+                            unitValue: food.price,
+                            count: food.count,
+                            showMultiplier: showMultiplier,
+                            baseStyle: mutedStyle,
+                            totalStyle: showMultiplier ? priceTotalStyle : mutedStyle,
+                            prefix: currencySymbol,
+                          ),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
