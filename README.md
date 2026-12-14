@@ -18,41 +18,77 @@ I built Calio because most calorie trackers feel cluttered, lock basic analytics
 
 ## Screenshots
 
-| Desktop | Mobile |
-| :---: | :---: |
-| <img src="docs/screenshots/window_homepage.jpg" alt="Calio Desktop Workspace" width="1000"/> | <img src="docs/screenshots/google_signin_homepage.jpg" alt="Calio Mobile Homepage" width="240"/> |
+### Home Workspace & Cloud Sign-In
 
-Calio adapts cleanly between a split-pane desktop workspace (with persisted window dimensions) and a sliver-based mobile interface, keeping your daily progress bar, compact heatmap, and food log within immediate reach.
+<p align="center">
+  <img src="docs/screenshots/windows/window_homepage.jpg" alt="Calio Desktop Workspace" width="1000"/>
+</p>
 
----
+<p align="center">
+  <img src="docs/screenshots/windows/google_signin_homepage.jpg" alt="Calio Homepage with Google Sign-In" width="1000"/>
+</p>
 
-| Add / Edit Food | Calorie Configure | BMR & TDEE Calculator |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/create_edit_popup.jpg" alt="Add or Edit Food Dialog" width="250"/> | <img src="docs/screenshots/calio_configure.jpg" alt="Calorie Thresholds Configuration" width="250"/> | <img src="docs/screenshots/calio_configure_bottom.jpg" alt="BMR and TDEE Calculator" width="250"/> |
-
-Log foods with calories, serving measurements, prices, and notes. Tune your multi-zone calorie bar thresholds manually or let the built-in Mifflin-St Jeor BMR/TDEE calculator compute targets based on your activity level—then apply changes **From Today** (preserving past records) or across **All History**.
+Calio's desktop workspace uses an adaptive split-pane layout (with persisted window dimensions), keeping your daily multi-zone calorie progress bar, compact heatmap, Google account sync status, and searchable food log within immediate reach.
 
 ---
 
-| Timeline History | Year Calendar Heatmap |
-| :---: | :---: |
-| <img src="docs/screenshots/history_page.jpg" alt="Calorie History Timeline" width="250"/> | <img src="docs/screenshots/heatmap_page.jpg" alt="Annual Calorie Heatmap" width="250"/> |
+### Food Logging & Calorie Goal Configuration
+
+<p align="center">
+  <img src="docs/screenshots/windows/create_edit_popup.jpg" alt="Add or Edit Food Dialog" width="1000"/>
+</p>
+
+Log or edit food entries with calories, serving measurements, prices, and notes.
+
+<p align="center">
+  <img src="docs/screenshots/windows/calio_configure.jpg" alt="Calorie Thresholds Configuration" width="1000"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/windows/calio_configure_bottom.jpg" alt="BMR and TDEE Calculator" width="1000"/>
+</p>
+
+Tune your multi-zone calorie bar thresholds manually or let the built-in Mifflin-St Jeor BMR/TDEE calculator compute targets based on your activity level—then apply changes **From Today** (preserving past records) or across **All History**.
+
+---
+
+### History Timeline & Year Heatmap
+
+<p align="center">
+  <img src="docs/screenshots/windows/history_page.jpg" alt="Calorie History Timeline" width="1000"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/windows/heatmap_page.jpg" alt="Annual Calorie Heatmap" width="1000"/>
+</p>
 
 Track long-term consistency with monthly accordions, weekly summaries, day-by-day drilldowns, and a color-coded annual calendar heatmap.
 
 ---
 
-| Settings | App Themes |
-| :---: | :---: |
-| <img src="docs/screenshots/settings_page.jpg" alt="Settings Page" width="250"/> | <img src="docs/screenshots/app_themes_page.jpg" alt="App Themes Selection" width="250"/> |
+### Settings & App Themes
+
+<p align="center">
+  <img src="docs/screenshots/windows/settings_page.jpg" alt="Settings Page" width="1000"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/windows/app_themes_page.jpg" alt="App Themes Selection" width="1000"/>
+</p>
 
 Manage Google Cloud Sync, toggle relative vs. equal-interval tick spacing on the calorie bar, recover deleted entries from Trash, and switch instantly between **Light Mode**, **Dark Mode**, **Dracula**, and **Ocean Breeze** themes.
 
 ---
 
-| Export Backup | Import & Preview |
-| :---: | :---: |
-| <img src="docs/screenshots/export_page.jpg" alt="Export Backup Page" width="250"/> | <img src="docs/screenshots/import_page.jpg" alt="Import Backup Page" width="250"/> |
+### Backup & Restore
+
+<p align="center">
+  <img src="docs/screenshots/windows/export_page.jpg" alt="Export Backup Page" width="1000"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/windows/import_page.jpg" alt="Import Backup Page" width="1000"/>
+</p>
 
 Full data portability with JSON and scoped CSV exports, plus a pre-import inspection view showing item counts and options for handling timestamps or duplicates.
 
