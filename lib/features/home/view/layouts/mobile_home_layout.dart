@@ -34,8 +34,8 @@ class MobileHomeLayout extends StatelessWidget {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              vertical: 8.0,
-              horizontal: 12.0,
+              vertical: 4.0,
+              horizontal: 4.0,
             ),
             // child: CompactMonthHeatmap(
             //   currentDateTime: vm.pageDateTime,

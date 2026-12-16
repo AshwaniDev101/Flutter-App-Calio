@@ -45,16 +45,24 @@ class MiniHeatmapWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap ?? () => _showCalendarPopup(context),
-        borderRadius: BorderRadius.circular(10),
-        child: HeatmapGrid(
-          currentDateTime: currentDateTime,
-          heatmapData: heatmapData,
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.04),
+        splashColor: theme.colorScheme.primary.withValues(alpha: 0.08),
+        highlightColor: theme.colorScheme.primary.withValues(alpha: 0.05),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+          child: HeatmapGrid(
+            currentDateTime: currentDateTime,
+            heatmapData: heatmapData,
+          ),
         ),
       ),
     );
@@ -86,9 +94,7 @@ class HeatmapGrid extends ConsumerWidget {
 
     const int columnsPerRow = 17;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: LayoutBuilder(builder: (context, constraints) {
+    return LayoutBuilder(builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final totalHSpacing = (columnsPerRow - 1) * hSpacing;
         final rawBoxSize = (availableWidth - totalHSpacing) / columnsPerRow;
@@ -147,8 +153,7 @@ class HeatmapGrid extends ConsumerWidget {
             ),
           ],
         );
-      }),
-    );
+      });
   }
 }
 
