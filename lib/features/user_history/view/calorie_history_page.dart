@@ -6,8 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/helpers/date_navigation_helper.dart';
 import '../../../core/utils/logger.dart';
-import '../../../shared/widgets/heatmap_skeleton_widget.dart';
-import '../../../shared/widgets/year_calendar_heatmap.dart';
+import '../../../shared/heatmaps/heatmap_skeleton_widget.dart';
+import '../../../shared/heatmaps/year_calendar_heatmap.dart';
 import '../../settings/view/settings_page.dart';
 import '../viewmodel/user_history_view_model.dart';
 import '../widgets/month_accordion_card.dart';

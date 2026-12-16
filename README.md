@@ -20,33 +20,37 @@ I built Calio because most calorie trackers feel cluttered, lock basic analytics
 
 ### Home Workspace & Cloud Sign-In
 
-<p align="center">
-  <img src="docs/screenshots/windows/window_homepage.jpg" alt="Calio Desktop Workspace" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/window_homepage.jpg" alt="Calio Desktop Workspace" width="1000"/> | <img src="docs/screenshots/mobile/homepage.jpg" alt="Calio Mobile Homepage" width="240"/> |
 
-<p align="center">
-  <img src="docs/screenshots/windows/google_signin_homepage.jpg" alt="Calio Homepage with Google Sign-In" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/google_signin_homepage.jpg" alt="Calio Desktop Homepage with Google Sign-In" width="1000"/> | <img src="docs/screenshots/mobile/google_signin_homepage.jpg" alt="Calio Mobile Homepage with Google Sign-In" width="240"/> |
 
-Calio's desktop workspace uses an adaptive split-pane layout (with persisted window dimensions), keeping your daily multi-zone calorie progress bar, compact heatmap, Google account sync status, and searchable food log within immediate reach.
+Calio adapts across desktop and mobile: the desktop workspace uses a split-pane layout (with persisted window dimensions), while the mobile layout organizes your daily multi-zone calorie progress bar, compact heatmap, Google account sync status, and searchable food log into a vertical flow.
 
 ---
 
 ### Food Logging & Calorie Goal Configuration
 
-<p align="center">
-  <img src="docs/screenshots/windows/create_edit_popup.jpg" alt="Add or Edit Food Dialog" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/create_edit_popup.jpg" alt="Add or Edit Food Dialog (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/create_edit_popup.jpg" alt="Add or Edit Food Dialog (Mobile)" width="240"/> |
 
 Log or edit food entries with calories, serving measurements, prices, and notes.
 
 <p align="center">
-  <img src="docs/screenshots/windows/calio_configure.jpg" alt="Calorie Thresholds Configuration" width="1000"/>
+  <img src="docs/screenshots/windows/calio_configure.jpg" alt="Calorie Thresholds Configuration (Desktop)" width="1000"/>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/windows/calio_configure_bottom.jpg" alt="BMR and TDEE Calculator" width="1000"/>
+  <img src="docs/screenshots/windows/calio_configure_bottom.jpg" alt="BMR and TDEE Calculator (Desktop)" width="1000"/>
 </p>
+
+| Thresholds Configuration (Mobile) | BMR & TDEE Calculator (Mobile) | Activity & Effective Date (Mobile) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/mobile/calio_configure_1.jpg" alt="Calorie Thresholds Configuration (Mobile)" width="240"/> | <img src="docs/screenshots/mobile/calio_configure_2.jpg" alt="BMR and TDEE Calculator (Mobile)" width="240"/> | <img src="docs/screenshots/mobile/calio_configure_3.jpg" alt="Activity Level and Effective Date Rules (Mobile)" width="240"/> |
 
 Tune your multi-zone calorie bar thresholds manually or let the built-in Mifflin-St Jeor BMR/TDEE calculator compute targets based on your activity level—then apply changes **From Today** (preserving past records) or across **All History**.
 
@@ -54,27 +58,31 @@ Tune your multi-zone calorie bar thresholds manually or let the built-in Mifflin
 
 ### History Timeline & Year Heatmap
 
-<p align="center">
-  <img src="docs/screenshots/windows/history_page.jpg" alt="Calorie History Timeline" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/history_page.jpg" alt="Calorie History Timeline (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/history_page.jpg" alt="Calorie History Timeline (Mobile)" width="240"/> |
 
-<p align="center">
-  <img src="docs/screenshots/windows/heatmap_page.jpg" alt="Annual Calorie Heatmap" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/heatmap_page.jpg" alt="Annual Calorie Heatmap (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/heatmap_page.jpg" alt="Annual Calorie Heatmap (Mobile)" width="240"/> |
 
-Track long-term consistency with monthly accordions, weekly summaries, day-by-day drilldowns, and a color-coded annual calendar heatmap.
+| Historical Date Log (Mobile) |
+| :---: |
+| <img src="docs/screenshots/mobile/historical_log.jpg" alt="Historical Date Food Log (Mobile)" width="240"/> |
+
+Track long-term consistency with monthly accordions, weekly summaries, a color-coded annual calendar heatmap, and direct drilldowns to inspect or edit past meal logs.
 
 ---
 
 ### Settings & App Themes
 
-<p align="center">
-  <img src="docs/screenshots/windows/settings_page.jpg" alt="Settings Page" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/settings_page.jpg" alt="Settings Page (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/settings_page.jpg" alt="Settings Page (Mobile)" width="240"/> |
 
-<p align="center">
-  <img src="docs/screenshots/windows/app_themes_page.jpg" alt="App Themes Selection" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/app_themes_page.jpg" alt="App Themes Selection (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/app_themes_page.jpg" alt="App Themes Selection (Mobile)" width="240"/> |
 
 Manage Google Cloud Sync, toggle relative vs. equal-interval tick spacing on the calorie bar, recover deleted entries from Trash, and switch instantly between **Light Mode**, **Dark Mode**, **Dracula**, and **Ocean Breeze** themes.
 
@@ -82,13 +90,13 @@ Manage Google Cloud Sync, toggle relative vs. equal-interval tick spacing on the
 
 ### Backup & Restore
 
-<p align="center">
-  <img src="docs/screenshots/windows/export_page.jpg" alt="Export Backup Page" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/export_page.jpg" alt="Export Backup Page (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/export_page.jpg" alt="Export Backup Page (Mobile)" width="240"/> |
 
-<p align="center">
-  <img src="docs/screenshots/windows/import_page.jpg" alt="Import Backup Page" width="1000"/>
-</p>
+| Desktop | Mobile |
+| :---: | :---: |
+| <img src="docs/screenshots/windows/import_page.jpg" alt="Import Backup Page (Desktop)" width="1000"/> | <img src="docs/screenshots/mobile/import_page.jpg" alt="Import Backup Page (Mobile)" width="240"/> |
 
 Full data portability with JSON and scoped CSV exports, plus a pre-import inspection view showing item counts and options for handling timestamps or duplicates.
 

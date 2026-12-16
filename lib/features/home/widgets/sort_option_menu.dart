@@ -1,8 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../features/home/viewmodel/home_view_model.dart';
-import 'adaptive_menu_button.dart';
+import '../../../shared/menus/adaptive_menu_button.dart';
+import '../viewmodel/home_view_model.dart';
 
 class SortOptionMenu extends StatelessWidget {
   final CalorieCounterViewModel viewModel;

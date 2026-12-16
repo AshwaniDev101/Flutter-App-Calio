@@ -3,11 +3,11 @@ import 'package:flutter/rendering.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
-import '../../../shared/widgets/food_quantity_selector.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
 import '../view/add_edit_dialog.dart';
 import '../viewmodel/home_view_model.dart';
 import '../viewmodel/food_manager.dart';
+import 'food_quantity_selector.dart';
 
 class FoodListSliver extends StatefulWidget {
   final CalorieCounterViewModel viewModel;

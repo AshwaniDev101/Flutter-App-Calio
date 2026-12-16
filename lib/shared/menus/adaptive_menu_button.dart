@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/menu_anchor_constants.dart';
 import '../../core/helpers/platform_helper.dart';
-import 'app_bottom_sheet.dart';
+import '../sheets/app_bottom_sheet.dart';
 
 /// Specification for an individual menu item in [AdaptiveMenuButton].
 class MenuItemSpec<T> {

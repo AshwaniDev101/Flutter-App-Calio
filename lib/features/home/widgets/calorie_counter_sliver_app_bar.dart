@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/helpers/date_navigation_helper.dart';
 import '../../../core/helpers/date_time_helper.dart';
-import '../../../shared/widgets/google_auth_profile_badge.dart';
+import '../../../shared/auth/google_auth_profile_badge.dart';
 import '../../settings/view/settings_page.dart';
 import '../../user_history/view/calorie_history_page.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';

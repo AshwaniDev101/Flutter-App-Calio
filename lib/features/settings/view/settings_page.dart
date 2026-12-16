@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/google_sign_in_card.dart';
+import '../../../shared/auth/google_sign_in_card.dart';
 import '../../import_exporter/view/import_exporter_page.dart';
 import '../../themes/view/theme_page.dart';
 import '../../trash/view/trash_page.dart';

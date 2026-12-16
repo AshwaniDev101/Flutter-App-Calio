@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/helpers/platform_helper.dart';
 import '../../database/firebase/auth/firebase_provider.dart';
-import '../menus/app_bottom_sheet.dart';
+import '../sheets/app_bottom_sheet.dart';
 
 class GoogleAuthProfileBadge extends ConsumerStatefulWidget {
   const GoogleAuthProfileBadge({super.key});
