@@ -4,8 +4,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/helpers/timestamp_helper.dart';
+import '../../../core/models/food_stats.dart';
 import '../../../core/utils/logger.dart';
-import '../../../features/home/models/food_stats.dart';
 import '../local_database.dart';
 import 'consumed_food_history_table.dart';
 

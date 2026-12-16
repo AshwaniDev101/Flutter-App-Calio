@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
+import '../../../core/models/food_stats.dart';
 import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../database/shared_preference/sort_preferences.dart';
-import '../models/food_stats.dart';
 import 'food_manager.dart';
 
 enum SortField {

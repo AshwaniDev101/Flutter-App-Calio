@@ -6,8 +6,8 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/config/calorie_config.dart';
 import '../../core/helpers/date_time_helper.dart';
+import '../../core/models/food_stats.dart';
 import '../../core/theme/calorie_bar_colors.dart';
-import '../../features/home/models/food_stats.dart';
 
 /// Industry-standard GPU hardware-accelerated 12-month calendar heatmap using CustomPaint.
 /// Renders 365+ days in a single draw pass (< 0.5ms render time) with 0ms tab switching responsiveness.

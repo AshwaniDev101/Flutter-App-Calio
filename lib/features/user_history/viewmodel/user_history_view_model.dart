@@ -3,9 +3,9 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
+import '../../../core/models/food_stats.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/repository/food_stats_history_repository.dart';
-import '../../home/models/food_stats.dart';
 import '../models/month_stats.dart';
 import '../models/week_stats.dart';
 
@@ -90,7 +90,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
         final monthKey = '${dateTimeFromId.year}-${dateTimeFromId.month}';
         monthGroupMap.putIfAbsent(monthKey, () => []).add(entry);
 
-        final entryWeek = WeekStats.getWeekInTheYear(dateTimeFromId);
+        final entryWeek = DateTimeHelper.getWeekInTheYear(dateTimeFromId);
 
         if (currentWeekNumber == entryWeek) {
           weeklyTotal = weeklyTotal.sum(entryStats);
@@ -131,7 +131,7 @@ class CalorieHistoryViewModel extends ChangeNotifier {
         final monthWeeks = newWeeklyStatsList.where((w) {
           return dailyList.any((d) {
             final dt = DateTimeHelper.fromIsoDateString(d.date);
-            return WeekStats.getWeekInTheYear(dt) == w.weekNumber;
+            return DateTimeHelper.getWeekInTheYear(dt) == w.weekNumber;
           });
         }).toList();
 

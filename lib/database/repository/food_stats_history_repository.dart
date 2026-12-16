@@ -1,4 +1,4 @@
-import '../../features/home/models/food_stats.dart';
+import '../../core/models/food_stats.dart';
 import '../drift/consumed_food_history/consumed_food_history_dao.dart';
 import '../services/firebase/firestore_food_stats_history_service.dart';
 

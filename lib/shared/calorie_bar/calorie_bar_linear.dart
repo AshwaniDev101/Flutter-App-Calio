@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/config/calorie_config.dart';
+import '../../core/config/calorie_config.dart';
 import 'calorie_bar_morph.dart';
 
 class CalorieLinearProgressBarWidget extends StatelessWidget {

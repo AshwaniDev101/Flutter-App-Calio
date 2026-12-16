@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/config/calorie_config.dart';
-import '../../../../core/helpers/platform_helper.dart';
+import '../../core/config/calorie_config.dart';
+import '../../core/helpers/platform_helper.dart';
 import 'calorie_bar_morph.dart';
 
 class CalorieSemicircleProgressBarWidget extends ConsumerWidget {

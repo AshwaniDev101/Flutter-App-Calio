@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
+import '../../../core/models/food_stats.dart';
+import '../../../shared/calorie_bar/calorie_bar_morph.dart';
 import '../../settings/view/calorie_configure_page.dart';
-import '../models/food_stats.dart';
 import '../viewmodel/home_view_model.dart';
-import 'calorie_bar/calorie_bar_morph.dart';
 import 'lifestyle_badge.dart';
 
 class TopProgressSliver extends ConsumerWidget {

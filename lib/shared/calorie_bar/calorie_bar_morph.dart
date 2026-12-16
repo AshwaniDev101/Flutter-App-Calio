@@ -3,9 +3,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/config/calorie_config.dart';
-import '../../../../core/helpers/platform_helper.dart';
-import '../../../../core/helpers/progress_visuals_helper.dart';
+import '../../core/config/calorie_config.dart';
+import '../../core/helpers/platform_helper.dart';
+import '../../core/helpers/progress_visuals_helper.dart';
 
 enum CalorieBarMode { linear, rounded }
 

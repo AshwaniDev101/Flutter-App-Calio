@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/calorie_config.dart';
 import '../../core/helpers/date_time_helper.dart';
+import '../../core/models/food_stats.dart';
 import '../../core/theme/calorie_bar_colors.dart';
-import '../../features/home/models/food_stats.dart';
 
 /// A compact month heatmap widget with wrapping day cells and no weekday headers.
 class CompactMonthHeatmap extends ConsumerStatefulWidget {

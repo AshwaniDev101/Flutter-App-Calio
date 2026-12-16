@@ -4,8 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../../../../core/models/food_stats.dart';
 import '../../../../core/utils/logger.dart';
-import '../../../features/home/models/food_stats.dart';
 
 class FirestoreFoodStatsHistoryService {
   FirestoreFoodStatsHistoryService._();

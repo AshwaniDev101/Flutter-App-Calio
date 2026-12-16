@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 
-import '../../home/models/food_stats.dart';
+import '../../../core/models/food_stats.dart';
 import 'week_stats.dart';
 
 class MonthStats {

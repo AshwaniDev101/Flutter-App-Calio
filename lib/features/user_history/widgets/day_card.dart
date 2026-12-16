@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
+import '../../../core/models/food_stats.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
-import '../../home/models/food_stats.dart';
 
 class DayCard extends ConsumerWidget {
   final DateTime dateTime;

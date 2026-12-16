@@ -42,4 +42,9 @@ class DateTimeHelper {
   static String toHeatmapKey(DateTime dateTime) {
     return toIsoDateString(dateTime);
   }
+
+  static int getWeekInTheYear(DateTime date) {
+    final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays + 1;
+    return ((dayOfYear - date.weekday + 10) / 7).floor();
+  }
 }

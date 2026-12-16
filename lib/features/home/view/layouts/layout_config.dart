@@ -1,7 +1,9 @@
+import '../../../../core/helpers/platform_helper.dart';
+
 /// Centralized configuration, breakpoints, and dimensions for Home layouts.
 abstract class HomeLayoutConfig {
   /// Width breakpoint (in logical pixels) for wide layout vs single-column mobile layout.
-  static const double mobileBreakpoint = 500.0;
+  static const double mobileBreakpoint = PlatformHelper.desktopBreakpoint;
 
   /// Width breakpoint (in logical pixels) for compact stacked desktop vs wide two-column split layout.
   static const double compactDesktopBreakpoint = 920.0;

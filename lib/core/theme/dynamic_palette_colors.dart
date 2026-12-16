@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../../features/user_history/models/week_stats.dart';
+import '../helpers/date_time_helper.dart';
 
 @immutable
 class DynamicPaletteColors extends ThemeExtension<DynamicPaletteColors> {
@@ -21,7 +21,7 @@ class DynamicPaletteColors extends ThemeExtension<DynamicPaletteColors> {
 
   /// Returns a consistent color for a given week number
   Color colorOnWeek(DateTime dateTime) {
-    final weekNumber = WeekStats.getWeekInTheYear(dateTime);
+    final weekNumber = DateTimeHelper.getWeekInTheYear(dateTime);
     return colorAtIndex(weekNumber);
   }
 
