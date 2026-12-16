@@ -9,7 +9,7 @@ import '../../../../core/models/food_stats.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/auth/google_auth_profile_badge.dart';
 import '../../../../shared/calorie_bar/calorie_bar_rounded.dart';
-import '../../../../shared/heatmaps/compact_heatmap_widget.dart';
+import '../../../../shared/heatmaps/linear_heatmap_widget.dart';
 import '../../../settings/view/calorie_configure_page.dart';
 import '../../../settings/view/settings_page.dart';
 import '../../../user_history/view/calorie_history_page.dart';
@@ -358,14 +358,14 @@ class DesktopHomeLayout extends StatelessWidget {
     //   heatmapData: heatmapData,
     // );
     if (isCompact) {
-      return CompactMonthHeatmap(
+      return LinearMonthHeatmap(
         currentDateTime: vm.pageDateTime,
         heatmapData: heatmapData,
         onDateSelected: (date) => navigateToDateLog(context, date),
       );
     }
 
-    return CompactMonthHeatmap(
+    return LinearMonthHeatmap(
       currentDateTime: vm.pageDateTime,
       heatmapData: heatmapData,
       onDateSelected: (date) => navigateToDateLog(context, date),

@@ -6,7 +6,7 @@ import '../../core/models/food_stats.dart';
 import '../../core/theme/calorie_bar_colors.dart';
 
 /// A compact month heatmap widget with wrapping day cells and no weekday headers.
-class CompactMonthHeatmap extends ConsumerStatefulWidget {
+class LinearMonthHeatmap extends ConsumerStatefulWidget {
   final DateTime currentDateTime;
   final Map<String, FoodStats> heatmapData;
   final ValueChanged<DateTime>? onDateSelected;
@@ -16,7 +16,7 @@ class CompactMonthHeatmap extends ConsumerStatefulWidget {
   final double cellSize;
   final double spacing;
 
-  const CompactMonthHeatmap({
+  const LinearMonthHeatmap({
     super.key,
     required this.currentDateTime,
     required this.heatmapData,
@@ -29,10 +29,10 @@ class CompactMonthHeatmap extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<CompactMonthHeatmap> createState() => _CompactMonthHeatmapState();
+  ConsumerState<LinearMonthHeatmap> createState() => _LinearMonthHeatmapState();
 }
 
-class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
+class _LinearMonthHeatmapState extends ConsumerState<LinearMonthHeatmap> {
   late DateTime _displayedMonth;
 
   @override
@@ -42,7 +42,7 @@ class _CompactMonthHeatmapState extends ConsumerState<CompactMonthHeatmap> {
   }
 
   @override
-  void didUpdateWidget(covariant CompactMonthHeatmap oldWidget) {
+  void didUpdateWidget(covariant LinearMonthHeatmap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentDateTime.year != widget.currentDateTime.year ||
         oldWidget.currentDateTime.month != widget.currentDateTime.month) {

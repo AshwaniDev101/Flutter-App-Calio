@@ -5,21 +5,58 @@ import '../../core/helpers/date_time_helper.dart';
 import '../../core/models/food_stats.dart';
 import '../../core/theme/calorie_bar_colors.dart';
 
-class MonthHeatmapWidget extends StatelessWidget {
+import 'month_calendar_heatmap.dart';
+
+class MiniHeatmapWidget extends StatelessWidget {
   final DateTime currentDateTime;
   final Map<String, FoodStats> heatmapData;
+  final ValueChanged<DateTime>? onDateSelected;
+  final VoidCallback? onTap;
 
-  const MonthHeatmapWidget({
+  const MiniHeatmapWidget({
     super.key,
     required this.currentDateTime,
     required this.heatmapData,
+    this.onDateSelected,
+    this.onTap,
   });
+
+  void _showCalendarPopup(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: MonthCalendarHeatmap(
+            currentDateTime: currentDateTime,
+            heatmapData: heatmapData,
+            onClose: () => Navigator.of(dialogContext).pop(),
+            onDateSelected: (date) {
+              Navigator.of(dialogContext).pop();
+              onDateSelected?.call(date);
+            },
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return HeatmapGrid(
-      currentDateTime: currentDateTime,
-      heatmapData: heatmapData,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap ?? () => _showCalendarPopup(context),
+        borderRadius: BorderRadius.circular(10),
+        child: HeatmapGrid(
+          currentDateTime: currentDateTime,
+          heatmapData: heatmapData,
+        ),
+      ),
     );
   }
 }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/helpers/date_navigation_helper.dart';
 import '../../../../core/models/food_stats.dart';
-import '../../../../shared/heatmaps/month_heatmap_widget.dart';
+import '../../../../shared/heatmaps/mini_heatmap_widget.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../viewmodel/home_view_model.dart';
 import '../../widgets/food_list/food_list_sliver.dart';
@@ -41,9 +42,10 @@ class MobileHomeLayout extends StatelessWidget {
             //   heatmapData: heatmapData,
             //   onDateSelected: vm.updatePageDateTime,
             // ),
-            child: MonthHeatmapWidget(
+            child: MiniHeatmapWidget(
               currentDateTime: vm.pageDateTime,
               heatmapData: heatmapData,
+              onDateSelected: (date) => navigateToDateLog(context, date),
             ),
           ),
         ),
