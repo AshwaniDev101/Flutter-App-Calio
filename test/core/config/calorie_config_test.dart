@@ -1,7 +1,7 @@
 import 'package:calio/core/config/calorie_config.dart';
 import 'package:calio/core/theme/app_theme.dart';
 import 'package:calio/database/shared_preference/calorie_preferences.dart';
-import 'package:calio/features/home/widgets/lifestyle_badge.dart';
+import 'package:calio/features/home/widgets/header/lifestyle_badge.dart';
 import 'package:calio/shared/calorie_bar/calorie_bar_linear.dart';
 import 'package:calio/shared/calorie_bar/calorie_bar_rounded.dart';
 import 'package:flutter/material.dart';

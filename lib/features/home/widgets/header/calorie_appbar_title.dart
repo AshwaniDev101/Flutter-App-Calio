@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../core/helpers/date_time_helper.dart';
+import '../../../../core/helpers/date_time_helper.dart';
 
 class CalorieAppBarTitle extends StatelessWidget {
   final DateTime date;

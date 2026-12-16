@@ -17,11 +17,11 @@ import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../view/add_edit_dialog.dart';
 import '../../viewmodel/food_manager.dart';
 import '../../viewmodel/home_view_model.dart';
-import '../../widgets/active_sort_bar_sliver.dart';
-import '../../widgets/calorie_appbar_title.dart';
-import '../../widgets/food_list_sliver.dart';
-import '../../widgets/lifestyle_badge.dart';
-import '../../widgets/search_bar_sliver.dart';
+import '../../widgets/header/calorie_appbar_title.dart';
+import '../../widgets/header/lifestyle_badge.dart';
+import '../../widgets/food_list/food_list_sliver.dart';
+import '../../widgets/search_sort/active_sort_bar_sliver.dart';
+import '../../widgets/search_sort/search_bar_sliver.dart';
 import 'layout_config.dart';
 
 class DesktopHomeLayout extends StatelessWidget {

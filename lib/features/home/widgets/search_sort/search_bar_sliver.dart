@@ -1,6 +1,6 @@
 import 'package:calio/core/helpers/platform_helper.dart';
 import 'package:flutter/material.dart';
-import '../viewmodel/home_view_model.dart';
+import '../../viewmodel/home_view_model.dart';
 import 'sort_option_menu.dart';
 
 class MySearchBarSliver extends StatefulWidget {

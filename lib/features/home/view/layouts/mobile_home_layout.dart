@@ -5,11 +5,11 @@ import '../../../../core/models/food_stats.dart';
 import '../../../../shared/heatmaps/month_heatmap_widget.dart';
 import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../viewmodel/home_view_model.dart';
-import '../../widgets/active_sort_bar_sliver.dart';
-import '../../widgets/calorie_counter_sliver_app_bar.dart';
-import '../../widgets/food_list_sliver.dart';
-import '../../widgets/search_bar_sliver.dart';
-import '../../widgets/top_progress_sliver.dart';
+import '../../widgets/food_list/food_list_sliver.dart';
+import '../../widgets/header/calorie_counter_sliver_app_bar.dart';
+import '../../widgets/header/top_progress_sliver.dart';
+import '../../widgets/search_sort/active_sort_bar_sliver.dart';
+import '../../widgets/search_sort/search_bar_sliver.dart';
 
 class MobileHomeLayout extends StatelessWidget {
   final CalorieCounterViewModel vm;

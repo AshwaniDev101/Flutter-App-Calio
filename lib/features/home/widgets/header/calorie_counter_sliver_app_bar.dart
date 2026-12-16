@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/helpers/date_navigation_helper.dart';
-import '../../../core/helpers/date_time_helper.dart';
-import '../../../shared/auth/google_auth_profile_badge.dart';
-import '../../settings/view/settings_page.dart';
-import '../../user_history/view/calorie_history_page.dart';
-import '../../user_history/viewmodel/user_history_view_model.dart';
-import '../viewmodel/home_view_model.dart';
+import '../../../../core/helpers/date_navigation_helper.dart';
+import '../../../../core/helpers/date_time_helper.dart';
+import '../../../../shared/auth/google_auth_profile_badge.dart';
+import '../../../settings/view/settings_page.dart';
+import '../../../user_history/view/calorie_history_page.dart';
+import '../../../user_history/viewmodel/user_history_view_model.dart';
+import '../../viewmodel/home_view_model.dart';
 import 'calorie_appbar_title.dart';
 
 class CalorieCounterSliverAppBar extends StatelessWidget {

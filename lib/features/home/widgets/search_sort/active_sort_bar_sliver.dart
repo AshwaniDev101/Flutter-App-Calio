@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../viewmodel/home_view_model.dart';
+import '../../viewmodel/home_view_model.dart';
 
 class ActiveSortBarSliver extends StatelessWidget {
   final CalorieCounterViewModel viewModel;

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../core/helpers/progress_visuals_helper.dart';
+import '../../../../core/helpers/progress_visuals_helper.dart';
 
 class FoodQuantitySelector extends StatefulWidget {
   final double initialValue;

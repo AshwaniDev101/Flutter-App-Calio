@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/helpers/progress_visuals_helper.dart';
-import '../../../database/shared_preference/food_input_preferences.dart';
-import '../../../shared/menus/edit_delete_option_menu.dart';
-import '../models/food_item_display.dart';
+import '../../../../core/helpers/progress_visuals_helper.dart';
+import '../../../../database/shared_preference/food_input_preferences.dart';
+import '../../../../shared/menus/edit_delete_option_menu.dart';
+import '../../models/food_item_display.dart';
 import 'food_quantity_selector.dart';
 
 class FoodCard extends StatelessWidget {
