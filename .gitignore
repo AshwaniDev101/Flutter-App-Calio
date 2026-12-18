@@ -46,11 +46,12 @@ app.*.map.json
 
 
 # Firebase and credentials
-*.json
-*.plist
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 lib/firebase_options.dart
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
 **/key.properties
 **/*.keystore
 **/*.jks
@@ -82,12 +83,8 @@ web/build/
 **/_archive/
 **/archive/
 /devtools_options.yaml
-/firestore.rules
 /.firebaserc
 /lib/core/secrets/app_secrets.dart
 /lib/core/secrets/
 # Widget Preview related
 .widget_preview/
-
-# Tests
-/test/

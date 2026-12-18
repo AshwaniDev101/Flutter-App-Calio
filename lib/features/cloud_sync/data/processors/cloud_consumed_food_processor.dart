@@ -41,34 +41,29 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
       final tombstonePending = pendingList.where((f) => f.isHardDeleted).map((f) => {
         'uuid': f.uuid,
         'consumedAt': f.consumedAt,
+        'updatedAt': f.updatedAt,
         'isHardDeleted': true,
       }).toList();
 
-      for (final item in activePending) {
-        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
-        await service.pushConsumedFoodToCloud(
-          uuid: item.uuid,
-          depositoryFoodId: item.depositoryFoodId,
-          name: item.name,
-          description: item.description,
-          quantity: item.quantity,
-          calories: item.calories,
-          measurementValue: item.measurementValue,
-          measurementType: item.measurementType,
-          price: item.price,
-          currency: item.currency,
-          consumedAt: item.consumedAt,
-          deletedAt: item.deletedAt,
-          isHardDeleted: false,
+      bool isSameUser() => FirebaseAuth.instance.currentUser?.uid == syncUid;
+
+      if (activePending.isNotEmpty) {
+        if (!isSameUser()) return 0;
+        await service.pushConsumedFoodsBatch(
+          activePending,
+          shouldContinue: isSameUser,
         );
       }
 
       if (tombstonePending.isNotEmpty) {
-        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
-        await service.pushTombstones(tombstonePending);
+        if (!isSameUser()) return 0;
+        await service.pushTombstones(
+          tombstonePending,
+          shouldContinue: isSameUser,
+        );
       }
 
-      if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+      if (!isSameUser()) return 0;
       await dao.markAsCloudSynced(
         pendingList.map((f) => f.uuid),
         expectedVersions: expectedVersions,

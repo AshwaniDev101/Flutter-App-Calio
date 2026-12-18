@@ -42,31 +42,29 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
         'uuid': f.uuid,
         'name': f.name,
         'deletedAt': f.deletedAt,
+        'updatedAt': f.updatedAt,
         'isHardDeleted': true,
       }).toList();
 
-      for (final food in activePending) {
-        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
-        await service.addDepositoryFoodToCloud(
-          food.uuid,
-          food.name,
-          food.calories,
-          food.measurementValue,
-          description: food.description,
-          measurementType: food.measurementType,
-          price: food.price,
-          currency: food.currency,
-          deletedAt: food.deletedAt,
-          isHardDeleted: false,
+      bool isSameUser() => FirebaseAuth.instance.currentUser?.uid == syncUid;
+
+      if (activePending.isNotEmpty) {
+        if (!isSameUser()) return 0;
+        await service.pushDepositoryFoodsBatch(
+          activePending,
+          shouldContinue: isSameUser,
         );
       }
 
       if (tombstonePending.isNotEmpty) {
-        if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
-        await service.pushTombstones(tombstonePending);
+        if (!isSameUser()) return 0;
+        await service.pushTombstones(
+          tombstonePending,
+          shouldContinue: isSameUser,
+        );
       }
 
-      if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+      if (!isSameUser()) return 0;
       await dao.markAsCloudSynced(
         pendingList.map((f) => f.uuid),
         expectedVersions: expectedVersions,

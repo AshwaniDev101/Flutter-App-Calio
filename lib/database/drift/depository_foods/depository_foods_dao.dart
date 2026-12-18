@@ -185,6 +185,16 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
       return;
     }
 
+    final DateTime? remoteUpdatedAt =
+        TimestampHelper.parseToDateTime(data['updatedAt'] ?? data['lastUpdatedAt']);
+
+    if (existing != null &&
+        remoteUpdatedAt != null &&
+        remoteUpdatedAt.isBefore(existing.updatedAt)) {
+      AppLogger.d("DepositoryFoodsDao: Skipped stale remote cloud pull for uuid '$uuid' (remoteUpdatedAt: $remoteUpdatedAt < local: ${existing.updatedAt})");
+      return;
+    }
+
     final isHardDeleted = data['isHardDeleted'] as bool? ?? false;
 
     if (isHardDeleted) {
@@ -194,7 +204,16 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
     }
 
     final foodStats = data['foodStats'] is Map ? data['foodStats'] as Map : null;
-    final name = data['name'] as String? ?? '';
+    final rawName = (data['name'] as String? ?? '').trim();
+    if (rawName.isEmpty) {
+      AppLogger.w("DepositoryFoodsDao: Skipping remote depository food with empty name (uuid: $uuid)");
+      return;
+    }
+    final name = rawName.length > 255 ? rawName.substring(0, 255) : rawName;
+    if (rawName.length > 255) {
+      AppLogger.w("DepositoryFoodsDao: Truncated remote depository food name exceeding 255 chars (uuid: $uuid)");
+    }
+
     final description = (data['description'] as String?) ??
         (foodStats?['description'] as String?) ??
         '';
@@ -243,7 +262,7 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
       deletedAt: Value(deletedAt),
       isHardDeleted: const Value(false),
       cloudSyncStatus: const Value(0),
-      updatedAt: Value(DateTime.now()),
+      updatedAt: Value(remoteUpdatedAt ?? DateTime.now()),
     );
 
     if (existing == null) {

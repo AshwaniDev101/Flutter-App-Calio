@@ -38,32 +38,30 @@ class DesktopHomeLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: HomeLayoutConfig.maxDesktopContentWidth),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isCompactDesktop = HomeLayoutConfig.isCompactDesktopWidth(constraints.maxWidth);
+    return ColoredBox(
+      color: theme.colorScheme.surface,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: HomeLayoutConfig.maxDesktopContentWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompactDesktop = HomeLayoutConfig.isCompactDesktopWidth(constraints.maxWidth);
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildTopBar(context, theme),
-                      const SizedBox(height: 20),
-                      Expanded(
-                        child: isCompactDesktop
-                            ? _buildCompactStackedBody(context, theme)
-                            : _buildWideSplitBody(context, theme),
-                      ),
-                    ],
-                  );
-                },
-              ),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildTopBar(context, theme),
+                    const SizedBox(height: 20),
+                    Expanded(
+                      child: isCompactDesktop
+                          ? _buildCompactStackedBody(context, theme)
+                          : _buildWideSplitBody(context, theme),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

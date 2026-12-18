@@ -564,6 +564,16 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       return;
     }
 
+    final DateTime? remoteUpdatedAt =
+        TimestampHelper.parseToDateTime(data['updatedAt'] ?? data['lastUpdatedAt']);
+
+    if (existing != null &&
+        remoteUpdatedAt != null &&
+        remoteUpdatedAt.isBefore(existing.updatedAt)) {
+      AppLogger.d("ConsumedFoodHistoryDao: Skipped stale remote cloud pull for uuid '$uuid' (remoteUpdatedAt: $remoteUpdatedAt < local: ${existing.updatedAt})");
+      return;
+    }
+
     final isHardDeleted = data['isHardDeleted'] as bool? ?? false;
     final DateTime? deletedAt = TimestampHelper.parseToDateTime(data['deletedAt']);
 
@@ -576,7 +586,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
             deletedAt: Value(deletedAt ?? DateTime.now()),
             isHardDeleted: Value(isHardDeleted),
             cloudSyncStatus: const Value(0),
-            updatedAt: Value(DateTime.now()),
+            updatedAt: Value(remoteUpdatedAt ?? DateTime.now()),
           ),
         );
       }
@@ -584,8 +594,17 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     }
 
     final foodStats = data['foodStats'] is Map ? data['foodStats'] as Map : null;
+    final rawName = (data['name'] as String? ?? '').trim();
+    if (rawName.isEmpty) {
+      AppLogger.w("ConsumedFoodHistoryDao: Skipping remote consumed item with empty name (uuid: $uuid)");
+      return;
+    }
+    final name = rawName.length > 255 ? rawName.substring(0, 255) : rawName;
+    if (rawName.length > 255) {
+      AppLogger.w("ConsumedFoodHistoryDao: Truncated remote consumed item name exceeding 255 chars (uuid: $uuid)");
+    }
+
     final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
-    final name = data['name'] as String? ?? '';
     final description = (data['description'] as String?) ??
         (foodStats?['description'] as String?) ??
         '';
@@ -643,7 +662,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
         deletedAt: const Value(null),
         isHardDeleted: const Value(false),
         cloudSyncStatus: const Value(0),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(remoteUpdatedAt ?? DateTime.now()),
       ),
     );
   }

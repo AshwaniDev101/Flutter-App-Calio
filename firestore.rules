@@ -1,0 +1,171 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: /users/{userId}/calorie_goal_history
+// Document ID: effectiveDate (YYYY-MM-DD, e.g. '1970-01-01')
+// Fields:
+//   - effectiveDate: string (required, matches doc ID, YYYY-MM-DD)
+//   - minimumGoalCalories: number (required, > 0)
+//   - maximumGoalCalories: number (required, > minimumGoalCalories)
+//   - exceededCalories: number (required, > maximumGoalCalories)
+//   - maxCalories: number (required, > exceededCalories)
+//   - updatedAt: timestamp (required)
+//   - lastUpdatedAt: timestamp (required, server timestamp)
+//
+// Collection: /users/{userId}/settings
+// Document ID: 'user_settings'
+// Fields:
+//   - version: int (required, >= 1)
+//   - isMale: bool (required)
+//   - weightKg: number (required, > 0 && <= 1000)
+//   - heightCm: number (required, > 0 && <= 350)
+//   - ageYears: number (required, > 0 && <= 150)
+//   - activityIndex: int (required, 0..20)
+//   - deficitKcal: number (required, -5000..5000)
+//   - useRecommendedThresholds: bool (required)
+//   - relativeTickSpacing: bool (required)
+//   - updatedAt: timestamp (required)
+//   - updateCounter: int (required, >= 0)
+//   - lastUpdatedAt: timestamp (required, server timestamp)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- USER PRIVATE REPOSITORY ---
+    // All user profile data, global food catalog, daily stats, and goal history live under /users/{userId}
+    match /users/{userId} {
+      // Helper function to verify authenticated user ownership
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Validator for calorie_goal_history documents
+      function isValidCalorieGoalRule(effectiveDate) {
+        let data = request.resource.data;
+        return data.keys().hasOnly([
+            'effectiveDate',
+            'minimumGoalCalories',
+            'maximumGoalCalories',
+            'exceededCalories',
+            'maxCalories',
+            'updatedAt',
+            'lastUpdatedAt'
+          ]) &&
+          data.keys().hasAll([
+            'effectiveDate',
+            'minimumGoalCalories',
+            'maximumGoalCalories',
+            'exceededCalories',
+            'maxCalories',
+            'updatedAt',
+            'lastUpdatedAt'
+          ]) &&
+          data.effectiveDate is string &&
+          data.effectiveDate == effectiveDate &&
+          data.effectiveDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+          data.minimumGoalCalories is number &&
+          data.maximumGoalCalories is number &&
+          data.exceededCalories is number &&
+          data.maxCalories is number &&
+          data.minimumGoalCalories > 0 &&
+          data.minimumGoalCalories < data.maximumGoalCalories &&
+          data.maximumGoalCalories < data.exceededCalories &&
+          data.exceededCalories < data.maxCalories &&
+          data.updatedAt is timestamp &&
+          data.lastUpdatedAt is timestamp;
+      }
+
+      // Validator for /settings/user_settings document
+      function isValidUserSettings() {
+        let data = request.resource.data;
+        return data.keys().hasOnly([
+            'version',
+            'isMale',
+            'weightKg',
+            'heightCm',
+            'ageYears',
+            'activityIndex',
+            'deficitKcal',
+            'useRecommendedThresholds',
+            'relativeTickSpacing',
+            'updatedAt',
+            'updateCounter',
+            'lastUpdatedAt'
+          ]) &&
+          data.keys().hasAll([
+            'version',
+            'isMale',
+            'weightKg',
+            'heightCm',
+            'ageYears',
+            'activityIndex',
+            'deficitKcal',
+            'useRecommendedThresholds',
+            'relativeTickSpacing',
+            'updatedAt',
+            'updateCounter',
+            'lastUpdatedAt'
+          ]) &&
+          data.version is int &&
+          data.version >= 1 &&
+          data.isMale is bool &&
+          data.weightKg is number &&
+          data.weightKg > 0 && data.weightKg <= 1000 &&
+          data.heightCm is number &&
+          data.heightCm > 0 && data.heightCm <= 350 &&
+          data.ageYears is number &&
+          data.ageYears > 0 && data.ageYears <= 150 &&
+          data.activityIndex is int &&
+          data.activityIndex >= 0 && data.activityIndex <= 20 &&
+          data.deficitKcal is number &&
+          data.deficitKcal >= -5000 && data.deficitKcal <= 5000 &&
+          data.useRecommendedThresholds is bool &&
+          data.relativeTickSpacing is bool &&
+          data.updatedAt is timestamp &&
+          data.updateCounter is int &&
+          data.updateCounter >= 0 &&
+          data.lastUpdatedAt is timestamp;
+      }
+
+      // Allow owner read/write on the /users/{userId} document itself (not recursive)
+      allow read, write: if isOwner();
+
+      // Explicit rules for food_list subcollection: /users/{userId}/food_list/{foodId}
+      match /food_list/{foodId} {
+        allow read, write: if isOwner();
+      }
+
+      // Explicit rules for food_consumed_list subcollection: /users/{userId}/food_consumed_list/{consumedId}
+      match /food_consumed_list/{consumedId} {
+        allow read, write: if isOwner();
+      }
+
+      // Explicit rules for daily_stats subcollection: /users/{userId}/daily_stats/{dateKey}
+      match /daily_stats/{dateKey} {
+        allow read, write: if isOwner();
+      }
+
+      // Explicit rules for calorie_goal_history subcollection: /users/{userId}/calorie_goal_history/{effectiveDate}
+      match /calorie_goal_history/{effectiveDate} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && isValidCalorieGoalRule(effectiveDate);
+      }
+
+      // Explicit rules for settings subcollection: /users/{userId}/settings/{settingId}
+      match /settings/{settingId} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && settingId == 'user_settings' && isValidUserSettings();
+      }
+    }
+
+    // Default fallback: Deny access to any unhandled path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

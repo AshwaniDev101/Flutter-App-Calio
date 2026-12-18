@@ -130,17 +130,64 @@ class FirestoreDepositoryDietFoodService {
     }, SetOptions(merge: true));
   }
 
-  Future<void> pushTombstones(List<Map<String, dynamic>> tombstoneItems) async {
+  Future<void> pushDepositoryFoodsBatch(
+    List<DepositoryFood> foods, {
+    bool Function()? shouldContinue,
+  }) async {
+    final col = _depositoryFoodCollection;
+    final db = _db;
+    if (col == null || db == null || foods.isEmpty) return;
+
+    for (var i = 0; i < foods.length; i += 500) {
+      if (shouldContinue != null && !shouldContinue()) return;
+      final end = i + 500 > foods.length ? foods.length : i + 500;
+      final chunk = foods.sublist(i, end);
+      final batch = db.batch();
+
+      for (final food in chunk) {
+        batch.set(
+          col.doc(food.uuid),
+          {
+            'name': food.name,
+            'description': food.description,
+            'foodStats': {
+              'calories': food.calories,
+              'measurementValue': food.measurementValue,
+              'measurementType': food.measurementType,
+              'price': food.price,
+              'currency': food.currency,
+            },
+            'updatedAt': Timestamp.fromDate(food.updatedAt),
+            FirestoreConstants.fieldVersion: food.version,
+            'deletedAt': food.deletedAt != null ? Timestamp.fromDate(food.deletedAt!) : null,
+            'isHardDeleted': false,
+            FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      }
+
+      await batch.commit();
+      AppLogger.d("FirestoreDepositoryDietFoodService: Pushed batch of ${chunk.length} depository foods to cloud.");
+    }
+  }
+
+  Future<void> pushTombstones(
+    List<Map<String, dynamic>> tombstoneItems, {
+    bool Function()? shouldContinue,
+  }) async {
     final col = _depositoryFoodCollection;
     final db = _db;
     if (col == null || db == null || tombstoneItems.isEmpty) return;
     for (var i = 0; i < tombstoneItems.length; i += 500) {
+      if (shouldContinue != null && !shouldContinue()) return;
       final chunk = tombstoneItems.sublist(i, i + 500 > tombstoneItems.length ? tombstoneItems.length : i + 500);
       final batch = db.batch();
 
       for (final item in chunk) {
         final docUuid = item['uuid'] as String;
         final docRef = col.doc(docUuid);
+        final updatedAt = item['updatedAt'];
 
         final tombstoneData = <String, dynamic>{
           'id': docUuid,
@@ -149,6 +196,7 @@ class FirestoreDepositoryDietFoodService {
           'deletedAt': item['deletedAt'] != null
               ? (item['deletedAt'] is DateTime ? Timestamp.fromDate(item['deletedAt']) : item['deletedAt'])
               : FieldValue.serverTimestamp(),
+          if (updatedAt is DateTime) 'updatedAt': Timestamp.fromDate(updatedAt),
           FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
         };
 

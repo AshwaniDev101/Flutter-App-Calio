@@ -9,7 +9,10 @@ import 'features/home/view/home_page.dart';
 import 'features/user_history/viewmodel/user_history_view_model.dart';
 
 // Deploy firebase rules 'firebase deploy --only firestore:rules --project calio-counter '
+// 'firebase deploy --only firestore:rules,firestore:indexes --project calio-counter'
 // Database location 'C:\Users\Ashwin\AppData\Roaming\com.ashwani.yadav.dev\calio'
+
+// flutter run --release
 void main() async {
   final appRoot = await AppBootstrapper.initApp();
   runApp(
