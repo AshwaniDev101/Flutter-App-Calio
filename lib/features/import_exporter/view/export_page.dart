@@ -23,6 +23,24 @@ class _ExportPageState extends ConsumerState<ExportPage> {
   ExportFormat _selectedFormat = ExportFormat.json;
   ExportScope _selectedScope = ExportScope.all;
   bool _isExporting = false;
+  late Future<List<Object>> _summaryFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _summaryFuture = _loadSummaryCounts();
+  }
+
+  Future<List<Object>> _loadSummaryCounts() {
+    final foodsDao = ref.read(depositoryFoodsDaoProvider);
+    final historyDao = ref.read(consumedFoodHistoryDaoProvider);
+    final goalDao = ref.read(calorieGoalHistoryDaoProvider);
+    return Future.wait([
+      foodsDao.getAllDepositoryFoods(),
+      historyDao.getAllConsumedFoods(),
+      goalDao.getAllRules(),
+    ]);
+  }
 
   String _formatExportSummary({
     required int foodsCount,
@@ -38,7 +56,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
       parts.add('$historyCount history entries');
     }
     if (_selectedFormat == ExportFormat.json &&
-        _selectedScope != ExportScope.foodsOnly &&
+        _selectedScope == ExportScope.all &&
         goalRulesCount > 0) {
       parts.add('$goalRulesCount goal rules');
     }
@@ -93,7 +111,9 @@ class _ExportPageState extends ConsumerState<ExportPage> {
         return;
       }
 
-      final fileBytes = Uint8List.fromList(utf8.encode(result.content));
+      final payloadText =
+          result.extension == 'csv' ? '\uFEFF${result.content}' : result.content;
+      final fileBytes = Uint8List.fromList(utf8.encode(payloadText));
       final dateStr = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
       final defaultFileName = 'calio_backup_$dateStr.${result.extension}';
 
@@ -148,9 +168,6 @@ class _ExportPageState extends ConsumerState<ExportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final foodsDao = ref.watch(depositoryFoodsDaoProvider);
-    final historyDao = ref.watch(consumedFoodHistoryDaoProvider);
-    final goalDao = ref.watch(calorieGoalHistoryDaoProvider);
     final theme = Theme.of(context);
     final isCsv = _selectedFormat == ExportFormat.csv;
 
@@ -275,12 +292,8 @@ class _ExportPageState extends ConsumerState<ExportPage> {
             const SizedBox(height: 28),
 
             // 3. EXPORT SUMMARY CARD
-            FutureBuilder(
-              future: Future.wait([
-                foodsDao.getAllDepositoryFoods(),
-                historyDao.getAllConsumedFoods(),
-                goalDao.getAllRules(),
-              ]),
+            FutureBuilder<List<Object>>(
+              future: _summaryFuture,
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const SizedBox.shrink();
@@ -299,7 +312,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                     : allHistory.where((h) => h.deletedAt == null && !h.isHardDeleted).toList();
 
                 final goalRulesCount =
-                    (_selectedFormat == ExportFormat.json && _selectedScope != ExportScope.foodsOnly)
+                    (_selectedFormat == ExportFormat.json && _selectedScope == ExportScope.all)
                         ? allGoalRules.length
                         : 0;
                 final includesUserSettings =

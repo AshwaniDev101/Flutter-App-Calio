@@ -256,6 +256,9 @@ void main() {
           depositoryFoodsDaoProvider.overrideWithValue(foodsDao),
           consumedFoodHistoryDaoProvider.overrideWithValue(historyDao),
           calorieGoalHistoryDaoProvider.overrideWithValue(goalDao),
+          backupDatabaseTransactionProvider.overrideWithValue(
+            (action) => action(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -337,6 +340,9 @@ void main() {
           depositoryFoodsDaoProvider.overrideWithValue(foodsDao),
           consumedFoodHistoryDaoProvider.overrideWithValue(historyDao),
           calorieGoalHistoryDaoProvider.overrideWithValue(goalDao),
+          backupDatabaseTransactionProvider.overrideWithValue(
+            (action) => action(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -441,6 +447,9 @@ void main() {
           depositoryFoodsDaoProvider.overrideWithValue(foodsDao),
           consumedFoodHistoryDaoProvider.overrideWithValue(historyDao),
           calorieGoalHistoryDaoProvider.overrideWithValue(goalDao),
+          backupDatabaseTransactionProvider.overrideWithValue(
+            (action) => action(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -493,6 +502,302 @@ void main() {
       expect(historyDao.lastImported.single.cloudSyncStatus, 1);
       expect(goalDao.lastImported.single.cloudSyncStatus, 1);
       expect(container.read(userSettingsProvider).weightKg, 62.0);
+    });
+
+    test('executeImport bumps updatedAt to now for LWW while preserving consumedAt', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settingsRepo = await UserSettingsRepository.init(
+        prefs: prefs,
+        overrideDirectory: tempDir,
+      );
+
+      final foodsDao = _FakeDepositoryFoodsDao();
+      final historyDao = _FakeConsumedFoodHistoryDao();
+      final goalDao = _FakeCalorieGoalHistoryDao();
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
+          depositoryFoodsDaoProvider.overrideWithValue(foodsDao),
+          consumedFoodHistoryDaoProvider.overrideWithValue(historyDao),
+          calorieGoalHistoryDaoProvider.overrideWithValue(goalDao),
+          backupDatabaseTransactionProvider.overrideWithValue(
+            (action) => action(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final oldDate = DateTime.utc(2024, 1, 15, 8, 30);
+      final beforeImport = DateTime.now().toUtc().subtract(const Duration(seconds: 2));
+
+      final service = container.read(backupServiceProvider);
+      await service.executeImport(
+        rawGlobalFoodMaps: [
+          {
+            'uuid': 'f-old',
+            'name': 'Oats',
+            'calories': 150,
+            'updatedAt': oldDate.toIso8601String(),
+            'createdAt': oldDate.toIso8601String(),
+          },
+        ],
+        rawHistoryMaps: [
+          {
+            'uuid': 'h-old',
+            'name': 'Oats',
+            'calories': 150,
+            'quantity': 1,
+            'consumedAt': oldDate.toIso8601String(),
+            'updatedAt': oldDate.toIso8601String(),
+            'createdAt': oldDate.toIso8601String(),
+          },
+        ],
+        rawGoalRuleMaps: [
+          {
+            'effectiveDate': '2024-01-01',
+            'minimumGoalCalories': 1500,
+            'maximumGoalCalories': 1700,
+            'exceededCalories': 2500,
+            'maxCalories': 3500,
+            'updatedAt': oldDate.toIso8601String(),
+          },
+        ],
+        useFreshTimestamp: false,
+        importAsDuplicates: false,
+      );
+
+      expect(foodsDao.lastImported.single.updatedAt.isAfter(beforeImport), isTrue);
+      expect(historyDao.lastImported.single.updatedAt.isAfter(beforeImport), isTrue);
+      expect(goalDao.lastImported.single.updatedAt.isAfter(beforeImport), isTrue);
+      // consumedAt must stay intact when useFreshTimestamp is false
+      expect(historyDao.lastImported.single.consumedAt.toUtc(), oldDate);
+    });
+
+    test('JSON historyOnly scope excludes calorieGoalHistory and userSettings', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settingsRepo = await UserSettingsRepository.init(
+        prefs: prefs,
+        overrideDirectory: tempDir,
+      );
+
+      final foodsDao = _FakeDepositoryFoodsDao();
+      final historyDao = _FakeConsumedFoodHistoryDao();
+      final goalDao = _FakeCalorieGoalHistoryDao();
+      final now = DateTime.utc(2026, 12, 10, 9, 0);
+
+      historyDao.history = [
+        ConsumedFoodHistoryEntry(
+          uuid: 'h-1',
+          depositoryFoodId: null,
+          name: 'Banana',
+          description: '',
+          calories: 90,
+          measurementValue: 100,
+          measurementType: 'g',
+          price: 0,
+          currency: '₹',
+          quantity: 1,
+          consumedAt: now,
+          version: 0,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+          isHardDeleted: false,
+          cloudSyncStatus: 0,
+        ),
+      ];
+      goalDao.rules = [
+        CalorieGoalHistoryEntry(
+          effectiveDate: '1970-01-01',
+          minimumGoalCalories: 1500,
+          maximumGoalCalories: 1700,
+          exceededCalories: 2500,
+          maxCalories: 3500,
+          updatedAt: now,
+          cloudSyncStatus: 0,
+        ),
+      ];
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
+          depositoryFoodsDaoProvider.overrideWithValue(foodsDao),
+          consumedFoodHistoryDaoProvider.overrideWithValue(historyDao),
+          calorieGoalHistoryDaoProvider.overrideWithValue(goalDao),
+          backupDatabaseTransactionProvider.overrideWithValue(
+            (action) => action(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final backup = await container.read(backupServiceProvider).generateBackup(
+            format: ExportFormat.json,
+            scope: ExportScope.historyOnly,
+          );
+
+      expect(backup.foodsCount, 0);
+      expect(backup.historyCount, 1);
+      expect(backup.goalRulesCount, 0);
+      expect(backup.hasUserSettings, isFalse);
+    });
+  });
+
+  group('BackupPreviewValidator & hardening', () {
+    test('inspectBackupFile rejects unrecognized JSON, unclosed CSV quotes, and flags non-map rows', () {
+      final unknown = BackupUtils.inspectBackupFile('{"foo":"bar"}', 'json');
+      expect(unknown.isValid, isFalse);
+      expect(unknown.parseError, contains('Unrecognized JSON'));
+
+      final unclosedCsv = BackupUtils.inspectBackupFile('name,calories\n"Oats,150', 'csv');
+      expect(unclosedCsv.isValid, isFalse);
+      expect(unclosedCsv.parseError, contains('unclosed quotation'));
+
+      final badEntryJson = jsonEncode({
+        'version': 99,
+        'appName': 'OtherApp',
+        'globalFoods': [
+          {'uuid': 'f-1', 'name': 'Apple', 'calories': 80},
+          'not-an-object',
+        ],
+      });
+      final preview = BackupUtils.inspectBackupFile(badEntryJson, 'json');
+      expect(preview.isValid, isTrue);
+      expect(preview.fileIssues, hasLength(2));
+      expect(preview.items, hasLength(2));
+      expect(preview.items.last.isParseable, isFalse);
+      expect(preview.items.last.staticIssues.single.isError, isTrue);
+    });
+
+    test('CSV parser preserves literal "null" string in string columns', () {
+      const csv = 'uuid,name,calories\nu1,null,100\n';
+      final maps = BackupUtils.parseCsvToMaps(csv);
+      expect(maps.single['name'], 'null');
+    });
+
+    test('sanitize methods clamp negative numbers and clear isHardDeleted', () {
+      final food = BackupUtils.sanitizeDepositoryFood({
+        'uuid': 'f-neg',
+        'name': 'Bad',
+        'calories': -50,
+        'measurementValue': -10,
+        'price': -5,
+        'version': -2,
+        'isHardDeleted': true,
+      });
+      expect(food.calories, 0.0);
+      expect(food.measurementValue, 0.0);
+      expect(food.price, 0.0);
+      expect(food.version, 0);
+      expect(food.isHardDeleted, isFalse);
+
+      final history = BackupUtils.sanitizeConsumedHistory({
+        'uuid': 'h-neg',
+        'name': 'Bad Meal',
+        'calories': -20,
+        'quantity': -1,
+        'isHardDeleted': true,
+      });
+      expect(history.calories, 0.0);
+      expect(history.quantity, 0.0);
+      expect(history.isHardDeleted, isFalse);
+    });
+
+    test('UserSettings.fromJson parses stringified numbers and handles NaN', () {
+      final settings = UserSettings.fromJson({
+        'isMale': 'false',
+        'weightKg': '68.5',
+        'heightCm': double.nan,
+        'ageYears': '30',
+        'activityIndex': '2',
+        'deficitKcal': '-250',
+      });
+      expect(settings.isMale, isFalse);
+      expect(settings.weightKg, 68.5);
+      expect(settings.heightCm, 180.0);
+      expect(settings.ageYears, 30.0);
+      expect(settings.activityIndex, 2);
+      expect(settings.deficitKcal, -250.0);
+    });
+
+    test('validator catches blocking errors, warnings, and clears dynamically on removal', () {
+      final jsonStr = jsonEncode({
+        'version': 1,
+        'appName': 'Calio',
+        'globalFoods': [
+          {'uuid': 'dup-uuid', 'name': 'Oats', 'calories': 150},
+          {'uuid': 'dup-uuid', 'name': 'Oats', 'calories': 180},
+          {'uuid': 'neg-uuid', 'name': 'Bad', 'calories': -10},
+        ],
+        'calorieGoalHistory': [
+          {
+            'effectiveDate': '2026-05-01',
+            'minimumGoalCalories': 1500,
+            'maximumGoalCalories': 1700,
+            'exceededCalories': 2500,
+            'maxCalories': 3500,
+          },
+          {
+            'effectiveDate': '2026-05-01',
+            'minimumGoalCalories': 1400,
+            'maximumGoalCalories': 1600,
+            'exceededCalories': 2400,
+            'maxCalories': 3200,
+          },
+        ],
+        'userSettings': {'weightKg': 70},
+      });
+
+      final preview = BackupUtils.inspectBackupFile(jsonStr, 'json');
+      final existing = ExistingBackupLookup(
+        foodUuids: const {'dup-uuid'},
+        foodCaloriesByNormalizedName: const {'oats': ['150']},
+        goalEffectiveDates: const {'2026-05-01'},
+      );
+
+      final initial = BackupPreviewValidator.validate(
+        activeItems: preview.items,
+        existing: existing,
+        importAsDuplicates: false,
+      );
+      expect(initial.hasBlockingErrors, isTrue);
+      // 2 duplicate foods + 1 negative food + 2 duplicate goal rules
+      expect(initial.errorItemIds, hasLength(5));
+
+      // Remove second duplicate food, negative food, and second duplicate goal rule
+      final resolvedItems = preview.items
+          .where((item) => item.id != 'food_1' && item.id != 'food_2' && item.id != 'goal_1')
+          .toList();
+      final afterRemoval = BackupPreviewValidator.validate(
+        activeItems: resolvedItems,
+        existing: existing,
+        importAsDuplicates: false,
+      );
+      expect(afterRemoval.hasBlockingErrors, isFalse);
+      // Overwrite warnings remain on food_0 and goal_0
+      expect(afterRemoval.hasWarning('food_0'), isTrue);
+      expect(afterRemoval.hasWarning('goal_0'), isTrue);
+
+      // Toggling duplicate mode adds settings overwrite warning and switches food_0 to same-name warning
+      final asDuplicates = BackupPreviewValidator.validate(
+        activeItems: resolvedItems,
+        existing: existing,
+        importAsDuplicates: true,
+      );
+      expect(asDuplicates.hasWarning('settings_0'), isTrue);
+      expect(
+        asDuplicates.issuesFor('food_0').any((i) => i.message.contains('will overwrite')),
+        isFalse,
+      );
+      expect(
+        asDuplicates.issuesFor('food_0').any((i) => i.message.contains('Same name as existing')),
+        isTrue,
+      );
     });
   });
 }

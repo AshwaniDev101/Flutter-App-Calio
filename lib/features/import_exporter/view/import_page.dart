@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/logger.dart';
 import '../data/backup_service.dart';
 import '../data/backup_utils.dart';
+import 'import_preview_page.dart';
 
 class ImportPage extends ConsumerStatefulWidget {
   const ImportPage({super.key});
@@ -21,9 +22,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   PlatformFile? _selectedFile;
   int _fileSize = 0;
   BackupPreviewResult? _previewResult;
-  bool _useFreshTimestamp = false;
-  bool _importAsDuplicates = false;
-  bool _isImporting = false;
+  bool _isLoadingPreview = false;
   String? _statusMessage;
   bool _isError = false;
 
@@ -34,143 +33,126 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         allowedExtensions: ['json', 'csv'],
       );
 
-      if (file != null) {
-        Uint8List? bytes;
-        try {
-          bytes = await file.readAsBytes();
-        } catch (_) {
-          if (file.path != null) {
-            bytes = await File(file.path!).readAsBytes();
-          }
+      if (!mounted) return;
+      if (file == null) return;
+
+      Uint8List? bytes;
+      try {
+        bytes = await file.readAsBytes();
+      } catch (_) {
+        if (file.path != null) {
+          bytes = await File(file.path!).readAsBytes();
         }
-
-        BackupPreviewResult? preview;
-        int computedSize = bytes?.length ?? 0;
-
-        if (bytes != null && bytes.isNotEmpty) {
-          final contentStr = utf8.decode(bytes);
-          preview = BackupUtils.inspectBackupFile(contentStr, file.extension ?? '');
-        }
-
-        setState(() {
-          _selectedFile = file;
-          _fileSize = computedSize;
-          _previewResult = preview;
-          if (preview?.parseError != null) {
-            _isError = true;
-            _statusMessage = preview!.parseError;
-          } else {
-            _statusMessage = null;
-            _isError = false;
-          }
-        });
       }
-    } catch (e) {
+
+      if (!mounted) return;
+
+      if (bytes == null || bytes.isEmpty) {
+        setState(() {
+          _selectedFile = null;
+          _fileSize = 0;
+          _previewResult = null;
+          _isError = true;
+          _statusMessage = 'Selected backup file is empty or unreadable.';
+        });
+        return;
+      }
+
+      final contentStr = utf8.decode(bytes);
+      final preview =
+          BackupUtils.inspectBackupFile(contentStr, file.extension ?? '');
+
+      if (!mounted) return;
       setState(() {
+        _selectedFile = file;
+        _fileSize = bytes!.length;
+        _previewResult = preview;
+        if (preview.parseError != null) {
+          _isError = true;
+          _statusMessage = preview.parseError;
+        } else if (preview.items.isEmpty && preview.fileIssues.isEmpty) {
+          _isError = true;
+          _statusMessage = 'The selected file contains no records or settings to restore.';
+        } else {
+          _statusMessage = null;
+          _isError = false;
+        }
+      });
+    } on FormatException {
+      if (!mounted) return;
+      setState(() {
+        _selectedFile = null;
+        _fileSize = 0;
+        _previewResult = null;
+        _isError = true;
+        _statusMessage =
+            'Unable to decode file as UTF-8 text. Please re-export or convert the file to UTF-8.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _selectedFile = null;
+        _fileSize = 0;
+        _previewResult = null;
         _isError = true;
         _statusMessage = 'Failed to pick file: $e';
       });
     }
   }
 
-  Future<void> _processImport() async {
-    if (_selectedFile == null) return;
+  Future<void> _openPreview() async {
+    final file = _selectedFile;
+    final preview = _previewResult;
+    if (file == null || preview == null || !preview.isValid) return;
+    if (preview.items.isEmpty && preview.fileIssues.isEmpty) return;
 
     setState(() {
-      _isImporting = true;
-      _statusMessage = 'Reading backup file...';
+      _isLoadingPreview = true;
+      _statusMessage = 'Checking backup against local database...';
       _isError = false;
     });
 
     try {
-      Uint8List bytes;
-      try {
-        bytes = await _selectedFile!.readAsBytes();
-      } catch (_) {
-        if (_selectedFile!.path != null) {
-          bytes = await File(_selectedFile!.path!).readAsBytes();
-        } else {
-          throw Exception("Unable to read backup file content.");
-        }
-      }
+      final existingLookup =
+          await ref.read(backupServiceProvider).loadExistingLookup();
 
-      if (bytes.isEmpty) {
-        throw Exception("Failed to read file content or file is empty.");
-      }
-
-      final fileString = utf8.decode(bytes);
-      final fileExt = _selectedFile!.extension ?? '';
-      final parsed = BackupUtils.inspectBackupFile(fileString, fileExt);
-
-      if (parsed.parseError != null) {
-        throw Exception(parsed.parseError);
-      }
-
-      final rawFoodMaps = parsed.rawGlobalFoodMaps;
-      final rawHistoryMaps = parsed.rawHistoryMaps;
-      final rawGoalRuleMaps = parsed.rawGoalRuleMaps;
-      final rawUserSettings = parsed.rawUserSettings;
-
-      if (rawFoodMaps.isEmpty &&
-          rawHistoryMaps.isEmpty &&
-          rawGoalRuleMaps.isEmpty &&
-          rawUserSettings == null) {
-        throw Exception("The selected file contains no records or settings to restore.");
-      }
-
+      if (!mounted) return;
       setState(() {
-        _statusMessage =
-            'Restoring ${rawFoodMaps.length} foods & ${rawHistoryMaps.length} history records...';
+        _isLoadingPreview = false;
+        _statusMessage = null;
       });
 
-      final result = await ref.read(backupServiceProvider).executeImport(
-        rawGlobalFoodMaps: rawFoodMaps,
-        rawHistoryMaps: rawHistoryMaps,
-        rawGoalRuleMaps: rawGoalRuleMaps,
-        rawUserSettings: rawUserSettings,
-        useFreshTimestamp: _useFreshTimestamp,
-        importAsDuplicates: _importAsDuplicates,
+      final outcome = await Navigator.of(context).push<ImportPreviewOutcome>(
+        MaterialPageRoute(
+          builder: (_) => ImportPreviewPage(
+            fileName: file.name,
+            previewResult: preview,
+            existingLookup: existingLookup,
+          ),
+        ),
       );
 
-      final restoredParts = <String>[
-        '${result.importedFoods} foods',
-        '${result.importedHistory} history entries',
-        if (result.importedGoalRules > 0) '${result.importedGoalRules} goal rules',
-        if (result.restoredUserSettings) 'user settings',
-      ];
-      final String successMsg =
-          'Successfully restored ${restoredParts.join(', ')}!';
-
+      if (!mounted || outcome == null) return;
+      final summary = outcome.toSummaryMessage();
       setState(() {
-        _isImporting = false;
         _isError = false;
-        _statusMessage = successMsg;
+        _statusMessage = summary;
       });
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(successMsg),
-            backgroundColor: Colors.green.shade700,
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(summary),
+          backgroundColor: Colors.green.shade700,
+        ),
+      );
     } catch (e, st) {
-      AppLogger.e('ImportPage: Failed to process import', error: e, stack: st);
+      AppLogger.e('ImportPage: Failed to open import preview', error: e, stack: st);
+      if (!mounted) return;
       setState(() {
-        _isImporting = false;
+        _isLoadingPreview = false;
         _isError = true;
-        _statusMessage = 'Import failed: $e';
+        _statusMessage = 'Failed to prepare preview: $e';
       });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Import failed: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
     }
   }
 
@@ -185,11 +167,27 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     return DateFormat('yyyy-MM-dd HH:mm').format(dt.toLocal());
   }
 
+  String _buildInspectorSummary(BackupPreviewResult preview) {
+    final parts = <String>[
+      if (preview.globalFoodsCount > 0) '${preview.globalFoodsCount} Foods',
+      if (preview.historyCount > 0) '${preview.historyCount} History Entries',
+      if (preview.goalRulesCount > 0) '${preview.goalRulesCount} Goal Rules',
+      if (preview.hasUserSettings) 'User Settings',
+    ];
+    final base = parts.isEmpty ? 'No importable items found' : 'Contains ${parts.join(' • ')}';
+    final datePart = preview.exportedAt != null
+        ? ' • Exported ${_formatDate(preview.exportedAt!)}'
+        : '';
+    return '$base$datePart';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasInvalidPreview =
-        _previewResult != null && !_previewResult!.isValid;
+    final preview = _previewResult;
+    final hasValidItems = preview != null &&
+        preview.isValid &&
+        (preview.items.isNotEmpty || preview.fileIssues.isNotEmpty);
 
     return Center(
       child: ConstrainedBox(
@@ -204,16 +202,16 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Select a previously exported .json or .csv backup file to restore your food catalog and consumed history into your local database.',
+              'Select a previously exported .json or .csv backup file. You will review items, configure import options, and resolve any issues on the preview screen before importing.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 28),
 
-            // 1. FILE PICKER CARD
+            // FILE PICKER CARD
             Text(
-              '1. Select Backup File',
+              'Select Backup File',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -249,7 +247,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                     ],
                     const SizedBox(height: 20),
                     OutlinedButton.icon(
-                      onPressed: _isImporting ? null : _pickFile,
+                      onPressed: _isLoadingPreview ? null : _pickFile,
                       icon: const Icon(Icons.folder_open_rounded),
                       label: Text(_selectedFile != null ? 'Change File' : 'Choose File'),
                     ),
@@ -260,13 +258,15 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             const SizedBox(height: 24),
 
             // PREVIEW CARD IF FILE SELECTED
-            if (_previewResult != null && _previewResult!.isValid) ...[
+            if (preview != null && preview.isValid) ...[
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -282,10 +282,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Contains ${_previewResult!.globalFoodsCount} Foods & ${_previewResult!.historyCount} History Entries'
-                            '${_previewResult!.goalRulesCount > 0 ? ' • ${_previewResult!.goalRulesCount} Goal Rules' : ''}'
-                            '${_previewResult!.hasUserSettings ? ' • User Settings' : ''}'
-                            '${_previewResult!.exportedAt != null ? ' • Exported ${_formatDate(_previewResult!.exportedAt!)}' : ''}',
+                            _buildInspectorSummary(preview),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -298,58 +295,6 @@ class _ImportPageState extends ConsumerState<ImportPage> {
               ),
               const SizedBox(height: 28),
             ],
-
-            // 2. IMPORT OPTIONS
-            Text(
-              '2. Import Options',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Column(
-                children: [
-                  CheckboxListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    title: const Text('Fresh timestamp', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text(
-                      'Updates creation and modification dates to now, preserving relative order.',
-                    ),
-                    value: _useFreshTimestamp,
-                    onChanged: _isImporting
-                        ? null
-                        : (val) {
-                            setState(() {
-                              _useFreshTimestamp = val ?? false;
-                            });
-                          },
-                    activeColor: theme.colorScheme.primary,
-                  ),
-                  const Divider(height: 1),
-                  CheckboxListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    title: const Text('Import as new copies (Duplicate)', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text(
-                      'Generates new unique IDs so existing foods and history in your database are never overwritten.',
-                    ),
-                    value: _importAsDuplicates,
-                    onChanged: _isImporting
-                        ? null
-                        : (val) {
-                            setState(() {
-                              _importAsDuplicates = val ?? false;
-                            });
-                          },
-                    activeColor: theme.colorScheme.primary,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
 
             // STATUS CONTAINER
             if (_statusMessage != null) ...[
@@ -396,10 +341,8 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             SizedBox(
               height: 52,
               child: FilledButton.icon(
-                onPressed: (_selectedFile == null || _isImporting || hasInvalidPreview)
-                    ? null
-                    : _processImport,
-                icon: _isImporting
+                onPressed: (!hasValidItems || _isLoadingPreview) ? null : _openPreview,
+                icon: _isLoadingPreview
                     ? SizedBox(
                         width: 20,
                         height: 20,
@@ -408,9 +351,9 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                           color: theme.colorScheme.onPrimary,
                         ),
                       )
-                    : const Icon(Icons.restore_rounded),
+                    : const Icon(Icons.preview_rounded),
                 label: Text(
-                  _isImporting ? 'Processing Backup...' : 'Restore Backup Data',
+                  _isLoadingPreview ? 'Preparing Preview...' : 'Review & Preview Backup',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

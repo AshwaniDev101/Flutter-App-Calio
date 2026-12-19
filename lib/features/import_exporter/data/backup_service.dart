@@ -14,6 +14,14 @@ import 'backup_utils.dart';
 enum ExportFormat { json, csv }
 enum ExportScope { all, foodsOnly, historyOnly }
 
+/// Runs backup database writes inside a single Drift transaction in production,
+/// and can be overridden in headless unit tests using fake DAOs.
+final backupDatabaseTransactionProvider =
+    Provider<Future<void> Function(Future<void> Function() action)>((ref) {
+  final db = ref.read(localDatabaseProvider);
+  return (action) => db.transaction(action);
+});
+
 final backupServiceProvider = Provider<BackupService>((ref) {
   return BackupService(ref);
 });
@@ -26,6 +34,62 @@ class BackupService {
   DepositoryFoodsDao get depositoryFoodsDao => ref.read(depositoryFoodsDaoProvider);
   ConsumedFoodHistoryDao get consumedFoodHistoryDao => ref.read(consumedFoodHistoryDaoProvider);
   CalorieGoalHistoryDao get calorieGoalHistoryDao => ref.read(calorieGoalHistoryDaoProvider);
+
+  /// Loads identifiers of existing active records to detect duplicates and overwrites in preview.
+  Future<ExistingBackupLookup> loadExistingLookup() async {
+    final results = await Future.wait([
+      depositoryFoodsDao.getAllDepositoryFoods(),
+      consumedFoodHistoryDao.getAllConsumedFoods(),
+      calorieGoalHistoryDao.getAllRules(),
+    ]);
+
+    final allFoods = results[0] as List<DepositoryFood>;
+    final allHistory = results[1] as List<ConsumedFoodHistoryEntry>;
+    final allGoalRules = results[2] as List<CalorieGoalHistoryEntry>;
+
+    final foodUuids = <String>{};
+    final foodCaloriesByName = <String, List<String>>{};
+    for (final food in allFoods) {
+      if (food.isHardDeleted) continue;
+      foodUuids.add(food.uuid);
+      if (food.deletedAt == null) {
+        final normName = food.name.trim().toLowerCase();
+        final calStr = food.calories == food.calories.roundToDouble()
+            ? food.calories.toInt().toString()
+            : food.calories.toStringAsFixed(1);
+        foodCaloriesByName.putIfAbsent(normName, () => []).add(calStr);
+      }
+    }
+
+    final historyUuids = <String>{};
+    final historySignatures = <String>{};
+    for (final entry in allHistory) {
+      if (entry.isHardDeleted) continue;
+      historyUuids.add(entry.uuid);
+      if (entry.deletedAt == null) {
+        historySignatures.add(
+          BackupPreviewValidator.formatHistorySignature(
+            name: entry.name,
+            calories: entry.calories,
+            measurementValue: entry.measurementValue,
+            quantity: entry.quantity,
+            consumedAt: entry.consumedAt,
+          ),
+        );
+      }
+    }
+
+    final goalEffectiveDates =
+        allGoalRules.map((rule) => rule.effectiveDate).toSet();
+
+    return ExistingBackupLookup(
+      foodUuids: foodUuids,
+      foodCaloriesByNormalizedName: foodCaloriesByName,
+      historyUuids: historyUuids,
+      historySignatures: historySignatures,
+      goalEffectiveDates: goalEffectiveDates,
+    );
+  }
 
   /// Generates backup file content string and file extension based on scope and format
   Future<({
@@ -51,9 +115,10 @@ class BackupService {
     final allHistory = scope == ExportScope.foodsOnly
         ? <ConsumedFoodHistoryEntry>[]
         : await consumedFoodHistoryDao.getAllConsumedFoods();
-    final allGoalRules = (format == ExportFormat.json && scope != ExportScope.foodsOnly)
-        ? await calorieGoalHistoryDao.getAllRules()
-        : <CalorieGoalHistoryEntry>[];
+    final allGoalRules =
+        (format == ExportFormat.json && scope == ExportScope.all)
+            ? await calorieGoalHistoryDao.getAllRules()
+            : <CalorieGoalHistoryEntry>[];
 
     final foodsToExport = scope == ExportScope.historyOnly
         ? <DepositoryFood>[]
@@ -107,7 +172,7 @@ class BackupService {
 
     if (format == ExportFormat.json) {
       final Map<String, dynamic> exportPayload = {
-        'version': 1,
+        'version': BackupUtils.currentSchemaVersion,
         'appName': 'Calio',
         'exportedAt': DateTime.now().toUtc().toIso8601String(),
         'globalFoods': foodsToExport.map((f) => f.toJson()).toList(),
@@ -202,11 +267,14 @@ class BackupService {
     return resultPayload;
   }
 
-  /// Executes database insertion/upsert for raw imported maps
+  /// Executes atomic database insertion/upsert for raw imported maps.
+  /// Always bumps `updatedAt` to `now` so restored older backups win Cloud Sync LWW
+  /// without altering `consumedAt` (unless [useFreshTimestamp] is true).
   Future<({
     int importedFoods,
     int importedHistory,
     int importedGoalRules,
+    int skippedGoalRules,
     bool restoredUserSettings,
   })> executeImport({
     required List<Map<String, dynamic>> rawGlobalFoodMaps,
@@ -220,6 +288,8 @@ class BackupService {
         rawGlobalFoodMaps.map((e) => Map<String, dynamic>.from(e)).toList();
     final historyMaps =
         rawHistoryMaps.map((e) => Map<String, dynamic>.from(e)).toList();
+    final goalRuleMaps =
+        rawGoalRuleMaps.map((e) => Map<String, dynamic>.from(e)).toList();
 
     if (importAsDuplicates) {
       BackupUtils.prepareForDuplicateImport(
@@ -232,26 +302,40 @@ class BackupService {
       BackupUtils.applyFreshTimestamps(
         foodMaps: foodMaps,
         historyMaps: historyMaps,
+        goalRuleMaps: goalRuleMaps,
+      );
+    } else {
+      BackupUtils.applyRestoreTimestamps(
+        foodMaps: foodMaps,
+        historyMaps: historyMaps,
+        goalRuleMaps: goalRuleMaps,
       );
     }
 
     final sanitizedFoods = foodMaps.map(BackupUtils.sanitizeDepositoryFood).toList();
     final sanitizedHistory = historyMaps.map(BackupUtils.sanitizeConsumedHistory).toList();
-    final sanitizedGoalRules = rawGoalRuleMaps
+    final sanitizedGoalRules = goalRuleMaps
         .map(BackupUtils.trySanitizeGoalRule)
         .whereType<CalorieGoalHistoryEntry>()
         .toList();
+    final skippedGoalRules = goalRuleMaps.length - sanitizedGoalRules.length;
 
-    if (sanitizedFoods.isNotEmpty) {
-      await depositoryFoodsDao.importDepositoryFoods(sanitizedFoods);
-    }
+    final runInTransaction = ref.read(backupDatabaseTransactionProvider);
+    await runInTransaction(() async {
+      if (sanitizedFoods.isNotEmpty) {
+        await depositoryFoodsDao.importDepositoryFoods(sanitizedFoods);
+      }
 
-    if (sanitizedHistory.isNotEmpty) {
-      await consumedFoodHistoryDao.importConsumedFoods(sanitizedHistory);
-    }
+      if (sanitizedHistory.isNotEmpty) {
+        await consumedFoodHistoryDao.importConsumedFoods(sanitizedHistory);
+      }
+
+      if (sanitizedGoalRules.isNotEmpty) {
+        await calorieGoalHistoryDao.importRules(sanitizedGoalRules);
+      }
+    });
 
     if (sanitizedGoalRules.isNotEmpty) {
-      await calorieGoalHistoryDao.importRules(sanitizedGoalRules);
       await ref.read(calorieGoalTimelineProvider.notifier).reloadFromDatabase();
     }
 
@@ -264,7 +348,7 @@ class BackupService {
     }
 
     AppLogger.d(
-      "BackupService: Successfully imported ${sanitizedFoods.length} foods, ${sanitizedHistory.length} history entries, & ${sanitizedGoalRules.length} goal rules (duplicates: $importAsDuplicates, settings: $restoredSettings). Triggering sync...",
+      "BackupService: Successfully imported ${sanitizedFoods.length} foods, ${sanitizedHistory.length} history entries, & ${sanitizedGoalRules.length} goal rules (skippedGoals: $skippedGoalRules, duplicates: $importAsDuplicates, settings: $restoredSettings). Triggering sync...",
     );
 
     _triggerSync();
@@ -273,6 +357,7 @@ class BackupService {
       importedFoods: sanitizedFoods.length,
       importedHistory: sanitizedHistory.length,
       importedGoalRules: sanitizedGoalRules.length,
+      skippedGoalRules: skippedGoalRules,
       restoredUserSettings: restoredSettings,
     );
   }

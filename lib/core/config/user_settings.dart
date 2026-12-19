@@ -70,6 +70,41 @@ class UserSettings {
     };
   }
 
+  static double _parseFiniteDouble(dynamic value, double fallback) {
+    double? parsed;
+    if (value is num) {
+      parsed = value.toDouble();
+    } else if (value is String) {
+      parsed = double.tryParse(value.trim());
+    }
+    if (parsed == null || parsed.isNaN || parsed.isInfinite) {
+      return fallback;
+    }
+    return parsed;
+  }
+
+  static int _parseSafeInt(dynamic value, int fallback) {
+    if (value is int) return value;
+    if (value is num) {
+      if (value.isNaN || value.isInfinite) return fallback;
+      return value.toInt();
+    }
+    if (value is String) {
+      return int.tryParse(value.trim()) ?? fallback;
+    }
+    return fallback;
+  }
+
+  static bool _parseSafeBool(dynamic value, bool fallback) {
+    if (value is bool) return value;
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1') return true;
+      if (normalized == 'false' || normalized == '0') return false;
+    }
+    return fallback;
+  }
+
   factory UserSettings.fromJson(
     Map<String, dynamic> json, {
     int maxActivityIndex = 4,
@@ -77,13 +112,13 @@ class UserSettings {
   }) {
     final defaults = UserSettings.defaults();
 
-    final rawWeight = (json['weightKg'] as num?)?.toDouble() ?? defaults.weightKg;
-    final rawHeight = (json['heightCm'] as num?)?.toDouble() ?? defaults.heightCm;
-    final rawAge = (json['ageYears'] as num?)?.toDouble() ?? defaults.ageYears;
+    final rawWeight = _parseFiniteDouble(json['weightKg'], defaults.weightKg);
+    final rawHeight = _parseFiniteDouble(json['heightCm'], defaults.heightCm);
+    final rawAge = _parseFiniteDouble(json['ageYears'], defaults.ageYears);
     final rawActivity =
-        (json['activityIndex'] as num?)?.toInt() ?? defaults.activityIndex;
+        _parseSafeInt(json['activityIndex'], defaults.activityIndex);
     final rawDeficit =
-        (json['deficitKcal'] as num?)?.toDouble() ?? defaults.deficitKcal;
+        _parseFiniteDouble(json['deficitKcal'], defaults.deficitKcal);
 
     final parsedUpdatedAt =
         TimestampHelper.parseToDateTime(json['updatedAt'])?.toUtc() ??
@@ -91,27 +126,27 @@ class UserSettings {
             defaults.updatedAt;
 
     final parsedCounter =
-        (json['updateCounter'] as num?)?.toInt() ?? defaults.updateCounter;
+        _parseSafeInt(json['updateCounter'], defaults.updateCounter);
 
     return UserSettings(
-      isMale: json['isMale'] is bool ? json['isMale'] as bool : defaults.isMale,
+      isMale: _parseSafeBool(json['isMale'], defaults.isMale),
       weightKg: rawWeight.clamp(25.0, 250.0).toDouble(),
       heightCm: rawHeight.clamp(100.0, 250.0).toDouble(),
       ageYears: rawAge.clamp(10.0, 110.0).toDouble(),
       activityIndex: rawActivity.clamp(0, maxActivityIndex),
       deficitKcal: rawDeficit.clamp(-1000.0, 1500.0).toDouble(),
-      useRecommendedThresholds: json['useRecommendedThresholds'] is bool
-          ? json['useRecommendedThresholds'] as bool
-          : defaults.useRecommendedThresholds,
-      relativeTickSpacing: json['relativeTickSpacing'] is bool
-          ? json['relativeTickSpacing'] as bool
-          : defaults.relativeTickSpacing,
+      useRecommendedThresholds: _parseSafeBool(
+        json['useRecommendedThresholds'],
+        defaults.useRecommendedThresholds,
+      ),
+      relativeTickSpacing: _parseSafeBool(
+        json['relativeTickSpacing'],
+        defaults.relativeTickSpacing,
+      ),
       updatedAt: parsedUpdatedAt,
       updateCounter: parsedCounter < 0 ? 0 : parsedCounter,
       isCloudSynced: overrideIsCloudSynced ??
-          (json['isCloudSynced'] is bool
-              ? json['isCloudSynced'] as bool
-              : defaults.isCloudSynced),
+          _parseSafeBool(json['isCloudSynced'], defaults.isCloudSynced),
     );
   }
 
