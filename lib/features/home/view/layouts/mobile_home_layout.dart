@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../core/helpers/date_navigation_helper.dart';
 import '../../../../core/models/food_stats.dart';
 import '../../../../shared/heatmaps/mini_heatmap_widget.dart';
-import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../viewmodel/home_view_model.dart';
 import '../../widgets/food_list/food_list_sliver.dart';
 import '../../widgets/header/calorie_counter_sliver_app_bar.dart';
@@ -37,11 +35,6 @@ class MobileHomeLayout extends StatelessWidget {
               vertical: 4.0,
               horizontal: 4.0,
             ),
-            // child: CompactMonthHeatmap(
-            //   currentDateTime: vm.pageDateTime,
-            //   heatmapData: heatmapData,
-            //   onDateSelected: vm.updatePageDateTime,
-            // ),
             child: MiniHeatmapWidget(
               currentDateTime: vm.pageDateTime,
               heatmapData: heatmapData,
@@ -55,7 +48,6 @@ class MobileHomeLayout extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12.0),
           sliver: FoodListSliver(
             viewModel: vm,
-            historyViewModel: context.read<CalorieHistoryViewModel>(),
           ),
         ),
         SliverPadding(padding: EdgeInsets.only(bottom: 112 + bottomInset)),

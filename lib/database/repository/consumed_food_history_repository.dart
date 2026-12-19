@@ -1,24 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../drift/consumed_food_history/consumed_food_history_dao.dart';
 import '../drift/local_database.dart';
 import '../services/firebase/firestore_consumed_diet_food_service.dart';
+
+final consumedFoodHistoryRepositoryProvider = Provider<ConsumedFoodHistoryRepository>((ref) {
+  return ConsumedFoodHistoryRepository(dao: ref.watch(consumedFoodHistoryDaoProvider));
+});
 
 class ConsumedFoodHistoryRepository {
   final FirestoreConsumedDietFoodService _service =
       FirestoreConsumedDietFoodService.instance;
 
-  ConsumedFoodHistoryDao? _dao;
+  final ConsumedFoodHistoryDao? _dao;
 
-  ConsumedFoodHistoryRepository._internal();
-
-  static final instance = ConsumedFoodHistoryRepository._internal();
-
-  void attachDao(ConsumedFoodHistoryDao dao) {
-    _dao = dao;
-  }
+  ConsumedFoodHistoryRepository({ConsumedFoodHistoryDao? dao}) : _dao = dao;
 
   Stream<List<ConsumedFoodHistoryEntry>> watchConsumedFood(DateTime date) {
     if (_dao != null) {
-      return _dao!.watchConsumedFoodForDay(date);
+      return _dao.watchConsumedFoodForDay(date);
     }
     return _service.watchConsumedFood(date);
   }
@@ -38,7 +38,7 @@ class ConsumedFoodHistoryRepository {
     bool? softDeleteOnZero = true,
   }) async {
     if (_dao != null) {
-      await _dao!.changeConsumedCount(
+      await _dao.changeConsumedCount(
         consumedEntryUuid: consumedEntryUuid,
         depositoryFoodId: depositoryFoodId,
         name: name,
@@ -69,7 +69,7 @@ class ConsumedFoodHistoryRepository {
     required DateTime date,
   }) async {
     if (_dao != null) {
-      return _dao!.insertLocalConsumedFood(
+      return _dao.insertLocalConsumedFood(
         depositoryFoodId: depositoryFoodId,
         name: name,
         description: description,
@@ -96,7 +96,7 @@ class ConsumedFoodHistoryRepository {
     required String currency,
   }) async {
     if (_dao != null) {
-      await _dao!.updateConsumedEntryDetails(
+      await _dao.updateConsumedEntryDetails(
         uuid: uuid,
         name: name,
         description: description,
@@ -120,7 +120,7 @@ class ConsumedFoodHistoryRepository {
     required String currency,
   }) async {
     if (_dao != null) {
-      await _dao!.updateTodayConsumedByDepositoryId(
+      await _dao.updateTodayConsumedByDepositoryId(
         depositoryFoodId: depositoryFoodId,
         name: name,
         description: description,
@@ -135,20 +135,20 @@ class ConsumedFoodHistoryRepository {
 
   Future<void> softDeleteConsumedFood(String uuid) async {
     if (_dao != null) {
-      await _dao!.softDeleteConsumedFood(uuid);
+      await _dao.softDeleteConsumedFood(uuid);
     }
   }
 
   Future<void> softDeleteTodayConsumedByDepositoryId(String depositoryFoodId) async {
     if (_dao != null) {
-      await _dao!.softDeleteTodayConsumedByDepositoryId(depositoryFoodId);
+      await _dao.softDeleteTodayConsumedByDepositoryId(depositoryFoodId);
       return;
     }
   }
 
   Future<void> softDeleteConsumedByDepositoryId(String depositoryFoodId) async {
     if (_dao != null) {
-      await _dao!.softDeleteConsumedByDepositoryId(depositoryFoodId);
+      await _dao.softDeleteConsumedByDepositoryId(depositoryFoodId);
       return;
     }
   }

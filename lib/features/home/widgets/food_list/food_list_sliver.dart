@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../models/food_item_display.dart';
 import '../../view/add_edit_dialog.dart';
 import '../../viewmodel/home_view_model.dart';
@@ -8,12 +7,10 @@ import 'food_card.dart';
 
 class FoodListSliver extends StatefulWidget {
   final CalorieCounterViewModel viewModel;
-  final CalorieHistoryViewModel historyViewModel;
 
   const FoodListSliver({
     required this.viewModel,
     super.key,
-    required this.historyViewModel,
   });
 
   @override

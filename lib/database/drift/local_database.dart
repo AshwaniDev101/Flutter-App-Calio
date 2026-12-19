@@ -41,6 +41,8 @@ class LocalDatabase extends _$LocalDatabase {
 
   LocalDatabase.forTesting(super.executor);
 
+  /// Bump this when changing any table schema and add an `onUpgrade` step in
+  /// [migration] alongside a schema migration test in `test/database/drift/`.
   @override
   int get schemaVersion => 1;
 

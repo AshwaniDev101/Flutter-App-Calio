@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/helpers/platform_helper.dart';
-import '../../../core/models/food_stats.dart';
 import '../../user_history/viewmodel/user_history_view_model.dart';
 import '../viewmodel/home_view_model.dart';
 import 'add_edit_dialog.dart';
 import 'layouts/desktop_home_layout.dart';
 import 'layouts/mobile_home_layout.dart';
 
-class HomePanel extends StatelessWidget {
+class HomePanel extends ConsumerWidget {
   final DateTime pageDateTime;
   final bool isOldPage;
 
@@ -20,46 +20,34 @@ class HomePanel extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => CalorieCounterViewModel(
-        pageDateTime: pageDateTime,
-        isOldPage: isOldPage,
-      ),
-      child: const _CalorieCounterPageBody(),
-    );
-  }
-}
-
-class _CalorieCounterPageBody extends StatelessWidget {
-  const _CalorieCounterPageBody();
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final vm = context.read<CalorieCounterViewModel>();
-    context.select<CalorieCounterViewModel, (DateTime, bool)>(
-      (model) => (model.pageDateTime, model.isOldPage),
+    final key = (
+      dateKey: DateTimeHelper.toIsoDateString(pageDateTime),
+      isOldPage: isOldPage,
     );
-
-    final heatmapData = context.select<CalorieHistoryViewModel, Map<String, FoodStats>>(
-      (historyVm) => historyVm.heatmap,
-    );
-
+    final vm = ref.watch(calorieCounterViewModelProvider(key));
+    final historyVm = ref.watch(calorieHistoryViewModelProvider(pageDateTime.year));
     final isWide = PlatformHelper.isWideLayout(context);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
-        child: isWide
-            ? DesktopHomeLayout(
-                vm: vm,
-                heatmapData: heatmapData,
-              )
-            : MobileHomeLayout(
-                vm: vm,
-                heatmapData: heatmapData,
-              ),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([vm, historyVm]),
+          builder: (context, _) {
+            final heatmapData = historyVm.heatmap;
+            return isWide
+                ? DesktopHomeLayout(
+                    vm: vm,
+                    heatmapData: heatmapData,
+                  )
+                : MobileHomeLayout(
+                    vm: vm,
+                    heatmapData: heatmapData,
+                  );
+          },
+        ),
       ),
       floatingActionButton: isWide
           ? null
@@ -68,7 +56,16 @@ class _CalorieCounterPageBody extends StatelessWidget {
                 DietFoodDialog.add(
                   context,
                   (id, name, cal, measurementValue, measurementType, price, currency, description) =>
-                      vm.addFood(id, name, cal, measurementValue, measurementType, price, currency, description: description),
+                      vm.addFood(
+                    id,
+                    name,
+                    cal,
+                    measurementValue,
+                    measurementType,
+                    price,
+                    currency,
+                    description: description,
+                  ),
                 );
               },
               tooltip: 'Add food item',

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:provider/provider.dart' as provider;
 
 import 'app_bootstrapper.dart';
 import 'core/theme/app_theme.dart';
-import 'core/utils/nav_observer.dart';
 import 'features/home/view/home_page.dart';
-import 'features/user_history/viewmodel/user_history_view_model.dart';
 
 // Firebase:
 //   firebase deploy --only firestore:rules --project calio-counter
@@ -29,25 +26,9 @@ void main() async {
   runApp(
     UncontrolledProviderScope(
       container: appRoot.container,
-      child: const _AppWithProviders(),
+      child: const MyApp(),
     ),
   );
-}
-
-class _AppWithProviders extends StatelessWidget {
-  const _AppWithProviders();
-
-  @override
-  Widget build(BuildContext context) {
-    return provider.MultiProvider(
-      providers: [
-        provider.ChangeNotifierProvider(
-          create: (_) => CalorieHistoryViewModel(pageDateTime: DateTime.now()),
-        ),
-      ],
-      child: const MyApp(),
-    );
-  }
 }
 
 class MyApp extends ConsumerWidget {

@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/models/food_stats.dart';
+import '../../../core/sync/sync_orchestrator.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/drift/local_database.dart';
 import '../../../database/repository/consumed_food_history_repository.dart';
@@ -13,20 +15,29 @@ import '../models/food_item_display.dart';
 
 export '../models/food_item_display.dart';
 
+final foodManagerProvider = Provider<FoodManager>((ref) {
+  return FoodManager(
+    depositoryFoodRepository: ref.watch(depositoryFoodRepositoryProvider),
+    consumedFoodHistoryRepository: ref.watch(consumedFoodHistoryRepositoryProvider),
+    foodStatsHistoryRepository: ref.watch(foodStatsHistoryRepositoryProvider),
+    onDataChanged: () => ref.read(syncOrchestratorProvider).triggerSync(),
+  );
+});
+
 class FoodManager {
-  FoodManager._internal();
+  final DepositoryFoodRepository _depositoryFoodRepository;
+  final FoodStatsHistoryRepository _foodStatsHistoryRepository;
+  final ConsumedFoodHistoryRepository _consumedFoodHistoryRepository;
+  final VoidCallback? onDataChanged;
 
-  static final FoodManager _instance = FoodManager._internal();
-
-  static FoodManager get instance => _instance;
-
-  final _depositoryFoodRepository = DepositoryFoodRepository.instance;
-  final _foodStatsHistoryRepository = FoodStatsHistoryRepository.instance;
-  final _consumedFoodHistoryRepository = ConsumedFoodHistoryRepository.instance;
-
-  VoidCallback? onDataChanged;
-
-  void clearCache() {}
+  FoodManager({
+    required DepositoryFoodRepository depositoryFoodRepository,
+    required ConsumedFoodHistoryRepository consumedFoodHistoryRepository,
+    required FoodStatsHistoryRepository foodStatsHistoryRepository,
+    this.onDataChanged,
+  })  : _depositoryFoodRepository = depositoryFoodRepository,
+        _consumedFoodHistoryRepository = consumedFoodHistoryRepository,
+        _foodStatsHistoryRepository = foodStatsHistoryRepository;
 
   /// Merges the day's consumed food snapshots with the current catalog.
   ///

@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/helpers/date_navigation_helper.dart';
 import '../../../core/utils/logger.dart';
@@ -15,23 +15,26 @@ import '../widgets/month_accordion_card.dart';
 enum HistoryViewMode { list, heatmap }
 
 class CalorieHistoryPage extends StatelessWidget {
-  const CalorieHistoryPage({super.key});
+  final int? year;
+
+  const CalorieHistoryPage({super.key, this.year});
 
   @override
   Widget build(BuildContext context) {
-    // Reuses the root CalorieHistoryViewModel initialized at app startup in main.dart
-    return const _CalorieHistoryPageBody();
+    return _CalorieHistoryPageBody(year: year ?? DateTime.now().year);
   }
 }
 
-class _CalorieHistoryPageBody extends StatefulWidget {
-  const _CalorieHistoryPageBody();
+class _CalorieHistoryPageBody extends ConsumerStatefulWidget {
+  final int year;
+
+  const _CalorieHistoryPageBody({required this.year});
 
   @override
-  State<_CalorieHistoryPageBody> createState() => _CalorieHistoryPageBodyState();
+  ConsumerState<_CalorieHistoryPageBody> createState() => _CalorieHistoryPageBodyState();
 }
 
-class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
+class _CalorieHistoryPageBodyState extends ConsumerState<_CalorieHistoryPageBody> {
   HistoryViewMode _viewMode = HistoryViewMode.list;
   bool _isHeatmapSwitching = false;
 
@@ -62,18 +65,21 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<CalorieHistoryViewModel>();
+    final vm = ref.watch(calorieHistoryViewModelProvider(widget.year));
     final theme = Theme.of(context);
 
-    final totalDays = vm.yearStatsList.length;
-    final totalCaloriesSum = vm.yearStatsList.fold<double>(
-        0.0, (sum, item) => sum + item.totalCalories);
-    final avgCalories = totalDays > 0 ? (totalCaloriesSum / totalDays).round() : 0;
-    final maxCalories = totalDays > 0
-        ? vm.yearStatsList.map((e) => e.totalCalories).reduce(max).round()
-        : 0;
+    return ListenableBuilder(
+      listenable: vm,
+      builder: (context, _) {
+        final totalDays = vm.yearStatsList.length;
+        final totalCaloriesSum = vm.yearStatsList.fold<double>(
+            0.0, (sum, item) => sum + item.totalCalories);
+        final avgCalories = totalDays > 0 ? (totalCaloriesSum / totalDays).round() : 0;
+        final maxCalories = totalDays > 0
+            ? vm.yearStatsList.map((e) => e.totalCalories).reduce(max).round()
+            : 0;
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
@@ -326,6 +332,8 @@ class _CalorieHistoryPageBodyState extends State<_CalorieHistoryPageBody> {
           ),
         ),
       ),
+    );
+      },
     );
   }
 

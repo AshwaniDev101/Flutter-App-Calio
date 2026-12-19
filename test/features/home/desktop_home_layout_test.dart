@@ -4,23 +4,10 @@ import 'package:calio/core/models/food_stats.dart';
 import 'package:calio/features/home/view/layouts/desktop_home_layout.dart';
 import 'package:calio/features/home/viewmodel/food_manager.dart';
 import 'package:calio/features/home/viewmodel/home_view_model.dart';
-import 'package:calio/features/user_history/viewmodel/user_history_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart' as provider;
 import 'package:shared_preferences/shared_preferences.dart';
-
-class _FakeHistoryViewModel extends ChangeNotifier implements CalorieHistoryViewModel {
-  @override
-  DateTime get pageDateTime => DateTime(2026, 12, 11);
-
-  @override
-  Map<String, FoodStats> get heatmap => const {};
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 class _FakeHomeViewModel extends CalorieCounterViewModel {
   final Stream<List<FoodItemDisplay>> foodListStream;
@@ -72,19 +59,15 @@ void main() {
       foodListStream: foodController.stream,
       statsStream: statsController.stream,
     );
-    final fakeHistoryVm = _FakeHistoryViewModel();
 
     await tester.pumpWidget(
       ProviderScope(
-        child: provider.ChangeNotifierProvider<CalorieHistoryViewModel>.value(
-          value: fakeHistoryVm,
-          child: MaterialApp(
-            home: Scaffold(
-              body: SafeArea(
-                child: DesktopHomeLayout(
-                  vm: fakeVm,
-                  heatmapData: const {},
-                ),
+        child: MaterialApp(
+          home: Scaffold(
+            body: SafeArea(
+              child: DesktopHomeLayout(
+                vm: fakeVm,
+                heatmapData: const {},
               ),
             ),
           ),

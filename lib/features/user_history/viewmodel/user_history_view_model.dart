@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
@@ -9,9 +10,19 @@ import '../../../database/repository/food_stats_history_repository.dart';
 import '../models/month_stats.dart';
 import '../models/week_stats.dart';
 
+final calorieHistoryViewModelProvider =
+    Provider.family<CalorieHistoryViewModel, int>((ref, year) {
+  final vm = CalorieHistoryViewModel(
+    pageDateTime: DateTime(year),
+    repository: ref.watch(foodStatsHistoryRepositoryProvider),
+  );
+  ref.onDispose(vm.dispose);
+  return vm;
+});
+
 class CalorieHistoryViewModel extends ChangeNotifier {
   final DateTime pageDateTime;
-  final FoodStatsHistoryRepository _repository = FoodStatsHistoryRepository.instance;
+  final FoodStatsHistoryRepository _repository;
 
   StreamSubscription<List<DailyFoodStat>>? _subscription;
   bool _isDisposed = false;
@@ -23,7 +34,10 @@ class CalorieHistoryViewModel extends ChangeNotifier {
 
   final Set<String> _expandedMonthKeys = {};
 
-  CalorieHistoryViewModel({required this.pageDateTime}) {
+  CalorieHistoryViewModel({
+    required this.pageDateTime,
+    required FoodStatsHistoryRepository repository,
+  }) : _repository = repository {
     _listenToStats();
   }
 

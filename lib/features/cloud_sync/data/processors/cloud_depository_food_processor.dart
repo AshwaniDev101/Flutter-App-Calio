@@ -43,6 +43,7 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
         'name': f.name,
         'deletedAt': f.deletedAt,
         'updatedAt': f.updatedAt,
+        'version': f.version,
         'isHardDeleted': true,
       }).toList();
 
@@ -81,24 +82,19 @@ class CloudDepositoryFoodProcessor extends CloudEntityProcessor {
   Future<int> pullRemoteChanges(int lastSyncTime) async {
     final syncUid = FirebaseAuth.instance.currentUser?.uid;
     if (syncUid == null) return 0;
-    try {
-      final service = FirestoreDepositoryDietFoodService.instance;
-      final docs = await service.getRemoteDepositoryFoods();
-      if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+    final service = FirestoreDepositoryDietFoodService.instance;
+    final docs = await service.getRemoteDepositoryFoods(sinceEpochMs: lastSyncTime);
+    if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
 
-      for (final doc in docs) {
-        if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
-        final data = doc.data();
-        data['id'] = doc.id;
-        await processIncomingCloudItem(data);
-      }
-
-      AppLogger.d("CloudDepositoryFoodProcessor: Pulled ${docs.length} depository foods from cloud.");
-      return docs.length;
-    } catch (e, st) {
-      AppLogger.e("CloudDepositoryFoodProcessor: Failed to pull remote depository foods", error: e, stack: st);
-      return 0;
+    for (final doc in docs) {
+      if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
+      final data = doc.data();
+      data['id'] = doc.id;
+      await processIncomingCloudItem(data);
     }
+
+    AppLogger.d("CloudDepositoryFoodProcessor: Pulled ${docs.length} depository foods from cloud (since: $lastSyncTime).");
+    return docs.length;
   }
 
   @override

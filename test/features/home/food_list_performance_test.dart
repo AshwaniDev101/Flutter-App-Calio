@@ -6,23 +6,11 @@ import 'package:calio/features/home/viewmodel/home_view_model.dart';
 import 'package:calio/features/home/widgets/food_list/food_list_sliver.dart';
 import 'package:calio/features/home/widgets/food_list/food_quantity_selector.dart';
 import 'package:calio/features/home/widgets/header/top_progress_sliver.dart';
-import 'package:calio/features/user_history/viewmodel/user_history_view_model.dart';
 import 'package:calio/shared/menus/edit_delete_option_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class _FakeHistoryViewModel extends ChangeNotifier implements CalorieHistoryViewModel {
-  @override
-  DateTime get pageDateTime => DateTime(2026, 12, 12);
-
-  @override
-  Map<String, FoodStats> get heatmap => const {};
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 class _FakeHomeViewModel extends CalorieCounterViewModel {
   final Stream<List<FoodItemDisplay>> foodListStream;
@@ -138,7 +126,6 @@ void main() {
       foodListStream: foodController.stream,
       statsStream: statsController.stream,
     );
-    final fakeHistoryVm = _FakeHistoryViewModel();
 
     final items = List.generate(
       40,
@@ -154,7 +141,6 @@ void main() {
                 TopProgressSliver(viewModel: fakeVm),
                 FoodListSliver(
                   viewModel: fakeVm,
-                  historyViewModel: fakeHistoryVm,
                 ),
               ],
             ),

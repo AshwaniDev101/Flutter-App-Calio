@@ -1,12 +1,28 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/models/food_stats.dart';
 import '../../../database/shared_preference/food_input_preferences.dart';
 import '../../../database/shared_preference/sort_preferences.dart';
 import 'food_manager.dart';
+
+typedef HomeViewKey = ({String dateKey, bool isOldPage});
+
+final calorieCounterViewModelProvider =
+    Provider.autoDispose.family<CalorieCounterViewModel, HomeViewKey>((ref, key) {
+  final vm = CalorieCounterViewModel(
+    pageDateTime: DateTimeHelper.fromIsoDateString(key.dateKey),
+    isOldPage: key.isOldPage,
+    foodManager: ref.watch(foodManagerProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
+  );
+  ref.onDispose(vm.dispose);
+  return vm;
+});
 
 enum SortField {
   name('by name', Icons.sort_by_alpha_rounded),
@@ -44,28 +60,23 @@ enum SortOption {
   }
 }
 
-enum SortType {
-  aToB,
-  bToA,
-  calHighToLow,
-  calLowToHigh,
-  consumed,
-  unconsumed,
-  weightHighToLow,
-  weightLowToHigh,
-  calDensityHighToLow,
-  calDensityLowToHigh,
-}
-
 class CalorieCounterViewModel extends ChangeNotifier {
   DateTime pageDateTime;
   bool isOldPage = false;
 
-  final FoodManager _foodManager = FoodManager.instance;
+  final FoodManager? _foodManager;
+  final SharedPreferences? _prefs;
 
   String _searchQuery = '';
   SortField _sortField = SortField.name;
   bool _isAscending = true;
+
+  // Memoization cache for getFilteredAndSortedFoods
+  List<FoodItemDisplay>? _lastInputFoods;
+  String? _lastQuery;
+  SortField? _lastSortField;
+  bool? _lastIsAscending;
+  List<FoodItemDisplay>? _cachedFilteredFoods;
 
   final Map<SortField, bool> _fieldDirections = {
     SortField.name: true,
@@ -80,14 +91,24 @@ class CalorieCounterViewModel extends ChangeNotifier {
   CalorieCounterViewModel({
     required this.pageDateTime,
     required this.isOldPage,
-  }) {
+    FoodManager? foodManager,
+    SharedPreferences? prefs,
+  })  : _foodManager = foodManager,
+        _prefs = prefs {
     _initStreams();
     _loadPersistedSortOptions();
   }
 
   void _initStreams() {
+    final foodManager = _foodManager;
+    if (foodManager == null) {
+      _mergedFoodListStream = const Stream.empty();
+      _dashboardFoodStatsStream = const Stream.empty();
+      return;
+    }
+
     _mergedFoodListStream = Stream.multi((controller) {
-      final sub = _foodManager.watchMergedFoodList(pageDateTime).listen(
+      final sub = foodManager.watchMergedFoodList(pageDateTime).listen(
         controller.add,
         onError: controller.addError,
         onDone: controller.close,
@@ -96,7 +117,7 @@ class CalorieCounterViewModel extends ChangeNotifier {
     });
 
     _dashboardFoodStatsStream = Stream.multi((controller) {
-      final sub = _foodManager.watchCurrentDayDashboardFoodStats(pageDateTime).listen(
+      final sub = foodManager.watchCurrentDayDashboardFoodStats(pageDateTime).listen(
         controller.add,
         onError: controller.addError,
         onDone: controller.close,
@@ -106,7 +127,7 @@ class CalorieCounterViewModel extends ChangeNotifier {
   }
 
   Future<void> _loadPersistedSortOptions() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
     final sortPrefs = SortPreferences(prefs);
 
     for (final field in SortField.values) {
@@ -130,7 +151,7 @@ class CalorieCounterViewModel extends ChangeNotifier {
   }
 
   Future<void> _persistSortOptions() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
     final sortPrefs = SortPreferences(prefs);
     await sortPrefs.setActiveSortOptionName(sortOption.name);
     await sortPrefs.setFieldDirection(_sortField.name, _isAscending);
@@ -186,62 +207,6 @@ class CalorieCounterViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Backwards compatibility getter
-  SortType get sortType {
-    switch (_sortField) {
-      case SortField.name:
-        return _isAscending ? SortType.aToB : SortType.bToA;
-      case SortField.calories:
-        return _isAscending ? SortType.calLowToHigh : SortType.calHighToLow;
-      case SortField.consumed:
-        return _isAscending ? SortType.unconsumed : SortType.consumed;
-      case SortField.calDensity:
-        return _isAscending ? SortType.calDensityLowToHigh : SortType.calDensityHighToLow;
-    }
-  }
-
-  set updateSortType(SortType value) {
-    switch (value) {
-      case SortType.aToB:
-        _sortField = SortField.name;
-        _isAscending = true;
-        break;
-      case SortType.bToA:
-        _sortField = SortField.name;
-        _isAscending = false;
-        break;
-      case SortType.calHighToLow:
-        _sortField = SortField.calories;
-        _isAscending = false;
-        break;
-      case SortType.calLowToHigh:
-        _sortField = SortField.calories;
-        _isAscending = true;
-        break;
-      case SortType.consumed:
-        _sortField = SortField.consumed;
-        _isAscending = false;
-        break;
-      case SortType.unconsumed:
-        _sortField = SortField.consumed;
-        _isAscending = true;
-        break;
-      case SortType.weightHighToLow:
-      case SortType.weightLowToHigh:
-      case SortType.calDensityHighToLow:
-        _sortField = SortField.calDensity;
-        _isAscending = false;
-        break;
-      case SortType.calDensityLowToHigh:
-        _sortField = SortField.calDensity;
-        _isAscending = true;
-        break;
-    }
-    _fieldDirections[_sortField] = _isAscending;
-    _persistSortOptions();
-    notifyListeners();
-  }
-
   void updatePageDateTime(DateTime dateTime) {
     if (pageDateTime != dateTime) {
       pageDateTime = dateTime;
@@ -256,6 +221,14 @@ class CalorieCounterViewModel extends ChangeNotifier {
 
   List<FoodItemDisplay> getFilteredAndSortedFoods(List<FoodItemDisplay> foods) {
     final query = _searchQuery.toLowerCase().trim();
+
+    if (_cachedFilteredFoods != null &&
+        identical(foods, _lastInputFoods) &&
+        query == _lastQuery &&
+        _sortField == _lastSortField &&
+        _isAscending == _lastIsAscending) {
+      return _cachedFilteredFoods!;
+    }
 
     final filtered = foods.where((f) {
       if (query.isEmpty) return true;
@@ -272,6 +245,12 @@ class CalorieCounterViewModel extends ChangeNotifier {
       };
       return _isAscending ? cmp : -cmp;
     });
+
+    _lastInputFoods = foods;
+    _lastQuery = query;
+    _lastSortField = _sortField;
+    _lastIsAscending = _isAscending;
+    _cachedFilteredFoods = filtered;
 
     return filtered;
   }
@@ -293,6 +272,14 @@ class CalorieCounterViewModel extends ChangeNotifier {
 
   bool canDeleteItem(FoodItemDisplay item) => isToday || item.isLoggedOnDay;
 
+  FoodManager get _requireFoodManager {
+    final fm = _foodManager;
+    if (fm == null) {
+      throw StateError('CalorieCounterViewModel was constructed without a FoodManager.');
+    }
+    return fm;
+  }
+
   Future<void> addFood(
     String uuid,
     String name,
@@ -303,7 +290,7 @@ class CalorieCounterViewModel extends ChangeNotifier {
     String currency, {
     String description = '',
   }) {
-    return _foodManager.addFoodForDate(
+    return _requireFoodManager.addFoodForDate(
       pageDateTime,
       uuid,
       name,
@@ -326,7 +313,7 @@ class CalorieCounterViewModel extends ChangeNotifier {
     String currency, {
     String description = '',
   }) {
-    return _foodManager.updateFoodForDate(
+    return _requireFoodManager.updateFoodForDate(
       pageDateTime,
       existingItem,
       name,
@@ -340,13 +327,13 @@ class CalorieCounterViewModel extends ChangeNotifier {
   }
 
   Future<void> deleteFood(FoodItemDisplay item) {
-    return _foodManager.deleteFoodForDate(pageDateTime, item);
+    return _requireFoodManager.deleteFoodForDate(pageDateTime, item);
   }
 
   Future<void> onQuantityChange(double oldValue, double newValue, FoodItemDisplay item) async {
     final deltaCount = newValue - oldValue;
     if (deltaCount != 0) {
-      await _foodManager.changeConsumedCount(deltaCount, item, pageDateTime);
+      await _requireFoodManager.changeConsumedCount(deltaCount, item, pageDateTime);
     }
   }
 }

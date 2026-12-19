@@ -2,9 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import '../../../../core/helpers/timestamp_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../drift/local_database.dart';
+import '../../mappers/food_cloud_mapper.dart';
 import 'constants.dart';
 
 class FirestoreDepositoryDietFoodService {
@@ -34,37 +34,28 @@ class FirestoreDepositoryDietFoodService {
     if (col == null) return Stream.value([]);
     return col.snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
-        final data = Map<String, dynamic>.from(doc.data());
-        final rawTs = data['timestamp'] ?? data['createdAt'] ?? data['lastUpdatedAt'];
-        final ts = TimestampHelper.parseToDateTime(rawTs) ?? DateTime.now();
-        final del = TimestampHelper.parseToDateTime(data['deletedAt']);
+        final parsed = FoodCloudMapper.parseDepositoryFood(
+          Map<String, dynamic>.from(doc.data()),
+          fallbackId: doc.id,
+          skipEmptyName: false,
+          logContext: 'FirestoreDepositoryDietFoodService',
+        )!;
+        final ts = parsed.createdAt ?? parsed.updatedAt ?? DateTime.now();
 
         return DepositoryFood(
-          uuid: doc.id,
-          name: data['name'] ?? '',
-          description: (data['description'] as String?) ??
-              (data['foodStats']?['description'] as String?) ??
-              '',
-          calories: (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0,
-          measurementValue: (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
-              (data['foodStats']?['weight'] as num?)?.toDouble() ??
-              (data['measurementValue'] as num?)?.toDouble() ??
-              (data['weight'] as num?)?.toDouble() ??
-              0.0,
-          measurementType: (data['foodStats']?['measurementType'] as String?) ??
-              (data['measurementType'] as String?) ??
-              'g',
-          price: (data['foodStats']?['price'] as num?)?.toDouble() ??
-              (data['price'] as num?)?.toDouble() ??
-              0.0,
-          currency: (data['foodStats']?['currency'] as String?) ??
-              (data['currency'] as String?) ??
-              '₹',
-          version: data['version'] ?? 0,
+          uuid: parsed.uuid,
+          name: parsed.name,
+          description: parsed.description,
+          calories: parsed.calories,
+          measurementValue: parsed.measurementValue,
+          measurementType: parsed.measurementType,
+          price: parsed.price,
+          currency: parsed.currency,
+          version: parsed.version ?? 0,
           createdAt: ts,
-          updatedAt: ts,
-          deletedAt: del,
-          isHardDeleted: data['isHardDeleted'] as bool? ?? false,
+          updatedAt: parsed.updatedAt ?? ts,
+          deletedAt: parsed.deletedAt,
+          isHardDeleted: parsed.isHardDeleted,
           cloudSyncStatus: 0,
         );
       }).toList();
@@ -150,13 +141,13 @@ class FirestoreDepositoryDietFoodService {
           {
             'name': food.name,
             'description': food.description,
-            'foodStats': {
-              'calories': food.calories,
-              'measurementValue': food.measurementValue,
-              'measurementType': food.measurementType,
-              'price': food.price,
-              'currency': food.currency,
-            },
+            'foodStats': FoodCloudMapper.toFoodStatsMap(
+              calories: food.calories,
+              measurementValue: food.measurementValue,
+              measurementType: food.measurementType,
+              price: food.price,
+              currency: food.currency,
+            ),
             'updatedAt': Timestamp.fromDate(food.updatedAt),
             FirestoreConstants.fieldVersion: food.version,
             'deletedAt': food.deletedAt != null ? Timestamp.fromDate(food.deletedAt!) : null,
@@ -188,6 +179,7 @@ class FirestoreDepositoryDietFoodService {
         final docUuid = item['uuid'] as String;
         final docRef = col.doc(docUuid);
         final updatedAt = item['updatedAt'];
+        final version = item['version'];
 
         final tombstoneData = <String, dynamic>{
           'id': docUuid,
@@ -197,6 +189,7 @@ class FirestoreDepositoryDietFoodService {
               ? (item['deletedAt'] is DateTime ? Timestamp.fromDate(item['deletedAt']) : item['deletedAt'])
               : FieldValue.serverTimestamp(),
           if (updatedAt is DateTime) 'updatedAt': Timestamp.fromDate(updatedAt),
+          if (version is int) FirestoreConstants.fieldVersion: version,
           FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
         };
 
@@ -221,10 +214,21 @@ class FirestoreDepositoryDietFoodService {
     await col.doc(id).delete();
   }
 
-  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteDepositoryFoods() async {
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteDepositoryFoods({
+    int? sinceEpochMs,
+  }) async {
     final col = _depositoryFoodCollection;
     if (col == null) return [];
-    final snapshot = await col.get();
+    final Query<Map<String, dynamic>> query = (sinceEpochMs != null && sinceEpochMs > 0)
+        ? col.where(
+            FirestoreConstants.fieldLastUpdatedAt,
+            isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(sinceEpochMs),
+          )
+        : col;
+    final snapshot = await query.get();
+    AppLogger.d(
+      "FirestoreDepositoryDietFoodService: getRemoteDepositoryFoods fetched ${snapshot.docs.length} docs (since: ${sinceEpochMs ?? 0})",
+    );
     return snapshot.docs;
   }
 

@@ -20,7 +20,7 @@ class GoogleSignInCard extends ConsumerWidget {
         }
       },
       loading: () => _buildLoadingCard(theme),
-      error: (_, __) => _buildSignedOutCard(context, ref, theme),
+      error: (_, _) => _buildSignedOutCard(context, ref, theme),
     );
   }
 

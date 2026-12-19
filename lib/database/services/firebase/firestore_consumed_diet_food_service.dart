@@ -2,9 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import '../../../../core/helpers/timestamp_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../drift/local_database.dart';
+import '../../mappers/food_cloud_mapper.dart';
 import 'constants.dart';
 
 class FirestoreConsumedDietFoodService {
@@ -47,51 +47,34 @@ class FirestoreConsumedDietFoodService {
 
       for (final doc in snapshot.docs) {
         try {
-          final data = Map<String, dynamic>.from(doc.data());
-          final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
-          final name = data['name'] as String? ?? '';
-          final description = (data['description'] as String?) ??
-              (data['foodStats']?['description'] as String?) ??
-              '';
-          final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
-          final calories = (data['foodStats']?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-          final measurementValue = (data['foodStats']?['measurementValue'] as num?)?.toDouble() ??
-              (data['foodStats']?['weight'] as num?)?.toDouble() ??
-              (data['measurementValue'] as num?)?.toDouble() ??
-              (data['weight'] as num?)?.toDouble() ??
-              0.0;
-          final measurementType = (data['foodStats']?['measurementType'] as String?) ??
-              (data['measurementType'] as String?) ??
-              'g';
-          final price = (data['foodStats']?['price'] as num?)?.toDouble() ??
-              (data['price'] as num?)?.toDouble() ??
-              0.0;
-          final currency = (data['foodStats']?['currency'] as String?) ??
-              (data['currency'] as String?) ??
-              '₹';
-          final rawTs = data['consumedAt'] ?? data['timestamp'] ?? data['createdAt'] ?? data['lastUpdatedAt'];
-          final ts = TimestampHelper.parseToDateTime(rawTs) ?? DateTime.now();
-          final updatedAt = TimestampHelper.parseToDateTime(data['updatedAt'] ?? data[FirestoreConstants.fieldLastUpdatedAt]) ?? ts;
-          final del = TimestampHelper.parseToDateTime(data['deletedAt']);
+          final parsed = FoodCloudMapper.parseConsumedFood(
+            Map<String, dynamic>.from(doc.data()),
+            fallbackId: doc.id,
+            skipEmptyName: false,
+            logContext: 'FirestoreConsumedDietFoodService',
+          );
+          if (parsed == null) continue;
+          final ts = parsed.consumedAt;
+          final updatedAt = parsed.updatedAt ?? ts;
 
           list.add(
             ConsumedFoodHistoryEntry(
-              uuid: doc.id,
-              depositoryFoodId: depositoryFoodId,
-              name: name,
-              description: description,
-              quantity: quantity,
-              calories: calories,
-              measurementValue: measurementValue,
-              measurementType: measurementType,
-              price: price,
-              currency: currency,
+              uuid: parsed.uuid,
+              depositoryFoodId: parsed.depositoryFoodId,
+              name: parsed.name,
+              description: parsed.description,
+              quantity: parsed.quantity,
+              calories: parsed.calories,
+              measurementValue: parsed.measurementValue,
+              measurementType: parsed.measurementType,
+              price: parsed.price,
+              currency: parsed.currency,
               consumedAt: ts,
-              version: data['version'] ?? 0,
+              version: parsed.version ?? 0,
               createdAt: ts,
               updatedAt: updatedAt,
-              deletedAt: del,
-              isHardDeleted: data['isHardDeleted'] as bool? ?? false,
+              deletedAt: parsed.deletedAt,
+              isHardDeleted: parsed.isHardDeleted,
               cloudSyncStatus: 0,
             ),
           );
@@ -125,13 +108,13 @@ class FirestoreConsumedDietFoodService {
       'name': name,
       'description': description,
       'quantity': quantity,
-      'foodStats': {
-        'calories': calories,
-        'measurementValue': measurementValue,
-        'measurementType': measurementType,
-        'price': price,
-        'currency': currency,
-      },
+      'foodStats': FoodCloudMapper.toFoodStatsMap(
+        calories: calories,
+        measurementValue: measurementValue,
+        measurementType: measurementType,
+        price: price,
+        currency: currency,
+      ),
       'consumedAt': Timestamp.fromDate(consumedAt),
       if (updatedAt != null) 'updatedAt': Timestamp.fromDate(updatedAt),
       FirestoreConstants.fieldVersion: ?version,
@@ -243,12 +226,14 @@ class FirestoreConsumedDietFoodService {
         final docUuid = item['uuid'] as String;
         final docRef = colRef.doc(docUuid);
         final updatedAt = item['updatedAt'];
+        final version = item['version'];
 
         batch.set(docRef, {
           'id': docUuid,
           'isHardDeleted': true,
           'deletedAt': FieldValue.serverTimestamp(),
           if (updatedAt is DateTime) 'updatedAt': Timestamp.fromDate(updatedAt),
+          if (version is int) FirestoreConstants.fieldVersion: version,
           FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       }
@@ -264,20 +249,25 @@ class FirestoreConsumedDietFoodService {
     await colRef.doc(uuid).delete();
   }
 
-  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteConsumedFoods() async {
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getRemoteConsumedFoods({
+    int? sinceEpochMs,
+  }) async {
     final col = _userConsumedCollection;
     if (col == null) {
       AppLogger.w("FirestoreConsumedDietFoodService: getRemoteConsumedFoods skipped - db or uid is null");
       return [];
     }
-    try {
-      final snapshot = await col.get();
-      AppLogger.d("FirestoreConsumedDietFoodService: getRemoteConsumedFoods fetched ${snapshot.docs.length} docs");
-      return snapshot.docs;
-    } catch (e, st) {
-      AppLogger.e("FirestoreConsumedDietFoodService: Error fetching remote consumed foods", error: e, stack: st);
-      return [];
-    }
+    final Query<Map<String, dynamic>> query = (sinceEpochMs != null && sinceEpochMs > 0)
+        ? col.where(
+            FirestoreConstants.fieldLastUpdatedAt,
+            isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(sinceEpochMs),
+          )
+        : col;
+    final snapshot = await query.get();
+    AppLogger.d(
+      "FirestoreConsumedDietFoodService: getRemoteConsumedFoods fetched ${snapshot.docs.length} docs (since: ${sinceEpochMs ?? 0})",
+    );
+    return snapshot.docs;
   }
 
   Stream<List<DocumentSnapshot<Map<String, dynamic>>>> watchRemoteChanges(int sessionStartTime) {

@@ -80,7 +80,7 @@ class TrashViewModel extends Notifier<TrashState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       AppLogger.d("TrashViewModel: Emptying trash");
-      await FoodManager.instance.emptyTrash();
+      await ref.read(foodManagerProvider).emptyTrash();
       ref.read(syncOrchestratorProvider).triggerSync();
       state = state.copyWith(
         isLoading: false,
@@ -99,8 +99,9 @@ class TrashViewModel extends Notifier<TrashState> {
       final idsToRestore = foodUuids ?? state.selectedFoodIds.toList();
       AppLogger.d("TrashViewModel: Restoring ${idsToRestore.length} item(s) from trash");
 
+      final foodManager = ref.read(foodManagerProvider);
       for (final id in idsToRestore) {
-        await FoodManager.instance.restoreFood(id);
+        await foodManager.restoreFood(id);
       }
 
       ref.read(syncOrchestratorProvider).triggerSync();
@@ -128,7 +129,7 @@ class TrashViewModel extends Notifier<TrashState> {
       final idsToDelete = foodUuids ?? state.selectedFoodIds.toList();
       AppLogger.d("TrashViewModel: Hard-deleting ${idsToDelete.length} item(s) from trash");
 
-      await FoodManager.instance.hardDeleteFoods(idsToDelete);
+      await ref.read(foodManagerProvider).hardDeleteFoods(idsToDelete);
       ref.read(syncOrchestratorProvider).triggerSync();
 
       final updatedIds = Set<String>.from(state.selectedFoodIds)..removeAll(idsToDelete);
@@ -151,5 +152,5 @@ final trashViewModelProvider = NotifierProvider<TrashViewModel, TrashState>(
 );
 
 final trashFoodsStreamProvider = StreamProvider<List<DepositoryFood>>((ref) {
-  return FoodManager.instance.watchTrashDepositoryFoods();
+  return ref.watch(foodManagerProvider).watchTrashDepositoryFoods();
 });

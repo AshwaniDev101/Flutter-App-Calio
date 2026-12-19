@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/helpers/timestamp_helper.dart';
 import '../../../core/utils/logger.dart';
+import '../../mappers/food_cloud_mapper.dart';
 import '../local_database.dart';
 import 'depository_foods_table.dart';
 
@@ -174,9 +174,13 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
   }
 
   Future<void> upsertFoodFromCloud(Map<String, dynamic> data) async {
-    final uuid = data['id'] as String? ?? data['uuid'] as String?;
-    if (uuid == null) return;
+    final parsed = FoodCloudMapper.parseDepositoryFood(
+      data,
+      logContext: 'DepositoryFoodsDao',
+    );
+    if (parsed == null) return;
 
+    final uuid = parsed.uuid;
     final existing = await (select(depositoryFoods)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 
     // Protect local pending changes (cloudSyncStatus == 1) from stale remote cloud overwrites
@@ -185,9 +189,7 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
       return;
     }
 
-    final DateTime? remoteUpdatedAt =
-        TimestampHelper.parseToDateTime(data['updatedAt'] ?? data['lastUpdatedAt']);
-
+    final remoteUpdatedAt = parsed.updatedAt;
     if (existing != null &&
         remoteUpdatedAt != null &&
         remoteUpdatedAt.isBefore(existing.updatedAt)) {
@@ -195,71 +197,42 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
       return;
     }
 
-    final isHardDeleted = data['isHardDeleted'] as bool? ?? false;
-
-    if (isHardDeleted) {
+    // Catalog items are hard-deleted locally on remote tombstones because past
+    // consumed_food_history entries already store immutable food snapshots.
+    if (parsed.isHardDeleted) {
       AppLogger.d("DepositoryFoodsDao: Hard-deleting uuid '$uuid' from local DB via cloud tombstone");
       await (delete(depositoryFoods)..where((t) => t.uuid.equals(uuid))).go();
       return;
     }
 
-    final foodStats = data['foodStats'] is Map ? data['foodStats'] as Map : null;
-    final rawName = (data['name'] as String? ?? '').trim();
-    if (rawName.isEmpty) {
-      AppLogger.w("DepositoryFoodsDao: Skipping remote depository food with empty name (uuid: $uuid)");
-      return;
-    }
-    final name = rawName.length > 255 ? rawName.substring(0, 255) : rawName;
-    if (rawName.length > 255) {
-      AppLogger.w("DepositoryFoodsDao: Truncated remote depository food name exceeding 255 chars (uuid: $uuid)");
-    }
-
-    final description = (data['description'] as String?) ??
-        (foodStats?['description'] as String?) ??
-        '';
-    final calories = (foodStats?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-    final measurementValue = (foodStats?['measurementValue'] as num?)?.toDouble() ??
-        (foodStats?['weight'] as num?)?.toDouble() ??
-        (data['measurementValue'] as num?)?.toDouble() ??
-        (data['weight'] as num?)?.toDouble() ??
-        0.0;
-    final measurementType = (foodStats?['measurementType'] as String?) ??
-        (data['measurementType'] as String?) ??
-        'g';
-    final price = (foodStats?['price'] as num?)?.toDouble() ??
-        (data['price'] as num?)?.toDouble() ??
-        0.0;
-    final currency = (foodStats?['currency'] as String?) ??
-        (data['currency'] as String?) ??
-        '₹';
-    final DateTime? deletedAt = TimestampHelper.parseToDateTime(data['deletedAt']);
-
     // Skip redundant database writes if local record is already identical
     if (existing != null &&
         existing.cloudSyncStatus == 0 &&
-        existing.name == name &&
-        existing.description == description &&
-        existing.calories == calories &&
-        existing.measurementValue == measurementValue &&
-        existing.measurementType == measurementType &&
-        existing.price == price &&
-        existing.currency == currency &&
-        existing.deletedAt == deletedAt) {
+        existing.name == parsed.name &&
+        existing.description == parsed.description &&
+        existing.calories == parsed.calories &&
+        existing.measurementValue == parsed.measurementValue &&
+        existing.measurementType == parsed.measurementType &&
+        existing.price == parsed.price &&
+        existing.currency == parsed.currency &&
+        existing.deletedAt == parsed.deletedAt &&
+        (parsed.version == null || existing.version == parsed.version)) {
       return;
     }
 
-    AppLogger.d("DepositoryFoodsDao: Upserting depository food '$name' from cloud (uuid: $uuid, deletedAt: $deletedAt)");
+    AppLogger.d("DepositoryFoodsDao: Upserting depository food '${parsed.name}' from cloud (uuid: $uuid, deletedAt: ${parsed.deletedAt})");
 
     final companion = DepositoryFoodsCompanion(
       uuid: Value(uuid),
-      name: Value(name),
-      description: Value(description),
-      calories: Value(calories),
-      measurementValue: Value(measurementValue),
-      measurementType: Value(measurementType),
-      price: Value(price),
-      currency: Value(currency),
-      deletedAt: Value(deletedAt),
+      name: Value(parsed.name),
+      description: Value(parsed.description),
+      calories: Value(parsed.calories),
+      measurementValue: Value(parsed.measurementValue),
+      measurementType: Value(parsed.measurementType),
+      price: Value(parsed.price),
+      currency: Value(parsed.currency),
+      version: parsed.version != null ? Value(parsed.version!) : const Value.absent(),
+      deletedAt: Value(parsed.deletedAt),
       isHardDeleted: const Value(false),
       cloudSyncStatus: const Value(0),
       updatedAt: Value(remoteUpdatedAt ?? DateTime.now()),

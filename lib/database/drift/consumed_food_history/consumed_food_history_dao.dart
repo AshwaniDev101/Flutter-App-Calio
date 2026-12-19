@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/helpers/date_time_helper.dart';
-import '../../../core/helpers/timestamp_helper.dart';
 import '../../../core/models/food_stats.dart';
 import '../../../core/utils/logger.dart';
+import '../../mappers/food_cloud_mapper.dart';
 import '../local_database.dart';
 import 'consumed_food_history_table.dart';
 
@@ -554,9 +554,13 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
   }
 
   Future<void> upsertConsumedFoodFromCloud(Map<String, dynamic> data) async {
-    final uuid = data['id'] as String? ?? data['uuid'] as String?;
-    if (uuid == null) return;
+    final parsed = FoodCloudMapper.parseConsumedFood(
+      data,
+      logContext: 'ConsumedFoodHistoryDao',
+    );
+    if (parsed == null) return;
 
+    final uuid = parsed.uuid;
     final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 
     if (existing != null && existing.cloudSyncStatus == 1) {
@@ -564,9 +568,7 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       return;
     }
 
-    final DateTime? remoteUpdatedAt =
-        TimestampHelper.parseToDateTime(data['updatedAt'] ?? data['lastUpdatedAt']);
-
+    final remoteUpdatedAt = parsed.updatedAt;
     if (existing != null &&
         remoteUpdatedAt != null &&
         remoteUpdatedAt.isBefore(existing.updatedAt)) {
@@ -574,17 +576,17 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       return;
     }
 
-    final isHardDeleted = data['isHardDeleted'] as bool? ?? false;
-    final DateTime? deletedAt = TimestampHelper.parseToDateTime(data['deletedAt']);
-
-    if (isHardDeleted || deletedAt != null) {
+    // Consumed history keeps tombstones as soft-deleted zero-quantity rows so
+    // daily/yearly aggregates exclude them without breaking snapshot links.
+    if (parsed.isHardDeleted || parsed.deletedAt != null) {
       if (existing != null) {
-        AppLogger.d("ConsumedFoodHistoryDao: Cloud pull indicates deletion for uuid '$uuid' (deletedAt: $deletedAt)");
+        AppLogger.d("ConsumedFoodHistoryDao: Cloud pull indicates deletion for uuid '$uuid' (deletedAt: ${parsed.deletedAt})");
         await (update(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).write(
           ConsumedFoodHistoryCompanion(
             quantity: const Value(0.0),
-            deletedAt: Value(deletedAt ?? DateTime.now()),
-            isHardDeleted: Value(isHardDeleted),
+            deletedAt: Value(parsed.deletedAt ?? DateTime.now()),
+            isHardDeleted: Value(parsed.isHardDeleted),
+            version: parsed.version != null ? Value(parsed.version!) : const Value.absent(),
             cloudSyncStatus: const Value(0),
             updatedAt: Value(remoteUpdatedAt ?? DateTime.now()),
           ),
@@ -593,72 +595,40 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
       return;
     }
 
-    final foodStats = data['foodStats'] is Map ? data['foodStats'] as Map : null;
-    final rawName = (data['name'] as String? ?? '').trim();
-    if (rawName.isEmpty) {
-      AppLogger.w("ConsumedFoodHistoryDao: Skipping remote consumed item with empty name (uuid: $uuid)");
-      return;
-    }
-    final name = rawName.length > 255 ? rawName.substring(0, 255) : rawName;
-    if (rawName.length > 255) {
-      AppLogger.w("ConsumedFoodHistoryDao: Truncated remote consumed item name exceeding 255 chars (uuid: $uuid)");
-    }
-
-    final depositoryFoodId = data['depositoryFoodId'] as String? ?? data['globalFoodId'] as String?;
-    final description = (data['description'] as String?) ??
-        (foodStats?['description'] as String?) ??
-        '';
-    final quantity = (data['quantity'] as num?)?.toDouble() ?? (data['count'] as num?)?.toDouble() ?? 1.0;
-    final calories = (foodStats?['calories'] as num?)?.toDouble() ?? (data['calories'] as num?)?.toDouble() ?? 0.0;
-    final measurementValue = (foodStats?['measurementValue'] as num?)?.toDouble() ??
-        (foodStats?['weight'] as num?)?.toDouble() ??
-        (data['measurementValue'] as num?)?.toDouble() ??
-        (data['weight'] as num?)?.toDouble() ??
-        0.0;
-    final measurementType = (foodStats?['measurementType'] as String?) ??
-        (data['measurementType'] as String?) ??
-        'g';
-    final price = (foodStats?['price'] as num?)?.toDouble() ??
-        (data['price'] as num?)?.toDouble() ??
-        0.0;
-    final currency = (foodStats?['currency'] as String?) ??
-        (data['currency'] as String?) ??
-        '₹';
-    final rawConsumedAt = data['consumedAt'] ?? data['createdAt'];
-    final DateTime consumedAt = TimestampHelper.parseToDateTime(rawConsumedAt) ?? DateTime.now();
-
     // Skip redundant database writes if local record is already identical
     if (existing != null &&
         existing.cloudSyncStatus == 0 &&
-        existing.quantity == quantity &&
-        existing.depositoryFoodId == depositoryFoodId &&
-        existing.name == name &&
-        existing.description == description &&
-        existing.calories == calories &&
-        existing.measurementValue == measurementValue &&
-        existing.measurementType == measurementType &&
-        existing.price == price &&
-        existing.currency == currency &&
-        existing.consumedAt == consumedAt &&
-        existing.deletedAt == deletedAt) {
+        existing.quantity == parsed.quantity &&
+        existing.depositoryFoodId == parsed.depositoryFoodId &&
+        existing.name == parsed.name &&
+        existing.description == parsed.description &&
+        existing.calories == parsed.calories &&
+        existing.measurementValue == parsed.measurementValue &&
+        existing.measurementType == parsed.measurementType &&
+        existing.price == parsed.price &&
+        existing.currency == parsed.currency &&
+        existing.consumedAt == parsed.consumedAt &&
+        existing.deletedAt == parsed.deletedAt &&
+        (parsed.version == null || existing.version == parsed.version)) {
       return;
     }
 
-    AppLogger.d("ConsumedFoodHistoryDao: Upserting consumed item '$name' ($quantity qty, depositoryFoodId: $depositoryFoodId, consumedAt: $consumedAt) from cloud (uuid: $uuid)");
+    AppLogger.d("ConsumedFoodHistoryDao: Upserting consumed item '${parsed.name}' (${parsed.quantity} qty, depositoryFoodId: ${parsed.depositoryFoodId}, consumedAt: ${parsed.consumedAt}) from cloud (uuid: $uuid)");
 
     await into(consumedFoodHistory).insertOnConflictUpdate(
       ConsumedFoodHistoryCompanion(
         uuid: Value(uuid),
-        depositoryFoodId: Value(depositoryFoodId),
-        name: Value(name),
-        description: Value(description),
-        quantity: Value(quantity),
-        calories: Value(calories),
-        measurementValue: Value(measurementValue),
-        measurementType: Value(measurementType),
-        price: Value(price),
-        currency: Value(currency),
-        consumedAt: Value(consumedAt),
+        depositoryFoodId: Value(parsed.depositoryFoodId),
+        name: Value(parsed.name),
+        description: Value(parsed.description),
+        quantity: Value(parsed.quantity),
+        calories: Value(parsed.calories),
+        measurementValue: Value(parsed.measurementValue),
+        measurementType: Value(parsed.measurementType),
+        price: Value(parsed.price),
+        currency: Value(parsed.currency),
+        consumedAt: Value(parsed.consumedAt),
+        version: parsed.version != null ? Value(parsed.version!) : const Value.absent(),
         deletedAt: const Value(null),
         isHardDeleted: const Value(false),
         cloudSyncStatus: const Value(0),

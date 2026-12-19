@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/calorie_config.dart';
 import '../../../../core/helpers/date_navigation_helper.dart';
@@ -13,7 +12,6 @@ import '../../../../shared/heatmaps/linear_heatmap_widget.dart';
 import '../../../settings/view/calorie_configure_page.dart';
 import '../../../settings/view/settings_page.dart';
 import '../../../user_history/view/calorie_history_page.dart';
-import '../../../user_history/viewmodel/user_history_view_model.dart';
 import '../../view/add_edit_dialog.dart';
 import '../../viewmodel/food_manager.dart';
 import '../../viewmodel/home_view_model.dart';
@@ -220,12 +218,7 @@ class DesktopHomeLayout extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     settings: const RouteSettings(name: 'CalorieHistoryPage'),
-                    builder: (_) => ChangeNotifierProvider(
-                      create: (_) => CalorieHistoryViewModel(
-                        pageDateTime: vm.pageDateTime,
-                      ),
-                      child: const CalorieHistoryPage(),
-                    ),
+                    builder: (_) => CalorieHistoryPage(year: vm.pageDateTime.year),
                   ),
                 );
               },
@@ -275,7 +268,7 @@ class DesktopHomeLayout extends StatelessWidget {
   }
 
   Widget _buildCalorieSummaryCard(BuildContext context, ThemeData theme) {
-    return riverpod.Consumer(
+    return Consumer(
       builder: (context, ref, _) {
         final dateKey = DateTimeHelper.toIsoDateString(vm.pageDateTime);
         final config = ref.watch(calorieConfigForDateKeyProvider(dateKey));
@@ -416,7 +409,6 @@ class DesktopHomeLayout extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       sliver: FoodListSliver(
                         viewModel: vm,
-                        historyViewModel: context.read<CalorieHistoryViewModel>(),
                       ),
                     ),
                     const SliverPadding(padding: EdgeInsets.only(bottom: 96)),

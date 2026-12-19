@@ -2,12 +2,14 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/calorie_config.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../database/firebase/auth/firebase_provider.dart';
 import '../../../../database/services/firebase/firestore_calorie_goal_history_service.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
 import '../../../../database/services/firebase/firestore_depository_diet_food_service.dart';
 import '../../../../database/services/firebase/firestore_user_settings_service.dart';
+import '../../../../database/shared_preference/sync_preferences.dart';
 import 'processors/cloud_calorie_goal_processor.dart';
 import 'processors/cloud_consumed_food_processor.dart';
 import 'processors/cloud_depository_food_processor.dart';
@@ -166,7 +168,12 @@ class CloudSyncService {
     );
   }
 
-  Future<void> executeFullSync({bool pullRemote = true}) async {
+  bool _pendingForceFullPull = false;
+
+  Future<void> executeFullSync({
+    bool pullRemote = true,
+    bool forceFullPull = false,
+  }) async {
     final currentUser = ref.read(firebaseAuthProvider).currentUser;
     if (currentUser == null) {
       AppLogger.d("CloudSyncService: No authenticated user. Sync skipped.");
@@ -176,12 +183,18 @@ class CloudSyncService {
     if (_isSyncing) {
       _pendingResync = true;
       _pendingPullRemote = _pendingPullRemote || pullRemote;
+      _pendingForceFullPull = _pendingForceFullPull || forceFullPull;
       return;
     }
     _isSyncing = true;
     final syncUid = currentUser.uid;
     final syncGen = _syncGeneration;
-    AppLogger.d("CloudSyncService: Executing sync pipeline (pullRemote: $pullRemote)...");
+    final syncStartMs = DateTime.now().millisecondsSinceEpoch;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final syncPrefs = prefs != null ? SyncPreferences(prefs) : null;
+    AppLogger.d(
+      "CloudSyncService: Executing sync pipeline (pullRemote: $pullRemote, forceFullPull: $forceFullPull)...",
+    );
 
     try {
       int transferred = 0;
@@ -192,29 +205,58 @@ class CloudSyncService {
           AppLogger.d("CloudSyncService: Sync pipeline aborted due to engine stop or user change.");
           break;
         }
-        final pushed = await processor.pushPendingChanges();
-        int pulled = 0;
-        if (pullRemote &&
-            _isRunning &&
-            _syncGeneration == syncGen &&
-            ref.read(firebaseAuthProvider).currentUser?.uid == syncUid) {
-          pulled = await processor.pullRemoteChanges(0);
+        try {
+          final pushed = await processor.pushPendingChanges();
+          int pulled = 0;
+          if (pullRemote &&
+              _isRunning &&
+              _syncGeneration == syncGen &&
+              ref.read(firebaseAuthProvider).currentUser?.uid == syncUid) {
+            final lastSyncTime = forceFullPull
+                ? 0
+                : (syncPrefs?.getLastSyncTime(syncUid, processor.collectionName) ?? 0);
+            pulled = await processor.pullRemoteChanges(lastSyncTime);
+            if (syncPrefs != null &&
+                _isRunning &&
+                _syncGeneration == syncGen &&
+                ref.read(firebaseAuthProvider).currentUser?.uid == syncUid) {
+              await syncPrefs.setLastSyncTime(
+                syncUid,
+                processor.collectionName,
+                SyncPreferences.computeWatermark(syncStartMs),
+              );
+            }
+          }
+          transferred += pushed + pulled;
+        } catch (e, st) {
+          AppLogger.e(
+            "CloudSyncService: Error syncing processor '${processor.entityName}' (cursor unchanged)",
+            error: e,
+            stack: st,
+          );
         }
-        transferred += pushed + pulled;
       }
-      AppLogger.d("CloudSyncService: Sync pipeline completed successfully (transferred: $transferred items).");
+      AppLogger.d("CloudSyncService: Sync pipeline completed (transferred: $transferred items).");
     } catch (e, st) {
       AppLogger.e("CloudSyncService: Error during sync pipeline execution", error: e, stack: st);
     } finally {
       _isSyncing = false;
       if (_pendingResync && _isRunning) {
         final shouldPull = _pendingPullRemote;
+        final shouldForceFull = _pendingForceFullPull;
         _pendingResync = false;
         _pendingPullRemote = false;
-        unawaited(executeFullSync(pullRemote: shouldPull));
+        _pendingForceFullPull = false;
+        unawaited(
+          executeFullSync(
+            pullRemote: shouldPull,
+            forceFullPull: shouldForceFull,
+          ),
+        );
       } else {
         _pendingResync = false;
         _pendingPullRemote = false;
+        _pendingForceFullPull = false;
       }
     }
   }

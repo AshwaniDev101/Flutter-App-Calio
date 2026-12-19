@@ -132,20 +132,83 @@ service cloud.firestore {
           data.lastUpdatedAt is timestamp;
       }
 
+      // Validator for food_list (depository catalog) documents & tombstones
+      function isValidDepositoryFood() {
+        let data = request.resource.data;
+        let isTombstone = data.get('isHardDeleted', false) == true;
+        return (isTombstone &&
+            data.isHardDeleted is bool &&
+            (!('deletedAt' in data) || data.deletedAt is timestamp) &&
+            (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+            (!('version' in data) || (data.version is int && data.version >= 0)) &&
+            data.lastUpdatedAt is timestamp) ||
+          (!isTombstone &&
+            data.name is string &&
+            data.name.size() > 0 && data.name.size() <= 255 &&
+            (!('description' in data) || data.description is string) &&
+            (!('foodStats' in data) || (
+              data.foodStats is map &&
+              data.foodStats.calories is number && data.foodStats.calories >= 0 &&
+              data.foodStats.measurementValue is number && data.foodStats.measurementValue >= 0 &&
+              data.foodStats.measurementType is string &&
+              data.foodStats.price is number && data.foodStats.price >= 0 &&
+              data.foodStats.currency is string
+            )) &&
+            (!('deletedAt' in data) || data.deletedAt == null || data.deletedAt is timestamp) &&
+            (!('isHardDeleted' in data) || data.isHardDeleted is bool) &&
+            (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+            (!('version' in data) || (data.version is int && data.version >= 0)) &&
+            data.lastUpdatedAt is timestamp);
+      }
+
+      // Validator for food_consumed_list documents & tombstones
+      function isValidConsumedFood() {
+        let data = request.resource.data;
+        let isTombstone = data.get('isHardDeleted', false) == true;
+        return (isTombstone &&
+            data.isHardDeleted is bool &&
+            (!('deletedAt' in data) || data.deletedAt is timestamp) &&
+            (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+            (!('version' in data) || (data.version is int && data.version >= 0)) &&
+            data.lastUpdatedAt is timestamp) ||
+          (!isTombstone &&
+            data.name is string &&
+            data.name.size() > 0 && data.name.size() <= 255 &&
+            data.quantity is number && data.quantity >= 0 &&
+            data.consumedAt is timestamp &&
+            (!('description' in data) || data.description is string) &&
+            (!('depositoryFoodId' in data) || data.depositoryFoodId == null || data.depositoryFoodId is string) &&
+            (!('foodStats' in data) || (
+              data.foodStats is map &&
+              data.foodStats.calories is number && data.foodStats.calories >= 0 &&
+              data.foodStats.measurementValue is number && data.foodStats.measurementValue >= 0 &&
+              data.foodStats.measurementType is string &&
+              data.foodStats.price is number && data.foodStats.price >= 0 &&
+              data.foodStats.currency is string
+            )) &&
+            (!('deletedAt' in data) || data.deletedAt == null || data.deletedAt is timestamp) &&
+            (!('isHardDeleted' in data) || data.isHardDeleted is bool) &&
+            (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+            (!('version' in data) || (data.version is int && data.version >= 0)) &&
+            data.lastUpdatedAt is timestamp);
+      }
+
       // Allow owner read/write on the /users/{userId} document itself (not recursive)
       allow read, write: if isOwner();
 
       // Explicit rules for food_list subcollection: /users/{userId}/food_list/{foodId}
       match /food_list/{foodId} {
-        allow read, write: if isOwner();
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && isValidDepositoryFood();
       }
 
       // Explicit rules for food_consumed_list subcollection: /users/{userId}/food_consumed_list/{consumedId}
       match /food_consumed_list/{consumedId} {
-        allow read, write: if isOwner();
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && isValidConsumedFood();
       }
 
-      // Explicit rules for daily_stats subcollection: /users/{userId}/daily_stats/{dateKey}
+      // Legacy daily_stats subcollection (retained for backward compatibility with older clients)
       match /daily_stats/{dateKey} {
         allow read, write: if isOwner();
       }

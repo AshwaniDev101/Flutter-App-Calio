@@ -42,6 +42,7 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
         'uuid': f.uuid,
         'consumedAt': f.consumedAt,
         'updatedAt': f.updatedAt,
+        'version': f.version,
         'isHardDeleted': true,
       }).toList();
 
@@ -80,24 +81,19 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
   Future<int> pullRemoteChanges(int lastSyncTime) async {
     final syncUid = FirebaseAuth.instance.currentUser?.uid;
     if (syncUid == null) return 0;
-    try {
-      final service = FirestoreConsumedDietFoodService.instance;
-      final docs = await service.getRemoteConsumedFoods();
-      if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+    final service = FirestoreConsumedDietFoodService.instance;
+    final docs = await service.getRemoteConsumedFoods(sinceEpochMs: lastSyncTime);
+    if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
 
-      for (final doc in docs) {
-        if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
-        final data = doc.data();
-        data['id'] = doc.id;
-        await processIncomingCloudItem(data);
-      }
-
-      AppLogger.d("CloudConsumedFoodProcessor: Pulled ${docs.length} consumed items from cloud.");
-      return docs.length;
-    } catch (e, st) {
-      AppLogger.e("CloudConsumedFoodProcessor: Failed to pull remote consumed items", error: e, stack: st);
-      return 0;
+    for (final doc in docs) {
+      if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
+      final data = doc.data();
+      data['id'] = doc.id;
+      await processIncomingCloudItem(data);
     }
+
+    AppLogger.d("CloudConsumedFoodProcessor: Pulled ${docs.length} consumed items from cloud (since: $lastSyncTime).");
+    return docs.length;
   }
 
   @override
