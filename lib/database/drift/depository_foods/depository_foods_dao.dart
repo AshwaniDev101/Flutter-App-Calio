@@ -183,18 +183,24 @@ class DepositoryFoodsDao extends DatabaseAccessor<LocalDatabase> with _$Deposito
     final uuid = parsed.uuid;
     final existing = await (select(depositoryFoods)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 
-    // Protect local pending changes (cloudSyncStatus == 1) from stale remote cloud overwrites
-    if (existing != null && existing.cloudSyncStatus == 1) {
-      AppLogger.d("DepositoryFoodsDao: Skipped remote cloud pull for uuid '$uuid' - local record has pending unsynced changes");
-      return;
-    }
-
     final remoteUpdatedAt = parsed.updatedAt;
-    if (existing != null &&
-        remoteUpdatedAt != null &&
-        remoteUpdatedAt.isBefore(existing.updatedAt)) {
-      AppLogger.d("DepositoryFoodsDao: Skipped stale remote cloud pull for uuid '$uuid' (remoteUpdatedAt: $remoteUpdatedAt < local: ${existing.updatedAt})");
-      return;
+    if (existing != null) {
+      if (existing.cloudSyncStatus == 1) {
+        if (remoteUpdatedAt == null || !remoteUpdatedAt.isAfter(existing.updatedAt)) {
+          AppLogger.d(
+            "DepositoryFoodsDao: Kept local pending edit for uuid '$uuid' (local: ${existing.updatedAt} >= remote: $remoteUpdatedAt)",
+          );
+          return;
+        }
+        AppLogger.d(
+          "DepositoryFoodsDao: Remote wins LWW over local pending edit for uuid '$uuid' (remote: $remoteUpdatedAt > local: ${existing.updatedAt})",
+        );
+      } else if (remoteUpdatedAt != null && remoteUpdatedAt.isBefore(existing.updatedAt)) {
+        AppLogger.d(
+          "DepositoryFoodsDao: Skipped stale remote cloud pull for uuid '$uuid' (remoteUpdatedAt: $remoteUpdatedAt < local: ${existing.updatedAt})",
+        );
+        return;
+      }
     }
 
     // Catalog items are hard-deleted locally on remote tombstones because past

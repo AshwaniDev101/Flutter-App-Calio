@@ -563,17 +563,24 @@ class ConsumedFoodHistoryDao extends DatabaseAccessor<LocalDatabase> with _$Cons
     final uuid = parsed.uuid;
     final existing = await (select(consumedFoodHistory)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
 
-    if (existing != null && existing.cloudSyncStatus == 1) {
-      AppLogger.d("ConsumedFoodHistoryDao: Skipped remote cloud pull for uuid '$uuid' - local record has pending unsynced changes");
-      return;
-    }
-
     final remoteUpdatedAt = parsed.updatedAt;
-    if (existing != null &&
-        remoteUpdatedAt != null &&
-        remoteUpdatedAt.isBefore(existing.updatedAt)) {
-      AppLogger.d("ConsumedFoodHistoryDao: Skipped stale remote cloud pull for uuid '$uuid' (remoteUpdatedAt: $remoteUpdatedAt < local: ${existing.updatedAt})");
-      return;
+    if (existing != null) {
+      if (existing.cloudSyncStatus == 1) {
+        if (remoteUpdatedAt == null || !remoteUpdatedAt.isAfter(existing.updatedAt)) {
+          AppLogger.d(
+            "ConsumedFoodHistoryDao: Kept local pending edit for uuid '$uuid' (local: ${existing.updatedAt} >= remote: $remoteUpdatedAt)",
+          );
+          return;
+        }
+        AppLogger.d(
+          "ConsumedFoodHistoryDao: Remote wins LWW over local pending edit for uuid '$uuid' (remote: $remoteUpdatedAt > local: ${existing.updatedAt})",
+        );
+      } else if (remoteUpdatedAt != null && remoteUpdatedAt.isBefore(existing.updatedAt)) {
+        AppLogger.d(
+          "ConsumedFoodHistoryDao: Skipped stale remote cloud pull for uuid '$uuid' (remoteUpdatedAt: $remoteUpdatedAt < local: ${existing.updatedAt})",
+        );
+        return;
+      }
     }
 
     // Consumed history keeps tombstones as soft-deleted zero-quantity rows so

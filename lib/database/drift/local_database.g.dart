@@ -2309,6 +2309,10 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     'idx_depository_foods_name',
     'CREATE INDEX idx_depository_foods_name ON depository_foods (name)',
   );
+  late final Index idxDepositoryFoodsSync = Index(
+    'idx_depository_foods_sync',
+    'CREATE INDEX idx_depository_foods_sync ON depository_foods (cloud_sync_status)',
+  );
   late final Index idxConsumedFoodHistoryConsumedAt = Index(
     'idx_consumed_food_history_consumed_at',
     'CREATE INDEX idx_consumed_food_history_consumed_at ON consumed_food_history (consumed_at)',
@@ -2347,6 +2351,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     idxDepositoryFoodsUpdatedAt,
     idxDepositoryFoodsActive,
     idxDepositoryFoodsName,
+    idxDepositoryFoodsSync,
     idxConsumedFoodHistoryConsumedAt,
     idxConsumedFoodHistoryDepositoryFoodId,
     idxConsumedFoodHistoryUpdatedAt,

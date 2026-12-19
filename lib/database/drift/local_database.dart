@@ -72,4 +72,34 @@ class LocalDatabase extends _$LocalDatabase {
       mode: InsertMode.insertOrIgnore,
     );
   }
+
+  /// Returns `true` if the local database contains any user-authored food,
+  /// consumption, or custom/unsynced goal rule records.
+  Future<bool> hasAnyUserData() async {
+    final dep = await (select(depositoryFoods)..limit(1)).get();
+    if (dep.isNotEmpty) return true;
+
+    final con = await (select(consumedFoodHistory)..limit(1)).get();
+    if (con.isNotEmpty) return true;
+
+    final customGoals = await (select(calorieGoalHistory)
+          ..where(
+            (t) =>
+                t.effectiveDate.isNotValue(CalorieGoalHistoryDao.baselineEffectiveDate) |
+                t.cloudSyncStatus.equals(1),
+          )
+          ..limit(1))
+        .get();
+    return customGoals.isNotEmpty;
+  }
+
+  /// Wipes all user-scoped tables and re-seeds the default baseline goal rule.
+  Future<void> clearAllUserData() async {
+    await transaction(() async {
+      await delete(consumedFoodHistory).go();
+      await delete(depositoryFoods).go();
+      await delete(calorieGoalHistory).go();
+      await _seedBaselineGoalRule();
+    });
+  }
 }

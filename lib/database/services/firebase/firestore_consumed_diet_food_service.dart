@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import '../../../../core/utils/logger.dart';
 import '../../drift/local_database.dart';
 import '../../mappers/food_cloud_mapper.dart';
+import 'batch_push_helper.dart';
 import 'constants.dart';
 
 class FirestoreConsumedDietFoodService {
@@ -165,82 +166,106 @@ class FirestoreConsumedDietFoodService {
         );
   }
 
-  Future<void> pushConsumedFoodsBatch(
+  Future<BatchPushResult> pushConsumedFoodsBatch(
     List<ConsumedFoodHistoryEntry> items, {
     bool Function()? shouldContinue,
   }) async {
     final db = _db;
     final colRef = _userConsumedCollection;
-    if (db == null || colRef == null || items.isEmpty) return;
-
-    for (var i = 0; i < items.length; i += _maxBatchSize) {
-      if (shouldContinue != null && !shouldContinue()) return;
-      final end = i + _maxBatchSize > items.length ? items.length : i + _maxBatchSize;
-      final chunk = items.sublist(i, end);
-      final batch = db.batch();
-
-      for (final item in chunk) {
-        final docRef = colRef.doc(item.uuid);
-        batch.set(
-          docRef,
-          _toFirestoreData(
-            depositoryFoodId: item.depositoryFoodId,
-            name: item.name,
-            description: item.description,
-            quantity: item.quantity,
-            calories: item.calories,
-            measurementValue: item.measurementValue,
-            measurementType: item.measurementType,
-            price: item.price,
-            currency: item.currency,
-            consumedAt: item.consumedAt,
-            updatedAt: item.updatedAt,
-            version: item.version,
-            deletedAt: item.deletedAt,
-            isHardDeleted: false,
-          ),
-          SetOptions(merge: true),
-        );
-      }
-
-      await batch.commit();
-      AppLogger.d("FirestoreConsumedDietFoodService: Pushed batch of ${chunk.length} consumed items to cloud.");
+    if (db == null || colRef == null || items.isEmpty) {
+      return const BatchPushResult();
     }
+
+    final writes = items
+        .map<FirestoreBatchWrite>(
+          (item) => (
+            uuid: item.uuid,
+            docRef: colRef.doc(item.uuid),
+            data: _toFirestoreData(
+              depositoryFoodId: item.depositoryFoodId,
+              name: item.name,
+              description: item.description,
+              quantity: item.quantity,
+              calories: item.calories,
+              measurementValue: item.measurementValue,
+              measurementType: item.measurementType,
+              price: item.price,
+              currency: item.currency,
+              consumedAt: item.consumedAt,
+              updatedAt: item.updatedAt,
+              version: item.version,
+              deletedAt: item.deletedAt,
+              isHardDeleted: false,
+            ),
+          ),
+        )
+        .toList(growable: false);
+
+    final result = await commitWithPoisonPillFallback(
+      db: db,
+      writes: writes,
+      logContext: 'FirestoreConsumedDietFoodService',
+      shouldContinue: shouldContinue,
+      maxBatchSize: _maxBatchSize,
+    );
+    AppLogger.d(
+      "FirestoreConsumedDietFoodService: Pushed ${result.succeededUuids.length}/${items.length} consumed items (${result.failedUuids.length} failed).",
+    );
+    return result;
   }
 
-  Future<void> pushTombstones(
+  Future<BatchPushResult> pushTombstones(
     List<Map<String, dynamic>> tombstoneItems, {
     bool Function()? shouldContinue,
   }) async {
     final db = _db;
     final colRef = _userConsumedCollection;
-    if (db == null || colRef == null || tombstoneItems.isEmpty) return;
+    if (db == null || colRef == null || tombstoneItems.isEmpty) {
+      return const BatchPushResult();
+    }
 
-    for (var i = 0; i < tombstoneItems.length; i += _maxBatchSize) {
-      if (shouldContinue != null && !shouldContinue()) return;
-      final end = i + _maxBatchSize > tombstoneItems.length ? tombstoneItems.length : i + _maxBatchSize;
-      final chunk = tombstoneItems.sublist(i, end);
-      final batch = db.batch();
+    final writes = tombstoneItems.map<FirestoreBatchWrite>((item) {
+      final docUuid = item['uuid'] as String;
+      final updatedAt = item['updatedAt'];
+      final version = item['version'];
 
-      for (final item in chunk) {
-        final docUuid = item['uuid'] as String;
-        final docRef = colRef.doc(docUuid);
-        final updatedAt = item['updatedAt'];
-        final version = item['version'];
-
-        batch.set(docRef, {
+      return (
+        uuid: docUuid,
+        docRef: colRef.doc(docUuid),
+        data: <String, dynamic>{
           'id': docUuid,
           'isHardDeleted': true,
           'deletedAt': FieldValue.serverTimestamp(),
           if (updatedAt is DateTime) 'updatedAt': Timestamp.fromDate(updatedAt),
           if (version is int) FirestoreConstants.fieldVersion: version,
           FirestoreConstants.fieldLastUpdatedAt: FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      }
+        },
+      );
+    }).toList(growable: false);
 
-      await batch.commit();
-      AppLogger.d("FirestoreConsumedDietFoodService: Pushed ${chunk.length} tombstones to cloud.");
-    }
+    final result = await commitWithPoisonPillFallback(
+      db: db,
+      writes: writes,
+      logContext: 'FirestoreConsumedDietFoodService(tombstones)',
+      shouldContinue: shouldContinue,
+      maxBatchSize: _maxBatchSize,
+    );
+    AppLogger.d(
+      "FirestoreConsumedDietFoodService: Pushed ${result.succeededUuids.length}/${tombstoneItems.length} tombstones (${result.failedUuids.length} failed).",
+    );
+    return result;
+  }
+
+  Future<int> compactExpiredTombstones(DateTime cutoff) async {
+    final db = _db;
+    final col = _userConsumedCollection;
+    if (db == null || col == null) return 0;
+    return compactRemoteTombstones(
+      db: db,
+      col: col,
+      cutoff: cutoff,
+      logContext: 'FirestoreConsumedDietFoodService',
+    );
   }
 
   Future<void> deleteConsumedFoodFromCloud(String uuid, DateTime date) async {
@@ -260,7 +285,7 @@ class FirestoreConsumedDietFoodService {
     final Query<Map<String, dynamic>> query = (sinceEpochMs != null && sinceEpochMs > 0)
         ? col.where(
             FirestoreConstants.fieldLastUpdatedAt,
-            isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(sinceEpochMs),
+            isGreaterThanOrEqualTo: Timestamp.fromMillisecondsSinceEpoch(sinceEpochMs),
           )
         : col;
     final snapshot = await query.get();
@@ -270,16 +295,18 @@ class FirestoreConsumedDietFoodService {
     return snapshot.docs;
   }
 
-  Stream<List<DocumentSnapshot<Map<String, dynamic>>>> watchRemoteChanges(int sessionStartTime) {
+  Stream<List<DocumentSnapshot<Map<String, dynamic>>>> watchRemoteChanges(int cursorMs) {
     final col = _userConsumedCollection;
     if (col == null) return const Stream.empty();
 
-    final sessionTimestamp = Timestamp.fromMillisecondsSinceEpoch(sessionStartTime);
+    final Query<Map<String, dynamic>> query = cursorMs > 0
+        ? col.where(
+            FirestoreConstants.fieldLastUpdatedAt,
+            isGreaterThanOrEqualTo: Timestamp.fromMillisecondsSinceEpoch(cursorMs),
+          )
+        : col;
 
-    return col
-        .where(FirestoreConstants.fieldLastUpdatedAt, isGreaterThan: sessionTimestamp)
-        .snapshots()
-        .map(
+    return query.snapshots().map(
           (snapshot) => snapshot.docChanges
               .where((change) => change.type != DocumentChangeType.removed)
               .map((change) => change.doc)

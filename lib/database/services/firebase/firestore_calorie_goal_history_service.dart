@@ -81,12 +81,9 @@ class FirestoreCalorieGoalHistoryService {
     return snapshot.docs;
   }
 
-  Stream<List<Map<String, dynamic>>> watchRemoteChanges(int sessionStartTime) {
+  Stream<List<Map<String, dynamic>>> watchRemoteChanges(int cursorMs) {
     final col = _goalHistoryCollection;
     if (col == null) return const Stream.empty();
-
-    final sessionDateTime =
-        DateTime.fromMillisecondsSinceEpoch(sessionStartTime);
 
     return col.snapshots().map((snapshot) {
       final List<Map<String, dynamic>> changes = [];
@@ -104,11 +101,12 @@ class FirestoreCalorieGoalHistoryService {
         final data = doc.data();
         if (data == null) continue;
 
-        final rawTs = data[FirestoreConstants.fieldLastUpdatedAt] ??
-            data['updatedAt'];
-        final dt = TimestampHelper.parseToDateTime(rawTs);
-        if (dt != null && !dt.isAfter(sessionDateTime)) {
-          continue;
+        if (cursorMs > 0) {
+          final rawTs = data[FirestoreConstants.fieldLastUpdatedAt];
+          final dt = TimestampHelper.parseToDateTime(rawTs);
+          if (dt != null && dt.millisecondsSinceEpoch < cursorMs) {
+            continue;
+          }
         }
 
         final copy = Map<String, dynamic>.from(data);

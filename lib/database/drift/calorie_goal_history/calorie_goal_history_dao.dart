@@ -95,12 +95,26 @@ class CalorieGoalHistoryDao extends DatabaseAccessor<LocalDatabase>
           ..where((t) => t.effectiveDate.equals(effectiveDate)))
         .getSingleOrNull();
 
-    // Protect local pending changes (cloudSyncStatus == 1) from stale cloud overwrites
-    if (existing != null && existing.cloudSyncStatus == 1) {
-      AppLogger.d(
-        "CalorieGoalHistoryDao: Skipped remote cloud pull for '$effectiveDate' - local rule has pending unsynced changes",
-      );
-      return false;
+    final remoteUpdatedAt = TimestampHelper.parseToDateTime(
+      data['lastUpdatedAt'] ?? data['updatedAt'],
+    );
+    if (existing != null) {
+      if (existing.cloudSyncStatus == 1) {
+        if (remoteUpdatedAt == null || !remoteUpdatedAt.isAfter(existing.updatedAt)) {
+          AppLogger.d(
+            "CalorieGoalHistoryDao: Kept local pending rule '$effectiveDate' (local: ${existing.updatedAt} >= remote: $remoteUpdatedAt)",
+          );
+          return false;
+        }
+        AppLogger.d(
+          "CalorieGoalHistoryDao: Remote wins LWW over local pending rule '$effectiveDate' (remote: $remoteUpdatedAt > local: ${existing.updatedAt})",
+        );
+      } else if (remoteUpdatedAt != null && remoteUpdatedAt.isBefore(existing.updatedAt)) {
+        AppLogger.d(
+          "CalorieGoalHistoryDao: Skipped stale remote rule '$effectiveDate' (remote: $remoteUpdatedAt < local: ${existing.updatedAt})",
+        );
+        return false;
+      }
     }
 
     final isDeleted =
@@ -148,10 +162,7 @@ class CalorieGoalHistoryDao extends DatabaseAccessor<LocalDatabase>
       return false;
     }
 
-    final updatedAt = TimestampHelper.parseToDateTime(
-          data['updatedAt'] ?? data['lastUpdatedAt'],
-        ) ??
-        DateTime.now();
+    final updatedAt = remoteUpdatedAt ?? DateTime.now();
 
     AppLogger.d(
       "CalorieGoalHistoryDao: Upserting calorie goal rule '$effectiveDate' from cloud ($minGoal/$maxGoal/$exceeded/$maxCal)",

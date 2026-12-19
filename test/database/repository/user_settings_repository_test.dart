@@ -153,30 +153,41 @@ void main() {
       await repo.markAsCloudSynced(5);
       expect(repo.getSettings().isCloudSynced, isFalse);
 
-      // Dirty local state protects against remote overwrite
-      final blocked = await repo.upsertFromCloud({
+      // Older remote edit loses to newer dirty local state (LWW)
+      final blockedOlderRemote = await repo.upsertFromCloud({
         'weightKg': 99.0,
         'updateCounter': 99,
-        'updatedAt': DateTime.utc(2030, 1, 1).toIso8601String(),
+        'updatedAt': DateTime.utc(2020, 1, 1).toIso8601String(),
       });
-      expect(blocked, isFalse);
+      expect(blockedOlderRemote, isFalse);
       expect(repo.getSettings().weightKg, 60.0);
+      expect(repo.getSettings().isCloudSynced, isFalse);
 
       // Matching counter marks synced
       await repo.markAsCloudSynced(6);
       expect(repo.getSettings().isCloudSynced, isTrue);
 
-      // Now newer remote update merges cleanly
-      final merged = await repo.upsertFromCloud({
+      // Local dirty edit followed by a newer remote server timestamp -> remote wins LWW
+      await repo.updateSettings((s) => s.copyWith(weightKg: 60.5));
+      expect(repo.getSettings().isCloudSynced, isFalse);
+
+      final remoteWins = await repo.upsertFromCloud({
         'weightKg': 61.5,
         'activityIndex': 4,
         'updateCounter': 7,
-        'updatedAt': DateTime.utc(2027, 1, 1).toIso8601String(),
+        'updatedAt': DateTime.utc(2020, 1, 1).toIso8601String(),
+        'lastUpdatedAt': DateTime.utc(2030, 1, 1).toIso8601String(),
       });
-      expect(merged, isTrue);
+      expect(remoteWins, isTrue);
       expect(repo.getSettings().weightKg, 61.5);
       expect(repo.getSettings().activityIndex, 4);
       expect(repo.getSettings().isCloudSynced, isTrue);
+
+      // resetToDefaults restores clean initial settings
+      final reset = await repo.resetToDefaults();
+      expect(reset.updateCounter, 0);
+      expect(reset.isCloudSynced, isTrue);
+      expect(reset.weightKg, UserSettings.defaults().weightKg);
     });
 
     test('restoreFromBackup updates repository and BackupUtils inspects userSettings', () async {

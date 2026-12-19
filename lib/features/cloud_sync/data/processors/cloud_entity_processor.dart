@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+typedef PullResult = ({int pulledCount, int? maxServerTimestampMs});
+
+typedef PushResult = ({int pushedCount, int failedCount, Object? lastError});
+
 abstract class CloudEntityProcessor {
   final Ref ref;
 
@@ -9,7 +13,7 @@ abstract class CloudEntityProcessor {
   String get collectionName;
   int get dependencyLevel;
 
-  Future<int> pushPendingChanges();
-  Future<int> pullRemoteChanges(int lastSyncTime);
+  Future<PushResult> pushPendingChanges();
+  Future<PullResult> pullRemoteChanges(int lastSyncTime);
   Future<void> processIncomingCloudItem(Map<String, dynamic> data);
 }

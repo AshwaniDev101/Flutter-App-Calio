@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/user_settings.dart';
+import '../../core/helpers/timestamp_helper.dart';
 import '../../core/utils/logger.dart';
 import '../shared_preference/calorie_preferences.dart';
 
@@ -216,7 +217,8 @@ class UserSettingsRepository {
     await _persist();
   }
 
-  /// Merges incoming Firestore settings while protecting pending offline local changes.
+  /// Merges incoming Firestore settings using Last-Write-Wins (preferring
+  /// server `lastUpdatedAt` when available over client `updatedAt`).
   Future<bool> upsertFromCloud(Map<String, dynamic> data) async {
     final incoming = UserSettings.fromJson(
       data,
@@ -224,19 +226,38 @@ class UserSettingsRepository {
       overrideIsCloudSynced: true,
     );
 
+    final serverTimestamp =
+        TimestampHelper.parseToDateTime(data['lastUpdatedAt'])?.toUtc();
+    final effectiveIncomingUpdatedAt = serverTimestamp ?? incoming.updatedAt;
+
     if (!_current.isCloudSynced && _current.updateCounter > 0) {
+      if (!effectiveIncomingUpdatedAt.isAfter(_current.updatedAt)) {
+        AppLogger.d(
+          'UserSettingsRepository: Kept local pending settings (local: ${_current.updatedAt} >= remote: $effectiveIncomingUpdatedAt).',
+        );
+        return false;
+      }
       AppLogger.d(
-        'UserSettingsRepository: Skipped remote cloud pull — local settings have pending unsynced changes.',
+        'UserSettingsRepository: Remote wins LWW over local pending settings (remote: $effectiveIncomingUpdatedAt > local: ${_current.updatedAt}).',
       );
-      return false;
+      final contentChanged = !incoming.contentEquals(_current);
+      _current = incoming.copyWith(
+        updatedAt: effectiveIncomingUpdatedAt,
+        updateCounter: math.max(_current.updateCounter, incoming.updateCounter),
+        isCloudSynced: true,
+      );
+      await _persist();
+      await _mirrorToPrefs(_current);
+      return contentChanged;
     }
 
     final isFreshUntouchedLocal =
         _current.updateCounter == 0 &&
             (incoming.updateCounter > 0 ||
-                incoming.updatedAt.isAfter(_current.updatedAt));
+                effectiveIncomingUpdatedAt.isAfter(_current.updatedAt));
     final isNewerCounter = incoming.updateCounter > _current.updateCounter;
-    final isNewerTimestamp = incoming.updatedAt.isAfter(_current.updatedAt);
+    final isNewerTimestamp =
+        effectiveIncomingUpdatedAt.isAfter(_current.updatedAt);
 
     if (!isFreshUntouchedLocal && !isNewerCounter && !isNewerTimestamp) {
       return false;
@@ -244,6 +265,7 @@ class UserSettingsRepository {
 
     final contentChanged = !incoming.contentEquals(_current);
     _current = incoming.copyWith(
+      updatedAt: effectiveIncomingUpdatedAt,
       updateCounter: math.max(_current.updateCounter, incoming.updateCounter),
       isCloudSynced: true,
     );
@@ -253,6 +275,18 @@ class UserSettingsRepository {
       'UserSettingsRepository: Merged cloud user settings (counter=${_current.updateCounter}, contentChanged=$contentChanged).',
     );
     return contentChanged;
+  }
+
+  /// Resets settings to clean defaults (e.g. when wiping local data on account switch).
+  Future<UserSettings> resetToDefaults() async {
+    _current = UserSettings.defaults();
+    await _persist();
+    await _mirrorToPrefs(_current);
+    final prefs = _prefs;
+    if (prefs != null) {
+      await CaloriePreferences(prefs).setPendingReplaceAllGoalHistory(false);
+    }
+    return _current;
   }
 
   /// Restores user settings from a JSON backup and marks them pending sync.

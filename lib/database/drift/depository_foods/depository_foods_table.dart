@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 @TableIndex(name: 'idx_depository_foods_updated_at', columns: {#updatedAt})
 @TableIndex(name: 'idx_depository_foods_active', columns: {#deletedAt, #isHardDeleted})
 @TableIndex(name: 'idx_depository_foods_name', columns: {#name})
+@TableIndex(name: 'idx_depository_foods_sync', columns: {#cloudSyncStatus})
 class DepositoryFoods extends Table {
   TextColumn get uuid => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 255)();

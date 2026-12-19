@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/helpers/timestamp_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
+import '../../../../database/services/firebase/constants.dart';
 import '../../../../database/services/firebase/firestore_consumed_diet_food_service.dart';
 import 'cloud_entity_processor.dart';
 
@@ -17,83 +21,110 @@ class CloudConsumedFoodProcessor extends CloudEntityProcessor {
   String get entityName => 'consumed_food';
 
   @override
-  String get collectionName => 'food_consumed_list';
+  String get collectionName => FirestoreConstants.colConsumedList;
 
   @override
   int get dependencyLevel => 2;
 
   @override
-  Future<int> pushPendingChanges() async {
+  Future<PushResult> pushPendingChanges() async {
     final syncUid = FirebaseAuth.instance.currentUser?.uid;
-    if (syncUid == null) return 0;
-    try {
-      final dao = ref.read(consumedFoodHistoryDaoProvider);
-      final service = FirestoreConsumedDietFoodService.instance;
-      final pendingList = await dao.getPendingCloudConsumedFoods();
+    if (syncUid == null) return (pushedCount: 0, failedCount: 0, lastError: null);
 
-      if (pendingList.isEmpty) return 0;
+    final dao = ref.read(consumedFoodHistoryDaoProvider);
+    final service = FirestoreConsumedDietFoodService.instance;
+    final pendingList = await dao.getPendingCloudConsumedFoods();
 
-      final expectedVersions = <String, int>{
-        for (final item in pendingList) item.uuid: item.version,
-      };
+    if (pendingList.isEmpty) return (pushedCount: 0, failedCount: 0, lastError: null);
 
-      final activePending = pendingList.where((f) => !f.isHardDeleted).toList();
-      final tombstonePending = pendingList.where((f) => f.isHardDeleted).map((f) => {
-        'uuid': f.uuid,
-        'consumedAt': f.consumedAt,
-        'updatedAt': f.updatedAt,
-        'version': f.version,
-        'isHardDeleted': true,
-      }).toList();
+    final expectedVersions = <String, int>{
+      for (final item in pendingList) item.uuid: item.version,
+    };
 
-      bool isSameUser() => FirebaseAuth.instance.currentUser?.uid == syncUid;
+    final activePending = pendingList.where((f) => !f.isHardDeleted).toList();
+    final tombstonePending = pendingList
+        .where((f) => f.isHardDeleted)
+        .map((f) => {
+              'uuid': f.uuid,
+              'consumedAt': f.consumedAt,
+              'updatedAt': f.updatedAt,
+              'version': f.version,
+              'isHardDeleted': true,
+            })
+        .toList();
 
-      if (activePending.isNotEmpty) {
-        if (!isSameUser()) return 0;
-        await service.pushConsumedFoodsBatch(
-          activePending,
-          shouldContinue: isSameUser,
-        );
-      }
+    bool isSameUser() => FirebaseAuth.instance.currentUser?.uid == syncUid;
 
-      if (tombstonePending.isNotEmpty) {
-        if (!isSameUser()) return 0;
-        await service.pushTombstones(
-          tombstonePending,
-          shouldContinue: isSameUser,
-        );
-      }
+    final succeededUuids = <String>[];
+    int failedCount = 0;
+    Object? lastError;
 
-      if (!isSameUser()) return 0;
+    if (activePending.isNotEmpty) {
+      if (!isSameUser()) return (pushedCount: 0, failedCount: 0, lastError: null);
+      final res = await service.pushConsumedFoodsBatch(
+        activePending,
+        shouldContinue: isSameUser,
+      );
+      succeededUuids.addAll(res.succeededUuids);
+      failedCount += res.failedUuids.length;
+      lastError = res.lastError ?? lastError;
+    }
+
+    if (tombstonePending.isNotEmpty) {
+      if (!isSameUser()) return (pushedCount: succeededUuids.length, failedCount: failedCount, lastError: lastError);
+      final res = await service.pushTombstones(
+        tombstonePending,
+        shouldContinue: isSameUser,
+      );
+      succeededUuids.addAll(res.succeededUuids);
+      failedCount += res.failedUuids.length;
+      lastError = res.lastError ?? lastError;
+    }
+
+    if (succeededUuids.isNotEmpty && isSameUser()) {
       await dao.markAsCloudSynced(
-        pendingList.map((f) => f.uuid),
+        succeededUuids,
         expectedVersions: expectedVersions,
       );
-      AppLogger.d("CloudConsumedFoodProcessor: Pushed ${pendingList.length} consumed items to cloud.");
-      return pendingList.length;
-    } catch (e, st) {
-      AppLogger.e("CloudConsumedFoodProcessor: Failed to push pending consumed items", error: e, stack: st);
-      return 0;
     }
+
+    AppLogger.d(
+      "CloudConsumedFoodProcessor: Pushed ${succeededUuids.length}/${pendingList.length} consumed items ($failedCount failed).",
+    );
+    return (
+      pushedCount: succeededUuids.length,
+      failedCount: failedCount,
+      lastError: lastError,
+    );
   }
 
   @override
-  Future<int> pullRemoteChanges(int lastSyncTime) async {
+  Future<PullResult> pullRemoteChanges(int lastSyncTime) async {
     final syncUid = FirebaseAuth.instance.currentUser?.uid;
-    if (syncUid == null) return 0;
+    if (syncUid == null) return (pulledCount: 0, maxServerTimestampMs: null);
     final service = FirestoreConsumedDietFoodService.instance;
     final docs = await service.getRemoteConsumedFoods(sinceEpochMs: lastSyncTime);
-    if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+    if (docs.isEmpty || FirebaseAuth.instance.currentUser?.uid != syncUid) {
+      return (pulledCount: 0, maxServerTimestampMs: null);
+    }
 
+    int? maxServerMs;
     for (final doc in docs) {
       if (FirebaseAuth.instance.currentUser?.uid != syncUid) break;
-      final data = doc.data();
+      final data = Map<String, dynamic>.from(doc.data());
       data['id'] = doc.id;
+      final serverDt = TimestampHelper.parseToDateTime(data[FirestoreConstants.fieldLastUpdatedAt]);
+      if (serverDt != null) {
+        final ms = serverDt.millisecondsSinceEpoch;
+        maxServerMs = maxServerMs == null ? ms : math.max(maxServerMs, ms);
+      }
       await processIncomingCloudItem(data);
     }
 
-    AppLogger.d("CloudConsumedFoodProcessor: Pulled ${docs.length} consumed items from cloud (since: $lastSyncTime).");
-    return docs.length;
+    AppLogger.d(
+      "CloudConsumedFoodProcessor: Pulled ${docs.length} consumed items from cloud (since: $lastSyncTime, maxServerMs: $maxServerMs).",
+    );
+    return (pulledCount: docs.length, maxServerTimestampMs: maxServerMs);
   }
 
   @override

@@ -196,6 +196,9 @@ service cloud.firestore {
       // Allow owner read/write on the /users/{userId} document itself (not recursive)
       allow read, write: if isOwner();
 
+      // Tombstones (isHardDeleted == true) in food_list and food_consumed_list are
+      // retained for 90 days before opportunistic client-side compaction; devices
+      // offline longer than 90 days automatically fall back to a full pull.
       // Explicit rules for food_list subcollection: /users/{userId}/food_list/{foodId}
       match /food_list/{foodId} {
         allow read, delete: if isOwner();

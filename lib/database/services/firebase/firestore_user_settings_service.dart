@@ -53,31 +53,24 @@ class FirestoreUserSettingsService {
     return snapshot.data();
   }
 
-  Stream<Map<String, dynamic>> watchRemoteChanges(int sessionStartTime) {
-    final col = _settingsCollection;
-    if (col == null) return const Stream.empty();
+  Stream<Map<String, dynamic>> watchRemoteChanges(int cursorMs) {
+    final docRef = _userSettingsDoc;
+    if (docRef == null) return const Stream.empty();
 
-    final sessionDateTime =
-        DateTime.fromMillisecondsSinceEpoch(sessionStartTime);
+    return docRef.snapshots().asyncExpand((snapshot) async* {
+      if (!snapshot.exists) return;
+      final data = snapshot.data();
+      if (data == null) return;
 
-    return col.snapshots().asyncExpand((snapshot) async* {
-      for (final change in snapshot.docChanges) {
-        if (change.type == DocumentChangeType.removed) continue;
-        final doc = change.doc;
-        if (doc.id != FirestoreConstants.docUserSettings) continue;
-
-        final data = doc.data();
-        if (data == null) continue;
-
-        final rawTs =
-            data[FirestoreConstants.fieldLastUpdatedAt] ?? data['updatedAt'];
+      if (cursorMs > 0) {
+        final rawTs = data[FirestoreConstants.fieldLastUpdatedAt];
         final dt = TimestampHelper.parseToDateTime(rawTs);
-        if (dt != null && !dt.isAfter(sessionDateTime)) {
-          continue;
+        if (dt != null && dt.millisecondsSinceEpoch < cursorMs) {
+          return;
         }
-
-        yield Map<String, dynamic>.from(data);
       }
+
+      yield Map<String, dynamic>.from(data);
     });
   }
 }

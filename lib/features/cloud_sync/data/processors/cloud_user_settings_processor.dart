@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/calorie_config.dart';
+import '../../../../core/helpers/timestamp_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../database/services/firebase/constants.dart';
 import '../../../../database/services/firebase/firestore_user_settings_service.dart';
@@ -25,57 +26,50 @@ class CloudUserSettingsProcessor extends CloudEntityProcessor {
   int get dependencyLevel => 0;
 
   @override
-  Future<int> pushPendingChanges() async {
+  Future<PushResult> pushPendingChanges() async {
     final syncUid = FirebaseAuth.instance.currentUser?.uid;
-    if (syncUid == null) return 0;
-    try {
-      final repo = ref.read(userSettingsRepositoryProvider);
-      final settings = repo.getSettings();
-      if (settings.isCloudSynced || settings.updateCounter == 0) {
-        return 0;
-      }
+    if (syncUid == null) return (pushedCount: 0, failedCount: 0, lastError: null);
 
-      await FirestoreUserSettingsService.instance.pushUserSettings(settings);
-      if (FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
-      await repo.markAsCloudSynced(settings.updateCounter);
-      ref.read(userSettingsProvider.notifier).refreshFromRepository();
-
-      AppLogger.d(
-        'CloudUserSettingsProcessor: Pushed user settings (counter=${settings.updateCounter}) to cloud.',
-      );
-      return 1;
-    } catch (e, st) {
-      AppLogger.e(
-        'CloudUserSettingsProcessor: Failed to push user settings',
-        error: e,
-        stack: st,
-      );
-      return 0;
+    final repo = ref.read(userSettingsRepositoryProvider);
+    final settings = repo.getSettings();
+    if (settings.isCloudSynced || settings.updateCounter == 0) {
+      return (pushedCount: 0, failedCount: 0, lastError: null);
     }
+
+    await FirestoreUserSettingsService.instance.pushUserSettings(settings);
+    if (FirebaseAuth.instance.currentUser?.uid != syncUid) {
+      return (pushedCount: 0, failedCount: 0, lastError: null);
+    }
+    await repo.markAsCloudSynced(settings.updateCounter);
+    ref.read(userSettingsProvider.notifier).refreshFromRepository();
+
+    AppLogger.d(
+      'CloudUserSettingsProcessor: Pushed user settings (counter=${settings.updateCounter}) to cloud.',
+    );
+    return (pushedCount: 1, failedCount: 0, lastError: null);
   }
 
   @override
-  Future<int> pullRemoteChanges(int lastSyncTime) async {
+  Future<PullResult> pullRemoteChanges(int lastSyncTime) async {
     final syncUid = FirebaseAuth.instance.currentUser?.uid;
-    if (syncUid == null) return 0;
-    try {
-      final data =
-          await FirestoreUserSettingsService.instance.getRemoteUserSettings();
-      if (data == null || FirebaseAuth.instance.currentUser?.uid != syncUid) return 0;
+    if (syncUid == null) return (pulledCount: 0, maxServerTimestampMs: null);
 
-      final changed = await _applyIncoming(data);
-      AppLogger.d(
-        'CloudUserSettingsProcessor: Pulled remote user settings (changed: $changed).',
-      );
-      return changed ? 1 : 0;
-    } catch (e, st) {
-      AppLogger.e(
-        'CloudUserSettingsProcessor: Failed to pull remote user settings',
-        error: e,
-        stack: st,
-      );
-      return 0;
+    final data =
+        await FirestoreUserSettingsService.instance.getRemoteUserSettings();
+    if (data == null || FirebaseAuth.instance.currentUser?.uid != syncUid) {
+      return (pulledCount: 0, maxServerTimestampMs: null);
     }
+
+    final serverDt =
+        TimestampHelper.parseToDateTime(data[FirestoreConstants.fieldLastUpdatedAt]);
+    final changed = await _applyIncoming(data);
+    AppLogger.d(
+      'CloudUserSettingsProcessor: Pulled remote user settings (changed: $changed).',
+    );
+    return (
+      pulledCount: changed ? 1 : 0,
+      maxServerTimestampMs: serverDt?.millisecondsSinceEpoch,
+    );
   }
 
   @override
