@@ -208,7 +208,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final settingsRepo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final foodsDao = _FakeDepositoryFoodsDao();
@@ -306,7 +306,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final settingsRepo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final foodsDao = _FakeDepositoryFoodsDao();
@@ -369,7 +369,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final settingsRepo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
       await settingsRepo.saveSettings(
         UserSettings(
@@ -509,7 +509,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final settingsRepo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final foodsDao = _FakeDepositoryFoodsDao();
@@ -581,7 +581,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final settingsRepo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final foodsDao = _FakeDepositoryFoodsDao();

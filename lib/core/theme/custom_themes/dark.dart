@@ -126,6 +126,7 @@ ThemeData get _darkThemeData {
     extensions: [
       CalorieBarColors.dark(),
       DynamicPaletteColors.dark(),
+      AppStatusColors.dark(),
     ],
   );
 }

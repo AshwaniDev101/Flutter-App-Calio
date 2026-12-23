@@ -67,7 +67,7 @@ void main() {
 
       final repo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final settings = repo.getSettings();
@@ -92,7 +92,7 @@ void main() {
 
       final repo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final settings = repo.getSettings();
@@ -110,7 +110,7 @@ void main() {
       // Re-opening reads persisted JSON file directly
       final reopened = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
       expect(reopened.getSettings(), equals(settings));
     });
@@ -121,7 +121,7 @@ void main() {
 
       final repo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       // 1. Untouched fresh device accepts remote settings
@@ -196,7 +196,7 @@ void main() {
 
       final repo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final backupJson = jsonEncode({
@@ -232,7 +232,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final repo = await UserSettingsRepository.init(
         prefs: prefs,
-        overrideDirectory: tempDir,
+        overrideDirectoryPath: tempDir.path,
       );
 
       final container = ProviderContainer(

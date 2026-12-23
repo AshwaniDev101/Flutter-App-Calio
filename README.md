@@ -8,7 +8,6 @@ I built Calio because most calorie trackers feel cluttered, lock basic analytics
 ![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?logo=Flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-%230175C2.svg?logo=dart&logoColor=white)
 ![Riverpod](https://img.shields.io/badge/Riverpod-0052CC?logo=dart&logoColor=white)
-![Provider](https://img.shields.io/badge/Provider-4CAF50?logo=dart&logoColor=white)
 ![MVVM](https://img.shields.io/badge/MVVM-8A2BE2)
 ![SQLite](https://img.shields.io/badge/Drift_SQLite-%2307405e.svg?logo=sqlite&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-%23039BE5.svg?logo=firebase&logoColor=white)
@@ -131,7 +130,7 @@ Full data portability with JSON and scoped CSV exports, plus a pre-import inspec
 
 ### Tech Stack
 - **Framework:** [Flutter](https://flutter.dev/) (Dart SDK `^3.10.7`)
-- **State Management:** `flutter_riverpod`, `provider`, `rxdart`
+- **State Management:** `flutter_riverpod`, `rxdart`
 - **Local Database:** `drift` & `drift_flutter` (SQLite), `shared_preferences`
 - **Backend & Auth:** `firebase_core`, `cloud_firestore`, `firebase_auth`, `google_sign_in_all_platforms`
 - **Desktop & Utilities:** `window_manager`, `file_picker`, `intl`, `uuid`, `logger`
@@ -215,7 +214,7 @@ flowchart LR
 
 **Core & State Management**
 - [Flutter](https://flutter.dev/) (SDK `^3.10.7`)
-- `flutter_riverpod` & `provider` — State management and dependency injection.
+- `flutter_riverpod` — State management and dependency injection.
 - `rxdart` — Reactive stream composition for merged food lists and daily stats.
 
 **Storage & Persistence**

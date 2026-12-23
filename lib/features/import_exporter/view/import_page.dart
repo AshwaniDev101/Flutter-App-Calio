@@ -1,15 +1,23 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/helpers/local_file_io/local_file_io.dart';
+import '../../../core/theme/status_colors.dart';
 import '../../../core/utils/logger.dart';
 import '../data/backup_service.dart';
 import '../data/backup_utils.dart';
 import 'import_preview_page.dart';
+
+BackupPreviewResult _parseBackupInBackground(
+  ({Uint8List bytes, String ext}) args,
+) {
+  final contentStr = utf8.decode(args.bytes);
+  return BackupUtils.inspectBackupFile(contentStr, args.ext);
+}
 
 class ImportPage extends ConsumerStatefulWidget {
   const ImportPage({super.key});
@@ -21,10 +29,23 @@ class ImportPage extends ConsumerStatefulWidget {
 class _ImportPageState extends ConsumerState<ImportPage> {
   PlatformFile? _selectedFile;
   int _fileSize = 0;
+  String _fileExtension = '';
   BackupPreviewResult? _previewResult;
+  bool _isInspectingFile = false;
   bool _isLoadingPreview = false;
   String? _statusMessage;
   bool _isError = false;
+
+  String _resolveFileExtension(PlatformFile file) {
+    final ext = file.extension?.trim().toLowerCase().replaceAll('.', '') ?? '';
+    if (ext.isNotEmpty) return ext;
+    final name = file.name.trim();
+    final dotIndex = name.lastIndexOf('.');
+    if (dotIndex != -1 && dotIndex < name.length - 1) {
+      return name.substring(dotIndex + 1).toLowerCase();
+    }
+    return '';
+  }
 
   Future<void> _pickFile() async {
     try {
@@ -39,9 +60,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       Uint8List? bytes;
       try {
         bytes = await file.readAsBytes();
-      } catch (_) {
-        if (file.path != null) {
-          bytes = await File(file.path!).readAsBytes();
+      } catch (e) {
+        AppLogger.t('ImportPage: readAsBytes failed, trying path fallback: $e');
+        if (!kIsWeb && file.path != null) {
+          bytes = await readFileBytesFromPath(file.path!);
         }
       }
 
@@ -51,21 +73,33 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         setState(() {
           _selectedFile = null;
           _fileSize = 0;
+          _fileExtension = '';
           _previewResult = null;
+          _isInspectingFile = false;
           _isError = true;
           _statusMessage = 'Selected backup file is empty or unreadable.';
         });
         return;
       }
 
-      final contentStr = utf8.decode(bytes);
-      final preview =
-          BackupUtils.inspectBackupFile(contentStr, file.extension ?? '');
+      final resolvedExt = _resolveFileExtension(file);
+      setState(() {
+        _isInspectingFile = true;
+        _isError = false;
+        _statusMessage = 'Inspecting backup file...';
+      });
+
+      final preview = await compute(
+        _parseBackupInBackground,
+        (bytes: bytes, ext: resolvedExt),
+      );
 
       if (!mounted) return;
       setState(() {
+        _isInspectingFile = false;
         _selectedFile = file;
         _fileSize = bytes!.length;
+        _fileExtension = resolvedExt;
         _previewResult = preview;
         if (preview.parseError != null) {
           _isError = true;
@@ -81,8 +115,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     } on FormatException {
       if (!mounted) return;
       setState(() {
+        _isInspectingFile = false;
         _selectedFile = null;
         _fileSize = 0;
+        _fileExtension = '';
         _previewResult = null;
         _isError = true;
         _statusMessage =
@@ -91,8 +127,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _isInspectingFile = false;
         _selectedFile = null;
         _fileSize = 0;
+        _fileExtension = '';
         _previewResult = null;
         _isError = true;
         _statusMessage = 'Failed to pick file: $e';
@@ -138,13 +176,6 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         _isError = false;
         _statusMessage = summary;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(summary),
-          backgroundColor: Colors.green.shade700,
-        ),
-      );
     } catch (e, st) {
       AppLogger.e('ImportPage: Failed to open import preview', error: e, stack: st);
       if (!mounted) return;
@@ -239,7 +270,9 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                     if (_selectedFile != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'Size: ${_formatFileSize(_fileSize)} • Format: ${_selectedFile!.extension?.toUpperCase()}',
+                        _fileExtension.isNotEmpty
+                            ? 'Size: ${_formatFileSize(_fileSize)} • Format: ${_fileExtension.toUpperCase()}'
+                            : 'Size: ${_formatFileSize(_fileSize)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -247,7 +280,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                     ],
                     const SizedBox(height: 20),
                     OutlinedButton.icon(
-                      onPressed: _isLoadingPreview ? null : _pickFile,
+                      onPressed: (_isLoadingPreview || _isInspectingFile) ? null : _pickFile,
                       icon: const Icon(Icons.folder_open_rounded),
                       label: Text(_selectedFile != null ? 'Change File' : 'Choose File'),
                     ),
@@ -298,42 +331,55 @@ class _ImportPageState extends ConsumerState<ImportPage> {
 
             // STATUS CONTAINER
             if (_statusMessage != null) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: _isError
-                      ? theme.colorScheme.errorContainer
-                      : theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: _isError
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.primary,
+              Builder(builder: (context) {
+                final statusColors = AppStatusColors.of(context);
+                final bg = _isError
+                    ? theme.colorScheme.errorContainer
+                    : _isInspectingFile || _isLoadingPreview
+                        ? theme.colorScheme.primaryContainer
+                        : statusColors.successContainer;
+                final fg = _isError
+                    ? theme.colorScheme.onErrorContainer
+                    : _isInspectingFile || _isLoadingPreview
+                        ? theme.colorScheme.onPrimaryContainer
+                        : statusColors.onSuccessContainer;
+                final border = _isError
+                    ? theme.colorScheme.error
+                    : _isInspectingFile || _isLoadingPreview
+                        ? theme.colorScheme.primary
+                        : statusColors.success;
+
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: border),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _isError ? Icons.error_outline : Icons.check_circle_outline,
-                      color: _isError
-                          ? theme.colorScheme.onErrorContainer
-                          : theme.colorScheme.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        _statusMessage!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: _isError
-                              ? theme.colorScheme.onErrorContainer
-                              : theme.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isError
+                            ? Icons.error_outline
+                            : _isInspectingFile || _isLoadingPreview
+                                ? Icons.hourglass_top_rounded
+                                : Icons.check_circle_outline,
+                        color: fg,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _statusMessage!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: fg,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                    ],
+                  ),
+                );
+              }),
               const SizedBox(height: 28),
             ],
 
@@ -341,8 +387,10 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             SizedBox(
               height: 52,
               child: FilledButton.icon(
-                onPressed: (!hasValidItems || _isLoadingPreview) ? null : _openPreview,
-                icon: _isLoadingPreview
+                onPressed: (!hasValidItems || _isLoadingPreview || _isInspectingFile)
+                    ? null
+                    : _openPreview,
+                icon: (_isLoadingPreview || _isInspectingFile)
                     ? SizedBox(
                         width: 20,
                         height: 20,
@@ -353,7 +401,11 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                       )
                     : const Icon(Icons.preview_rounded),
                 label: Text(
-                  _isLoadingPreview ? 'Preparing Preview...' : 'Review & Preview Backup',
+                  _isInspectingFile
+                      ? 'Inspecting Backup...'
+                      : _isLoadingPreview
+                          ? 'Preparing Preview...'
+                          : 'Review & Preview Backup',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

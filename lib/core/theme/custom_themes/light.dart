@@ -126,6 +126,7 @@ ThemeData get _lightThemeData {
     extensions: [
       CalorieBarColors.light(),
       DynamicPaletteColors.light(),
+      AppStatusColors.light(),
     ],
   );
 }

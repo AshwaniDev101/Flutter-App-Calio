@@ -136,7 +136,27 @@ service cloud.firestore {
       function isValidDepositoryFood() {
         let data = request.resource.data;
         let isTombstone = data.get('isHardDeleted', false) == true;
-        return (isTombstone &&
+        let hasAllowedKeys = data.keys().hasOnly([
+            'id',
+            'uuid',
+            'name',
+            'description',
+            'foodStats',
+            'calories',
+            'measurementValue',
+            'weight',
+            'measurementType',
+            'price',
+            'currency',
+            'deletedAt',
+            'isHardDeleted',
+            'createdAt',
+            'updatedAt',
+            'version',
+            'lastUpdatedAt'
+          ]);
+        return hasAllowedKeys && (
+          (isTombstone &&
             data.isHardDeleted is bool &&
             (!('deletedAt' in data) || data.deletedAt is timestamp) &&
             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
@@ -156,16 +176,43 @@ service cloud.firestore {
             )) &&
             (!('deletedAt' in data) || data.deletedAt == null || data.deletedAt is timestamp) &&
             (!('isHardDeleted' in data) || data.isHardDeleted is bool) &&
+            (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp) &&
             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
             (!('version' in data) || (data.version is int && data.version >= 0)) &&
-            data.lastUpdatedAt is timestamp);
+            data.lastUpdatedAt is timestamp)
+        );
       }
 
       // Validator for food_consumed_list documents & tombstones
       function isValidConsumedFood() {
         let data = request.resource.data;
         let isTombstone = data.get('isHardDeleted', false) == true;
-        return (isTombstone &&
+        let hasAllowedKeys = data.keys().hasOnly([
+            'id',
+            'uuid',
+            'depositoryFoodId',
+            'globalFoodId',
+            'name',
+            'description',
+            'quantity',
+            'count',
+            'foodStats',
+            'calories',
+            'measurementValue',
+            'weight',
+            'measurementType',
+            'price',
+            'currency',
+            'consumedAt',
+            'deletedAt',
+            'isHardDeleted',
+            'createdAt',
+            'updatedAt',
+            'version',
+            'lastUpdatedAt'
+          ]);
+        return hasAllowedKeys && (
+          (isTombstone &&
             data.isHardDeleted is bool &&
             (!('deletedAt' in data) || data.deletedAt is timestamp) &&
             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
@@ -178,6 +225,7 @@ service cloud.firestore {
             data.consumedAt is timestamp &&
             (!('description' in data) || data.description is string) &&
             (!('depositoryFoodId' in data) || data.depositoryFoodId == null || data.depositoryFoodId is string) &&
+            (!('globalFoodId' in data) || data.globalFoodId == null || data.globalFoodId is string) &&
             (!('foodStats' in data) || (
               data.foodStats is map &&
               data.foodStats.calories is number && data.foodStats.calories >= 0 &&
@@ -188,13 +236,16 @@ service cloud.firestore {
             )) &&
             (!('deletedAt' in data) || data.deletedAt == null || data.deletedAt is timestamp) &&
             (!('isHardDeleted' in data) || data.isHardDeleted is bool) &&
+            (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp) &&
             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
             (!('version' in data) || (data.version is int && data.version >= 0)) &&
-            data.lastUpdatedAt is timestamp);
+            data.lastUpdatedAt is timestamp)
+        );
       }
 
-      // Allow owner read/write on the /users/{userId} document itself (not recursive)
-      allow read, write: if isOwner();
+      // Root /users/{userId} document is read-only; all user records live in validated subcollections.
+      allow read: if isOwner();
+      allow write: if false;
 
       // Tombstones (isHardDeleted == true) in food_list and food_consumed_list are
       // retained for 90 days before opportunistic client-side compaction; devices

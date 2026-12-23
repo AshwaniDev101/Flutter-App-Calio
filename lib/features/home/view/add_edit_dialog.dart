@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/helpers/timestamp_helper.dart';
+import '../../../core/utils/logger.dart';
 import '../../../database/shared_preference/food_input_preferences.dart';
 
 typedef DietFoodSaveCallback = void Function(
@@ -181,7 +182,9 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
           _currencyController.text = saved;
         }
       });
-    } catch (_) {}
+    } catch (e) {
+      AppLogger.t('DietFoodDialog: Failed to load default currency preference: $e');
+    }
   }
 
   Future<void> _saveDefaultCurrency(String symbol) async {
@@ -191,7 +194,9 @@ class _DietFoodDialogWidgetState extends State<_DietFoodDialogWidget> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await FoodInputPreferences(prefs).setCurrencySymbol(trimmed);
-    } catch (_) {}
+    } catch (e) {
+      AppLogger.t('DietFoodDialog: Failed to persist default currency preference: $e');
+    }
   }
 
   @override

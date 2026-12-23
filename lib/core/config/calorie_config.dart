@@ -1,4 +1,3 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -520,12 +519,7 @@ class UserSettingsNotifier extends Notifier<UserSettings> {
   }
 
   void _triggerSync() {
-    if (Firebase.apps.isEmpty) return;
-    try {
-      ref.read(syncOrchestratorProvider).triggerSync();
-    } catch (_) {
-      // Safe no-op in headless test containers without WidgetsBinding
-    }
+    SyncOrchestrator.tryTriggerSync(ref);
   }
 }
 
@@ -698,12 +692,7 @@ class CalorieGoalTimelineNotifier extends Notifier<CalorieGoalTimeline> {
   }
 
   void _triggerSync() {
-    if (Firebase.apps.isEmpty) return;
-    try {
-      ref.read(syncOrchestratorProvider).triggerSync();
-    } catch (_) {
-      // Safe no-op in headless test containers without WidgetsBinding
-    }
+    SyncOrchestrator.tryTriggerSync(ref);
   }
 
   Future<void> _syncPreferences(CalorieConfig next) async {

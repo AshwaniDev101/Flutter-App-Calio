@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/calorie_config.dart';
@@ -363,11 +362,6 @@ class BackupService {
   }
 
   void _triggerSync() {
-    if (Firebase.apps.isEmpty) return;
-    try {
-      ref.read(syncOrchestratorProvider).triggerSync();
-    } catch (_) {
-      // Safe no-op in headless test containers without WidgetsBinding
-    }
+    SyncOrchestrator.tryTriggerSync(ref);
   }
 }

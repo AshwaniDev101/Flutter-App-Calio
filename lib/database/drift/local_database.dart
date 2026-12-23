@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/config/calorie_config.dart';
+import '../../core/utils/logger.dart';
 import '../shared_preference/calorie_preferences.dart';
 import 'calorie_goal_history/calorie_goal_history_dao.dart';
 import 'calorie_goal_history/calorie_goal_history_table.dart';
@@ -59,7 +60,9 @@ class LocalDatabase extends _$LocalDatabase {
     try {
       final prefs = await SharedPreferences.getInstance();
       initial = CaloriePreferences(prefs).loadInto(initial);
-    } catch (_) {}
+    } catch (e) {
+      AppLogger.t('LocalDatabase: Could not read SharedPreferences while seeding baseline goal rule: $e');
+    }
 
     await into(calorieGoalHistory).insert(
       CalorieGoalHistoryCompanion.insert(

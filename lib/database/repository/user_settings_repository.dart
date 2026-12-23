@@ -1,12 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/user_settings.dart';
+import '../../core/helpers/local_file_io/local_file_io.dart';
 import '../../core/helpers/timestamp_helper.dart';
 import '../../core/utils/logger.dart';
 import '../shared_preference/calorie_preferences.dart';
@@ -20,12 +19,12 @@ class UserSettingsRepository {
 
   final SharedPreferences? _prefs;
   final int _maxActivityIndex;
-  File? _settingsFile;
+  LocalFileStore? _settingsFile;
   UserSettings _current;
 
   UserSettingsRepository._({
     SharedPreferences? prefs,
-    File? settingsFile,
+    LocalFileStore? settingsFile,
     required UserSettings initial,
     int maxActivityIndex = 4,
   })  : _prefs = prefs,
@@ -53,7 +52,7 @@ class UserSettingsRepository {
   /// [SharedPreferences] on first run).
   static Future<UserSettingsRepository> init({
     SharedPreferences? prefs,
-    Directory? overrideDirectory,
+    String? overrideDirectoryPath,
     int maxActivityIndex = 4,
   }) async {
     if (kIsWeb) {
@@ -65,13 +64,12 @@ class UserSettingsRepository {
       return repo;
     }
 
-    File? file;
+    LocalFileStore? file;
     try {
-      final dir = overrideDirectory ?? await getApplicationSupportDirectory();
-      if (!await dir.exists()) {
-        await dir.create(recursive: true);
-      }
-      file = File('${dir.path}/$_fileName');
+      file = await createLocalFileStore(
+        _fileName,
+        overrideDirectoryPath: overrideDirectoryPath,
+      );
     } catch (e, st) {
       AppLogger.w(
         'UserSettingsRepository: Failed to resolve support directory, falling back to prefs/memory: $e',
@@ -147,7 +145,9 @@ class UserSettingsRepository {
             maxActivityIndex: maxActivityIndex,
           );
         }
-      } catch (_) {}
+      } catch (e) {
+        AppLogger.t('UserSettingsRepository: Failed to parse cached $_prefsJsonKey JSON: $e');
+      }
     }
 
     final calPrefs = CaloriePreferences(prefs);

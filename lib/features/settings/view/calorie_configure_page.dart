@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +8,7 @@ import '../../../core/config/user_settings.dart';
 import '../../../core/helpers/progress_visuals_helper.dart';
 import '../../../core/sync/sync_orchestrator.dart';
 import '../../../core/theme/calorie_bar_colors.dart';
+import '../../../core/utils/logger.dart';
 import '../../../database/shared_preference/calorie_preferences.dart';
 import '../logic/calorie_calculator.dart';
 import '../widgets/calorie_calculator_controls_card.dart';
@@ -172,12 +172,14 @@ class _CalorieConfigurePageState extends ConsumerState<CalorieConfigurePage> {
           triggerSync: syncImmediately,
         );
 
-    if (!syncImmediately && scheduleDebounce && Firebase.apps.isNotEmpty) {
+    if (!syncImmediately && scheduleDebounce && SyncOrchestrator.isRuntimeAvailable) {
       _syncDebounce = Timer(const Duration(milliseconds: 1200), () {
         if (!mounted) return;
         try {
           ref.read(syncOrchestratorProvider).triggerSync();
-        } catch (_) {}
+        } catch (e) {
+          AppLogger.t('CalorieConfigurePage: Debounced sync skipped: $e');
+        }
       });
     }
   }

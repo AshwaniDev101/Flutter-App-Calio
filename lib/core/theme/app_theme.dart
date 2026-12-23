@@ -7,6 +7,7 @@ import '../utils/logger.dart';
 import 'app_typography.dart';
 import 'calorie_bar_colors.dart';
 import 'dynamic_palette_colors.dart';
+import 'status_colors.dart';
 
 part 'custom_themes/light.dart';
 part 'custom_themes/dark.dart';

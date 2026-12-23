@@ -126,6 +126,7 @@ ThemeData get _draculaThemeData {
     extensions: [
       CalorieBarColors.dracula(),
       DynamicPaletteColors.dracula(),
+      AppStatusColors.dracula(),
     ],
   );
 }

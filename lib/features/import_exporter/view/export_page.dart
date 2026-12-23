@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/status_colors.dart';
 import '../../../core/utils/logger.dart';
 import '../../../database/drift/calorie_goal_history/calorie_goal_history_dao.dart';
 import '../../../database/drift/consumed_food_history/consumed_food_history_dao.dart';
@@ -143,7 +144,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
                 hasUserSettings: result.hasUserSettings,
               ),
             ),
-            backgroundColor: Colors.green.shade700,
+            backgroundColor: AppStatusColors.of(context).success,
           ),
         );
       }

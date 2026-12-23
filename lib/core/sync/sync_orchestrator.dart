@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,6 +25,27 @@ class SyncOrchestrator with WidgetsBindingObserver {
   bool _wasOffline = false;
 
   SyncOrchestrator(this.ref);
+
+  /// Returns `true` when Firebase has been initialized in the current runtime.
+  static bool get isRuntimeAvailable => Firebase.apps.isNotEmpty;
+
+  /// Triggers a debounced sync if Firebase is initialized and the orchestrator
+  /// is available (safe no-op in headless unit tests without `WidgetsBinding`).
+  static void tryTriggerSync(
+    Ref ref, {
+    bool isUserInitiated = true,
+    bool pullRemote = false,
+  }) {
+    if (!isRuntimeAvailable) return;
+    try {
+      ref.read(syncOrchestratorProvider).triggerSync(
+            isUserInitiated: isUserInitiated,
+            pullRemote: pullRemote,
+          );
+    } catch (e) {
+      AppLogger.t('SyncOrchestrator: tryTriggerSync skipped: $e');
+    }
+  }
 
   void init() {
     WidgetsBinding.instance.addObserver(this);
@@ -132,7 +154,7 @@ class SyncOrchestrator with WidgetsBindingObserver {
   }
 
   void triggerSync({bool isUserInitiated = true, bool pullRemote = false}) {
-    if (_accountSwitchPaused) return;
+    if (!isRuntimeAvailable || _accountSwitchPaused) return;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(Duration(milliseconds: isUserInitiated ? 300 : 500), () {
       _executeSync(isUserInitiated: isUserInitiated, pullRemote: pullRemote);

@@ -30,11 +30,15 @@ class TimestampHelper {
     }
 
     // Handles Firestore Timestamp objects (or objects with a .toDate() method)
-    try {
-      final dynamic d = input;
-      final res = d.toDate();
-      if (res is DateTime) return res.toLocal();
-    } catch (_) {}
+    if (input is! String) {
+      try {
+        final dynamic d = input;
+        final res = d.toDate();
+        if (res is DateTime) return res.toLocal();
+      } on NoSuchMethodError {
+        // Not a Timestamp-like object; fall through to string parsing.
+      }
+    }
 
     final str = input.toString().trim();
     if (str.isEmpty || str == 'null') return null;

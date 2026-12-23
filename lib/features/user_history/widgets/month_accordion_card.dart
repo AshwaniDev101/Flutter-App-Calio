@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/config/calorie_config.dart';
 import '../../../core/helpers/date_time_helper.dart';
 import '../../../core/models/food_stats.dart';
+import '../../../core/theme/calorie_bar_colors.dart';
 import '../../../shared/menus/edit_delete_option_menu.dart';
 import '../models/month_stats.dart';
 import 'day_card.dart';
@@ -182,8 +183,10 @@ class MonthAccordionCard extends ConsumerWidget {
                         minHeight: 4,
                         backgroundColor: theme.colorScheme.surfaceContainerHighest,
                         color: isOver
-                            ? Colors.red
-                            : (isOnTarget ? Colors.green : theme.colorScheme.primary),
+                            ? CalorieBarColors.of(context).danger
+                            : (isOnTarget
+                                ? CalorieBarColors.of(context).success
+                                : theme.colorScheme.primary),
                       ),
                     ),
                   ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/status_colors.dart';
 import '../../../core/utils/logger.dart';
 import '../data/backup_service.dart';
 import '../data/backup_utils.dart';
@@ -470,10 +471,11 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
                           final issues = validation.issuesFor(item.id);
                           final hasError = validation.hasError(item.id);
                           final hasWarning = validation.hasWarning(item.id);
+                          final statusColors = AppStatusColors.of(context);
                           final borderColor = hasError
                               ? theme.colorScheme.error.withValues(alpha: 0.7)
                               : hasWarning
-                                  ? Colors.amber.shade700.withValues(alpha: 0.7)
+                                  ? statusColors.warning.withValues(alpha: 0.7)
                                   : theme.colorScheme.outlineVariant
                                       .withValues(alpha: 0.6);
 
@@ -499,7 +501,7 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
                                         backgroundColor: hasError
                                             ? theme.colorScheme.errorContainer
                                             : hasWarning
-                                                ? Colors.amber.shade100
+                                                ? statusColors.warningContainer
                                                 : theme.colorScheme
                                                     .surfaceContainerHighest,
                                         child: Icon(
@@ -510,7 +512,7 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
                                           color: hasError
                                               ? theme.colorScheme.error
                                               : hasWarning
-                                                  ? Colors.amber.shade900
+                                                  ? statusColors.onWarningContainer
                                                   : theme.colorScheme.primary,
                                         ),
                                       ),
@@ -715,6 +717,7 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
     bool isWarning = false,
   }) {
     final theme = Theme.of(context);
+    final statusColors = AppStatusColors.of(context);
     final selected = _selectedFilter == filter;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -724,13 +727,13 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
         selectedColor: isError
             ? theme.colorScheme.errorContainer
             : isWarning
-                ? Colors.amber.shade100
+                ? statusColors.warningContainer
                 : null,
         labelStyle: TextStyle(
           color: isError && selected
               ? theme.colorScheme.onErrorContainer
               : isWarning && selected
-                  ? Colors.amber.shade900
+                  ? statusColors.onWarningContainer
                   : null,
           fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
         ),
@@ -748,16 +751,17 @@ class _FileIssuesBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final statusColors = AppStatusColors.of(context);
     final hasError = issues.any((i) => i.isError);
     final bg = hasError
         ? theme.colorScheme.errorContainer
-        : Colors.amber.shade50;
+        : statusColors.warningContainer;
     final fg = hasError
         ? theme.colorScheme.onErrorContainer
-        : Colors.amber.shade900;
+        : statusColors.onWarningContainer;
     final border = hasError
         ? theme.colorScheme.error
-        : Colors.amber.shade600;
+        : statusColors.warning;
 
     return Container(
       width: double.infinity,
@@ -820,11 +824,12 @@ class _SummaryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final statusColors = AppStatusColors.of(context);
     final readyColor = errorItemCount > 0
         ? theme.colorScheme.error
         : warningItemCount > 0
-            ? Colors.amber.shade800
-            : Colors.green.shade700;
+            ? statusColors.warning
+            : statusColors.success;
 
     final statusText = errorItemCount > 0
         ? '$errorItemCount blocking ${errorItemCount == 1 ? 'error' : 'errors'} — remove or fix file before importing'
@@ -889,7 +894,7 @@ class _SummaryBar extends StatelessWidget {
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
-                      foregroundColor: Colors.amber.shade900,
+                      foregroundColor: statusColors.warning,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
                     onPressed: onRemoveWarnings,
@@ -913,13 +918,14 @@ class _IssuePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final statusColors = AppStatusColors.of(context);
     final isError = issue.isError;
     final bg = isError
         ? theme.colorScheme.errorContainer.withValues(alpha: 0.85)
-        : Colors.amber.shade100;
+        : statusColors.warningContainer;
     final fg = isError
         ? theme.colorScheme.onErrorContainer
-        : Colors.amber.shade900;
+        : statusColors.onWarningContainer;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
